@@ -6,7 +6,6 @@ import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
-import { Badge } from "./ui/badge";
 import { Product } from "./ProductCard";
 import { CreditCard, Banknote, Smartphone, Check } from "lucide-react";
 import { ComboSelection } from "./ComboBuilder";
@@ -53,7 +52,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // For cash, validate that enough money was tendered
     if (paymentMethod === "cash" && tenderedAmount < totalPrice) {
       return;
@@ -89,12 +88,12 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
       item.comboSelections.entrees.forEach(entree => {
         entreeCounts.set(entree.name, (entreeCounts.get(entree.name) || 0) + 1);
       });
-      
+
       entreeCounts.forEach((count, name) => {
         parts.push(count > 1 ? `${name} (${count})` : name);
       });
     }
-    
+
     return parts.length > 0 ? parts.join(", ") : null;
   };
 
@@ -135,9 +134,9 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
                   })}
                 </div>
               </div>
-              
+
               <Separator />
-              
+
               <div className="space-y-2 bg-muted p-4 rounded-lg">
                 <div className="flex justify-between text-lg">
                   <span>Subtotal</span>
@@ -270,9 +269,9 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
             <Button variant="outline" onClick={handleClose} className="h-14 px-8 text-base flex-1">
               Cancel
             </Button>
-            <Button 
-              onClick={handleSubmit} 
-              disabled={!canComplete} 
+            <Button
+              onClick={handleSubmit}
+              disabled={!canComplete}
               className="h-14 px-8 text-base flex-1"
             >
               Complete Payment

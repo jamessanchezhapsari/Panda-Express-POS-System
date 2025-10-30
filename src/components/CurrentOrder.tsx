@@ -2,7 +2,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
 import { Badge } from "./ui/badge";
-import { Trash2, X, Edit, Plus, Minus } from "lucide-react";
+import { Trash2, Edit, Plus, Minus } from "lucide-react";
 import { Product } from "./ProductCard";
 import { ComboSelection } from "./ComboBuilder";
 
@@ -31,8 +31,8 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
         <div className="flex items-center justify-between mb-2">
           <h2>Current Order</h2>
           {items.length > 0 && (
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="default"
               className="h-12 px-4"
               onClick={onClearOrder}
@@ -57,8 +57,8 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
               {items.map((item, index) => (
                 <div key={`${item.product.id}-${index}`} className="bg-background rounded-lg p-4 space-y-2">
                   <div className="flex gap-4">
-                    <img 
-                      src={item.product.image} 
+                    <img
+                      src={item.product.image}
                       alt={item.product.name}
                       className="w-20 h-20 object-contain rounded"
                     />
@@ -152,7 +152,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
               </div>
             </div>
 
-            <Button 
+            <Button
               onClick={onCheckout}
               className="w-full h-14 text-lg"
               size="lg"

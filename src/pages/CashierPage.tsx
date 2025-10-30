@@ -13,13 +13,12 @@ import pandaLogo from "../assets/panda-logo.svg";
 
 interface CashierPageProps {
   user: User;
-  orders: Order[];
   onLogout: () => void;
   onOpenManager: () => void;
   onOrderComplete: (order: Order) => void;
 }
 
-export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) {
+export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
@@ -52,15 +51,15 @@ export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComp
     // Calculate actual price with premium charges
     const premiumCount = selections.entrees.filter(e => e.id === "5").length;
     const actualPrice = combo.price + (premiumCount * 1.30);
-    
+
     const comboWithPrice = { ...combo, price: actualPrice };
-    
+
     setCart(prevCart => [
       ...prevCart,
-      { 
-        product: comboWithPrice, 
+      {
+        product: comboWithPrice,
         quantity: 1,
-        comboSelections: selections 
+        comboSelections: selections
       }
     ]);
   };
@@ -71,18 +70,18 @@ export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComp
     setCart(prevCart => {
       const newCart = [...prevCart];
       const item = newCart[editingComboIndex];
-      
+
       // Recalculate price with new premium charges
       const premiumCount = selections.entrees.filter(e => e.id === "5").length;
       const basePrice = item.product.id === "combo1" ? 8.30 : item.product.id === "combo2" ? 11.00 : 13.40;
       const actualPrice = basePrice + (premiumCount * 1.30);
-      
+
       newCart[editingComboIndex] = {
         ...item,
         product: { ...item.product, price: actualPrice },
         comboSelections: selections
       };
-      
+
       return newCart;
     });
 
@@ -130,7 +129,7 @@ export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComp
       timestamp: new Date(),
       total: totalPrice
     };
-    
+
     onOrderComplete(newOrder);
     setCart([]);
     setCheckoutOpen(false);
@@ -159,16 +158,16 @@ export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComp
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{user.username}</span>
             {(user.role === "admin" || user.role === "manager") && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="h-11 min-w-[44px]"
                 onClick={onOpenManager}
               >
                 Manager
               </Button>
             )}
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-11 min-w-[44px]"
               onClick={onLogout}
             >
@@ -195,9 +194,9 @@ export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComp
             </div>
 
             {categories.map(category => (
-              <TabsContent 
-                key={category.value} 
-                value={category.value} 
+              <TabsContent
+                key={category.value}
+                value={category.value}
                 className="flex-1 overflow-hidden mt-0"
               >
                 <ScrollArea className="h-full">

@@ -82,10 +82,6 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
     return selectedEntrees.filter(e => e.id === entree.id).length;
   };
 
-  const isEntreeSelected = (entree: Product) => {
-    return getEntreeCount(entree) > 0;
-  };
-
   const calculateTotalPrice = () => {
     let total = combo.price;
     const premiumCount = selectedEntrees.filter(e => e.id === PREMIUM_ENTREE_ID).length;
@@ -124,8 +120,8 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
                         <Check className="w-5 h-5" />
                       </div>
                     )}
-                    <img 
-                      src={side.image} 
+                    <img
+                      src={side.image}
                       alt={side.name}
                       className="w-full h-20 object-contain mb-3"
                     />
@@ -165,8 +161,8 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
                           <span className="text-sm">{count}</span>
                         </button>
                       )}
-                      <img 
-                        src={entree.image} 
+                      <img
+                        src={entree.image}
                         alt={entree.name}
                         className="w-full h-24 object-contain mb-3"
                       />

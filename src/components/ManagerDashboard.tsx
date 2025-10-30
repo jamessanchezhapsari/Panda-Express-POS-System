@@ -7,7 +7,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
-import { Checkbox } from "./ui/checkbox";
 import { SmallCheckbox } from "./SmallCheckbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { LogOut, FileText, UtensilsCrossed, Package, Users } from "lucide-react";
@@ -155,7 +154,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
     const todayOrders = getTodayOrders();
     const totalRevenue = todayOrders.reduce((sum, order) => sum + order.total, 0);
     const totalOrders = todayOrders.length;
-    const totalItems = todayOrders.reduce((sum, order) => 
+    const totalItems = todayOrders.reduce((sum, order) =>
       sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0
     );
 
@@ -209,16 +208,16 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
             <span className="text-muted-foreground">
               {currentUser?.username || 'admin'}
             </span>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={onClose}
               className="h-11 min-w-[44px]"
             >
               Close
             </Button>
             {onLogout && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={onLogout}
                 className="h-11 min-w-[44px]"
               >
@@ -312,9 +311,9 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                             </div>
                             <Badge>{order.orderDetails.deliveryMethod}</Badge>
                           </div>
-                          
+
                           <Separator />
-                          
+
                           <div className="grid grid-cols-2 gap-4">
                             <div>
                               <p className="text-muted-foreground">Customer</p>
@@ -330,7 +329,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                               ))}
                             </div>
                           </div>
-                          
+
                           <div className="flex justify-between border-t pt-2">
                             <span>Total</span>
                             <span>${order.total.toFixed(2)}</span>
@@ -374,7 +373,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                         <TableCell>{item.category}</TableCell>
                         <TableCell>{item.price.toFixed(2)}</TableCell>
                         <TableCell>
-                          <SmallCheckbox 
+                          <SmallCheckbox
                             checked={menuAvailability[item.id]}
                             onCheckedChange={() => toggleMenuAvailability(item.id)}
                           />
@@ -419,7 +418,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                         <TableCell>{item.unit}</TableCell>
                         <TableCell>{item.reorder}</TableCell>
                         <TableCell>
-                          <SmallCheckbox 
+                          <SmallCheckbox
                             checked={inventoryAvailability[item.id]}
                             onCheckedChange={() => toggleInventoryAvailability(item.id)}
                           />
@@ -517,7 +516,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Z-Report</AlertDialogTitle>
             <AlertDialogDescription>
-              The Z-Report is run at end of day and will reset all daily totals to zero. 
+              The Z-Report is run at end of day and will reset all daily totals to zero.
               This action should only be performed once per day when closing. Are you sure you want to continue?
             </AlertDialogDescription>
           </AlertDialogHeader>
