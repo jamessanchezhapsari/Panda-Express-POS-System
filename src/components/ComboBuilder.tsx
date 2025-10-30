@@ -181,17 +181,17 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
           </div>
         </div>
 
-        <div className="shrink-0 border-t bg-background px-6 py-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 text-left">
-              <p className="text-muted-foreground">Total Price</p>
-              <p className="text-2xl">${calculateTotalPrice().toFixed(2)}</p>
+        <div className="shrink-0 border-t bg-background px-4 py-2 -mb-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col justify-center">
+              <p className="text-muted-foreground text-xs leading-tight">Total Price</p>
+              <p className="text-xl font-semibold leading-tight">${calculateTotalPrice().toFixed(2)}</p>
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" onClick={handleClose} className="h-12 px-6">
+              <Button variant="outline" onClick={handleClose} className="h-10 px-6 text-sm">
                 Cancel
               </Button>
-              <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-12 px-8 text-base">
+              <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-10 px-8 text-sm">
                 {editMode ? "Update" : "Add to Cart"}
               </Button>
             </div>
