@@ -182,7 +182,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
           </div>
         </ScrollArea>
 
-        <div className="border-t bg-background px-6 py-4">
+        <div className="shrink-0 border-t bg-background px-6 py-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
           <DialogFooter className="flex-col sm:flex-row gap-4">
             <div className="flex-1 text-left">
               <p className="text-muted-foreground">Total Price</p>
