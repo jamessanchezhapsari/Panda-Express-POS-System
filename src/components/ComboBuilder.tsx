@@ -93,16 +93,18 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh]">
-        <DialogHeader>
-          <DialogTitle className="text-2xl">{combo.name}</DialogTitle>
-          <DialogDescription className="text-base">
-            {combo.description}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0">
+        <div className="px-6 pt-6">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">{combo.name}</DialogTitle>
+            <DialogDescription className="text-base">
+              {combo.description}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
 
-        <ScrollArea className="h-[600px] pr-4">
-          <div className="space-y-8">
+        <ScrollArea className="flex-1 px-6">
+          <div className="space-y-8 py-4">
             {/* Side Selection */}
             <div>
               <h3 className="mb-4 text-lg">Choose Your Side (1)</h3>
@@ -180,20 +182,22 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
           </div>
         </ScrollArea>
 
-        <DialogFooter className="flex-col sm:flex-row gap-4 border-t pt-4">
-          <div className="flex-1 text-left">
-            <p className="text-muted-foreground">Total Price</p>
-            <p className="text-2xl">${calculateTotalPrice().toFixed(2)}</p>
-          </div>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={handleClose} className="h-12 px-6">
-              Cancel
-            </Button>
-            <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-12 px-8 text-base">
-              {editMode ? "Update" : "Add to Cart"}
-            </Button>
-          </div>
-        </DialogFooter>
+        <div className="border-t bg-background px-6 py-4">
+          <DialogFooter className="flex-col sm:flex-row gap-4">
+            <div className="flex-1 text-left">
+              <p className="text-muted-foreground">Total Price</p>
+              <p className="text-2xl">${calculateTotalPrice().toFixed(2)}</p>
+            </div>
+            <div className="flex gap-3">
+              <Button variant="outline" onClick={handleClose} className="h-12 px-6">
+                Cancel
+              </Button>
+              <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-12 px-8 text-base">
+                {editMode ? "Update" : "Add to Cart"}
+              </Button>
+            </div>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );
