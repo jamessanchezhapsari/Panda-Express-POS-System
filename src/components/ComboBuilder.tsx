@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Product } from "./ProductCard";
 import { Check } from "lucide-react";
@@ -93,8 +92,8 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0">
-        <div className="px-6 pt-6">
+      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        <div className="px-6 pt-6 shrink-0">
           <DialogHeader>
             <DialogTitle className="text-2xl">{combo.name}</DialogTitle>
             <DialogDescription className="text-base">
@@ -103,7 +102,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
           </DialogHeader>
         </div>
 
-        <ScrollArea className="flex-1 px-6">
+        <div className="flex-1 overflow-y-auto px-6 min-h-0">
           <div className="space-y-8 py-4">
             {/* Side Selection */}
             <div>
@@ -180,10 +179,10 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
               </div>
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
         <div className="shrink-0 border-t bg-background px-6 py-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-          <DialogFooter className="flex-col sm:flex-row gap-4">
+          <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 text-left">
               <p className="text-muted-foreground">Total Price</p>
               <p className="text-2xl">${calculateTotalPrice().toFixed(2)}</p>
@@ -196,7 +195,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
                 {editMode ? "Update" : "Add to Cart"}
               </Button>
             </div>
-          </DialogFooter>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
