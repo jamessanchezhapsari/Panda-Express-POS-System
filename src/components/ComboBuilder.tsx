@@ -1,0 +1,204 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { ScrollArea } from "./ui/scroll-area";
+import { Separator } from "./ui/separator";
+import { Product } from "./ProductCard";
+import { Check } from "lucide-react";
+
+interface ComboBuilderProps {
+  open: boolean;
+  onClose: () => void;
+  combo: Product;
+  sides: Product[];
+  entrees: Product[];
+  onAddToCart: (combo: Product, selections: ComboSelection) => void;
+  editMode?: boolean;
+  initialSelections?: ComboSelection;
+  onUpdateCart?: (selections: ComboSelection) => void;
+}
+
+export interface ComboSelection {
+  side: Product | null;
+  entrees: Product[];
+}
+
+const PREMIUM_ENTREE_ID = "5"; // Honey Walnut Shrimp
+const PREMIUM_CHARGE = 1.30;
+
+export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
+  const [selectedSide, setSelectedSide] = useState<Product | null>(initialSelections?.side || null);
+  const [selectedEntrees, setSelectedEntrees] = useState<Product[]>(initialSelections?.entrees || []);
+
+  // Determine how many entrees this combo needs
+  const maxEntrees = combo.id === "combo1" ? 1 : combo.id === "combo2" ? 2 : 3;
+
+  const handleClose = () => {
+    setSelectedSide(null);
+    setSelectedEntrees([]);
+    onClose();
+  };
+
+  const handleAddToCart = () => {
+    if (!selectedSide || selectedEntrees.length !== maxEntrees) {
+      return;
+    }
+
+    if (editMode && onUpdateCart) {
+      onUpdateCart({
+        side: selectedSide,
+        entrees: selectedEntrees
+      });
+    } else {
+      onAddToCart(combo, {
+        side: selectedSide,
+        entrees: selectedEntrees
+      });
+    }
+
+    setSelectedSide(null);
+    setSelectedEntrees([]);
+    onClose();
+  };
+
+  const addEntree = (entree: Product) => {
+    if (selectedEntrees.length < maxEntrees) {
+      setSelectedEntrees([...selectedEntrees, entree]);
+    }
+  };
+
+  const removeEntree = (entree: Product, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const indexToRemove = selectedEntrees.findIndex(e => e.id === entree.id);
+    if (indexToRemove !== -1) {
+      const newEntrees = [...selectedEntrees];
+      newEntrees.splice(indexToRemove, 1);
+      setSelectedEntrees(newEntrees);
+    }
+  };
+
+  const getEntreeCount = (entree: Product) => {
+    return selectedEntrees.filter(e => e.id === entree.id).length;
+  };
+
+  const isEntreeSelected = (entree: Product) => {
+    return getEntreeCount(entree) > 0;
+  };
+
+  const calculateTotalPrice = () => {
+    let total = combo.price;
+    const premiumCount = selectedEntrees.filter(e => e.id === PREMIUM_ENTREE_ID).length;
+    total += premiumCount * PREMIUM_CHARGE;
+    return total;
+  };
+
+  const canAddToCart = selectedSide !== null && selectedEntrees.length === maxEntrees;
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle className="text-2xl">{combo.name}</DialogTitle>
+          <DialogDescription className="text-base">
+            {combo.description}
+          </DialogDescription>
+        </DialogHeader>
+
+        <ScrollArea className="h-[600px] pr-4">
+          <div className="space-y-8">
+            {/* Side Selection */}
+            <div>
+              <h3 className="mb-4 text-lg">Choose Your Side (1)</h3>
+              <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                {sides.map((side) => (
+                  <button
+                    key={side.id}
+                    onClick={() => setSelectedSide(side)}
+                    className={`relative border-2 rounded-lg p-4 active:scale-95 transition-all min-h-[140px] ${
+                      selectedSide?.id === side.id ? 'border-primary bg-primary/10' : 'border-border'
+                    }`}
+                  >
+                    {selectedSide?.id === side.id && (
+                      <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                        <Check className="w-5 h-5" />
+                      </div>
+                    )}
+                    <img 
+                      src={side.image} 
+                      alt={side.name}
+                      className="w-full h-20 object-contain mb-3"
+                    />
+                    <p className="text-center leading-tight">{side.name}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Entree Selection */}
+            <div>
+              <h3 className="mb-4 text-lg">
+                Choose Your Entrees ({selectedEntrees.length}/{maxEntrees})
+              </h3>
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {entrees.map((entree) => {
+                  const isPremium = entree.id === PREMIUM_ENTREE_ID;
+                  const count = getEntreeCount(entree);
+                  const isDisabled = count === 0 && selectedEntrees.length >= maxEntrees;
+
+                  return (
+                    <button
+                      key={entree.id}
+                      onClick={() => addEntree(entree)}
+                      disabled={isDisabled}
+                      className={`relative border-2 rounded-lg p-4 active:scale-95 transition-all min-h-[180px] ${
+                        count > 0 ? 'border-primary bg-primary/10' : 'border-border'
+                      } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      {count > 0 && (
+                        <button
+                          onClick={(e) => removeEntree(entree, e)}
+                          className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center hover:bg-primary/90 active:scale-90 transition-all z-10"
+                        >
+                          <span className="text-sm">{count}</span>
+                        </button>
+                      )}
+                      <img 
+                        src={entree.image} 
+                        alt={entree.name}
+                        className="w-full h-24 object-contain mb-3"
+                      />
+                      <p className="text-center mb-2 leading-tight">{entree.name}</p>
+                      {isPremium && (
+                        <div className="flex justify-center">
+                          <Badge variant="default" className="text-xs">Premium +${PREMIUM_CHARGE.toFixed(2)}</Badge>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </ScrollArea>
+
+        <DialogFooter className="flex-col sm:flex-row gap-4 border-t pt-4">
+          <div className="flex-1 text-left">
+            <p className="text-muted-foreground">Total Price</p>
+            <p className="text-2xl">${calculateTotalPrice().toFixed(2)}</p>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={handleClose} className="h-12 px-6">
+              Cancel
+            </Button>
+            <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-12 px-8 text-base">
+              {editMode ? "Update" : "Add to Cart"}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

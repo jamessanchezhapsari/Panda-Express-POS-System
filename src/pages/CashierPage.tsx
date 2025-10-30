@@ -1,0 +1,259 @@
+import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Button } from "../components/ui/button";
+import { POSMenuButton } from "../components/POSMenuButton";
+import { CurrentOrder } from "../components/CurrentOrder";
+import { ScrollArea } from "../components/ui/scroll-area";
+import { CheckoutForm } from "../components/CheckoutForm";
+import { ComboBuilder } from "../components/ComboBuilder";
+import { LogOut } from "lucide-react";
+import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
+import { products } from "../data/products";
+import pandaLogo from "../assets/panda-logo.svg";
+
+interface CashierPageProps {
+  user: User;
+  orders: Order[];
+  onLogout: () => void;
+  onOpenManager: () => void;
+  onOrderComplete: (order: Order) => void;
+}
+
+export function CashierPage({ user, orders, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
+  const [selectedCombo, setSelectedCombo] = useState<Product | null>(null);
+  const [editingComboIndex, setEditingComboIndex] = useState<number | null>(null);
+
+  const addToCart = (product: Product) => {
+    // If it's a combo, open the combo builder
+    if (product.category === "combos") {
+      setSelectedCombo(product);
+      setComboBuilderOpen(true);
+      return;
+    }
+
+    setCart(prevCart => {
+      const existingItem = prevCart.find(item => item.product.id === product.id);
+      if (existingItem) {
+        return prevCart.map(item =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      } else {
+        return [...prevCart, { product, quantity: 1 }];
+      }
+    });
+  };
+
+  const addComboToCart = (combo: Product, selections: ComboSelection) => {
+    // Calculate actual price with premium charges
+    const premiumCount = selections.entrees.filter(e => e.id === "5").length;
+    const actualPrice = combo.price + (premiumCount * 1.30);
+    
+    const comboWithPrice = { ...combo, price: actualPrice };
+    
+    setCart(prevCart => [
+      ...prevCart,
+      { 
+        product: comboWithPrice, 
+        quantity: 1,
+        comboSelections: selections 
+      }
+    ]);
+  };
+
+  const updateComboInCart = (selections: ComboSelection) => {
+    if (editingComboIndex === null) return;
+
+    setCart(prevCart => {
+      const newCart = [...prevCart];
+      const item = newCart[editingComboIndex];
+      
+      // Recalculate price with new premium charges
+      const premiumCount = selections.entrees.filter(e => e.id === "5").length;
+      const basePrice = item.product.id === "combo1" ? 8.30 : item.product.id === "combo2" ? 11.00 : 13.40;
+      const actualPrice = basePrice + (premiumCount * 1.30);
+      
+      newCart[editingComboIndex] = {
+        ...item,
+        product: { ...item.product, price: actualPrice },
+        comboSelections: selections
+      };
+      
+      return newCart;
+    });
+
+    setEditingComboIndex(null);
+  };
+
+  const handleEditCombo = (index: number) => {
+    const item = cart[index];
+    if (item.comboSelections) {
+      setSelectedCombo(item.product);
+      setEditingComboIndex(index);
+      setComboBuilderOpen(true);
+    }
+  };
+
+  const removeItemCompletely = (productId: string) => {
+    setCart(prevCart => prevCart.filter(item => item.product.id !== productId));
+  };
+
+  const clearOrder = () => {
+    setCart([]);
+  };
+
+  const updateQuantity = (index: number, newQuantity: number) => {
+    setCart(prevCart => {
+      const newCart = [...prevCart];
+      newCart[index] = { ...newCart[index], quantity: newQuantity };
+      return newCart;
+    });
+  };
+
+  const handleCheckout = () => {
+    if (cart.length === 0) {
+      return;
+    }
+    setCheckoutOpen(true);
+  };
+
+  const handleOrderConfirm = (orderDetails: OrderDetails) => {
+    const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    const newOrder: Order = {
+      id: Date.now().toString(),
+      items: [...cart],
+      orderDetails,
+      timestamp: new Date(),
+      total: totalPrice
+    };
+    
+    onOrderComplete(newOrder);
+    setCart([]);
+    setCheckoutOpen(false);
+  };
+
+  const categories = [
+    { value: "combos", label: "Combos" },
+    { value: "entrees", label: "Entrees" },
+    { value: "sides", label: "Sides" },
+    { value: "appetizers", label: "Appetizers" },
+    { value: "drinks", label: "Drinks" }
+  ];
+
+  const sides = products.filter(p => p.category === "sides");
+  const entrees = products.filter(p => p.category === "entrees");
+
+  return (
+    <div className="h-screen flex flex-col bg-background">
+      {/* Header */}
+      <header className="border-b bg-background">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
+            <h1>Panda Express Cashier Terminal</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">{user.username}</span>
+            {(user.role === "admin" || user.role === "manager") && (
+              <Button 
+                variant="outline" 
+                className="h-11 min-w-[44px]"
+                onClick={onOpenManager}
+              >
+                Manager
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              className="h-11 min-w-[44px]"
+              onClick={onLogout}
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main POS Layout */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Menu Section - Left Side */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <Tabs defaultValue="combos" className="flex-1 flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b bg-background">
+              <TabsList className="w-full grid grid-cols-5 h-14 p-1">
+                {categories.map(category => (
+                  <TabsTrigger key={category.value} value={category.value} className="text-base">
+                    {category.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+
+            {categories.map(category => (
+              <TabsContent 
+                key={category.value} 
+                value={category.value} 
+                className="flex-1 overflow-hidden mt-0"
+              >
+                <ScrollArea className="h-full">
+                  <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {products
+                      .filter(product => product.category === category.value)
+                      .map(product => (
+                        <POSMenuButton
+                          key={product.id}
+                          product={product}
+                          onAdd={() => addToCart(product)}
+                        />
+                      ))}
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+
+        {/* Current Order - Right Side */}
+        <div className="w-96 flex-shrink-0">
+          <CurrentOrder
+            items={cart}
+            onRemoveItem={removeItemCompletely}
+            onCheckout={handleCheckout}
+            onClearOrder={clearOrder}
+            onEditCombo={handleEditCombo}
+            onUpdateQuantity={updateQuantity}
+          />
+        </div>
+      </div>
+
+      <CheckoutForm
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        items={cart}
+        onConfirm={handleOrderConfirm}
+      />
+
+      {selectedCombo && (
+        <ComboBuilder
+          open={comboBuilderOpen}
+          onClose={() => {
+            setComboBuilderOpen(false);
+            setEditingComboIndex(null);
+          }}
+          combo={selectedCombo}
+          sides={sides}
+          entrees={entrees}
+          onAddToCart={addComboToCart}
+          editMode={editingComboIndex !== null}
+          initialSelections={editingComboIndex !== null ? cart[editingComboIndex].comboSelections : undefined}
+          onUpdateCart={updateComboInCart}
+        />
+      )}
+    </div>
+  );
+}

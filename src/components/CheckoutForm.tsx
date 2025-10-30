@@ -1,0 +1,285 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
+import { ScrollArea } from "./ui/scroll-area";
+import { Separator } from "./ui/separator";
+import { Badge } from "./ui/badge";
+import { Product } from "./ProductCard";
+import { CreditCard, Banknote, Smartphone, Check } from "lucide-react";
+import { ComboSelection } from "./ComboBuilder";
+
+interface CartItem {
+  product: Product;
+  quantity: number;
+  comboSelections?: ComboSelection;
+}
+
+interface CheckoutFormProps {
+  open: boolean;
+  onClose: () => void;
+  items: CartItem[];
+  onConfirm: (orderDetails: OrderDetails) => void;
+}
+
+export interface OrderDetails {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  deliveryMethod: string;
+  notes: string;
+  paymentMethod?: string;
+  amountTendered?: number;
+}
+
+export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormProps) {
+  const [paymentMethod, setPaymentMethod] = useState<string>("");
+  const [amountTendered, setAmountTendered] = useState<string>("");
+  const [notes, setNotes] = useState<string>("");
+
+  const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const tenderedAmount = parseFloat(amountTendered) || 0;
+  const changeDue = tenderedAmount - totalPrice;
+
+  const handleClose = () => {
+    setPaymentMethod("");
+    setAmountTendered("");
+    setNotes("");
+    onClose();
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // For cash, validate that enough money was tendered
+    if (paymentMethod === "cash" && tenderedAmount < totalPrice) {
+      return;
+    }
+
+    onConfirm({
+      name: "POS Order",
+      email: "",
+      phone: "",
+      address: "",
+      deliveryMethod: "in-store",
+      notes: notes,
+      paymentMethod: paymentMethod,
+      amountTendered: paymentMethod === "cash" ? tenderedAmount : totalPrice
+    });
+
+    handleClose();
+  };
+
+  const canComplete = paymentMethod !== "" && (paymentMethod !== "cash" || tenderedAmount >= totalPrice);
+
+  const getItemDescription = (item: CartItem) => {
+    if (!item.comboSelections) {
+      return null;
+    }
+
+    const parts: string[] = [];
+    if (item.comboSelections.side) {
+      parts.push(item.comboSelections.side.name);
+    }
+    if (item.comboSelections.entrees.length > 0) {
+      const entreeCounts = new Map<string, number>();
+      item.comboSelections.entrees.forEach(entree => {
+        entreeCounts.set(entree.name, (entreeCounts.get(entree.name) || 0) + 1);
+      });
+      
+      entreeCounts.forEach((count, name) => {
+        parts.push(count > 1 ? `${name} (${count})` : name);
+      });
+    }
+    
+    return parts.length > 0 ? parts.join(", ") : null;
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle className="text-2xl">Payment</DialogTitle>
+          <DialogDescription className="text-base">
+            Select payment method and complete transaction
+          </DialogDescription>
+        </DialogHeader>
+
+        <ScrollArea className="h-[calc(90vh-280px)] max-h-[600px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4 pr-4">
+            {/* Left Column - Order Summary */}
+            <div className="space-y-4">
+              <h3 className="text-lg">Order Summary</h3>
+              <div className="border rounded-lg p-4 max-h-[300px] overflow-y-auto">
+                <div className="space-y-3">
+                  {items.map((item, index) => {
+                    const description = getItemDescription(item);
+                    return (
+                      <div key={`${item.product.id}-${index}`} className="space-y-1">
+                        <div className="flex justify-between">
+                          <span>
+                            {item.product.name} x {item.quantity}
+                          </span>
+                          <span>${(item.product.price * item.quantity).toFixed(2)}</span>
+                        </div>
+                        {description && (
+                          <p className="text-sm text-muted-foreground pl-4">
+                            {description}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              
+              <Separator />
+              
+              <div className="space-y-2 bg-muted p-4 rounded-lg">
+                <div className="flex justify-between text-lg">
+                  <span>Subtotal</span>
+                  <span>${totalPrice.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-lg">
+                  <span>Tax (8.25%)</span>
+                  <span>${(totalPrice * 0.0825).toFixed(2)}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between text-2xl">
+                  <span>Total</span>
+                  <span>${(totalPrice * 1.0825).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column - Payment */}
+            <div className="space-y-6">
+            <div>
+              <h3 className="text-lg mb-4">Payment Method</h3>
+              <div className="grid grid-cols-1 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("cash")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    paymentMethod === "cash" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {paymentMethod === "cash" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <Banknote className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg">Cash</p>
+                    <p className="text-sm text-muted-foreground">Cash payment</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("card")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    paymentMethod === "card" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {paymentMethod === "card" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <CreditCard className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg">Card</p>
+                    <p className="text-sm text-muted-foreground">Credit or Debit</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("mobile")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    paymentMethod === "mobile" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {paymentMethod === "mobile" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <Smartphone className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg">Mobile Payment</p>
+                    <p className="text-sm text-muted-foreground">Apple Pay, Google Pay</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {paymentMethod === "cash" && (
+              <div className="space-y-4 border rounded-lg p-4 bg-muted/50">
+                <div>
+                  <Label htmlFor="amountTendered" className="text-base">Amount Tendered</Label>
+                  <Input
+                    id="amountTendered"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={amountTendered}
+                    onChange={(e) => setAmountTendered(e.target.value)}
+                    className="h-14 text-lg mt-2"
+                    autoFocus
+                  />
+                </div>
+                {amountTendered && (
+                  <div className={`p-4 rounded-lg ${changeDue >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
+                    <p className="text-sm text-muted-foreground">Change Due</p>
+                    <p className={`text-2xl ${changeDue >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+                      ${Math.max(0, changeDue).toFixed(2)}
+                    </p>
+                    {changeDue < 0 && (
+                      <p className="text-sm text-red-600 mt-1">
+                        Insufficient amount (need ${Math.abs(changeDue).toFixed(2)} more)
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+              <div>
+                <Label htmlFor="notes" className="text-base">Order Notes (Optional)</Label>
+                <Textarea
+                  id="notes"
+                  placeholder="Special requests, allergies, etc."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="mt-2 min-h-[80px]"
+                />
+              </div>
+            </div>
+          </div>
+        </ScrollArea>
+
+        <DialogFooter className="border-t pt-4">
+          <div className="flex gap-3 w-full">
+            <Button variant="outline" onClick={handleClose} className="h-14 px-8 text-base flex-1">
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmit} 
+              disabled={!canComplete} 
+              className="h-14 px-8 text-base flex-1"
+            >
+              Complete Payment
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
