@@ -57,7 +57,6 @@ export default function App() {
       {currentPage === "cashier" && loggedInUser && (
         <CashierPage
           user={loggedInUser}
-          orders={orders}
           onLogout={handleLogout}
           onOpenManager={handleOpenManager}
           onOrderComplete={handleOrderComplete}
