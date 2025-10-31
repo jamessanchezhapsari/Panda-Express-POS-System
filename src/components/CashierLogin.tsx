@@ -55,7 +55,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
           <div className="flex justify-center">
             <img src={pandaLogo} alt="Panda Express" className="h-20 w-auto" />
           </div>
-          <CardTitle className="text-[20px]">Cashier / Manager Login</CardTitle>
+          <CardTitle className="text-[20px]">Employee Login</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
