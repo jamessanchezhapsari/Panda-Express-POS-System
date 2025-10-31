@@ -4,9 +4,10 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
+import { User } from "../types";
 
 interface CashierLoginProps {
-  onLogin: (username: string, role: string) => void;
+  onLogin: (user: User) => void;
 }
 
 export function CashierLogin({ onLogin }: CashierLoginProps) {
@@ -39,7 +40,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
         setError(body.error || "Server error");
         return;
       }
-      onLogin(body.user.email ?? String(body.user.employee_id), body.user.role);
+      onLogin(body.user as User);
     } catch {
       setError("Network error. Try again.");
     } finally {
@@ -95,4 +96,3 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
     </div>
   );
 }
-``

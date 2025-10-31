@@ -1,6 +1,6 @@
-import { ComboSelection } from "./components/ComboBuilder";
-import { Product } from "./components/ProductCard";
-import { OrderDetails } from "./components/CheckoutForm";
+import type { ComboSelection } from "./components/ComboBuilder";
+import type { Product } from "./components/ProductCard";
+import type { OrderDetails } from "./components/CheckoutForm";
 
 export interface CartItem {
   product: Product;
@@ -16,9 +16,13 @@ export interface Order {
   total: number;
 }
 
+
 export interface User {
-  username: string;
-  role: string;
+  user_id: number;
+  employee_id: number | string;
+  email: string;
+  full_name: string;
+  role: "admin" | "manager" | "cashier";
 }
 
 export type { Product, ComboSelection, OrderDetails };

@@ -13,10 +13,11 @@ export default function App() {
   const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
 
-  const handleLogin = (username: string, role: string) => {
-    setLoggedInUser({ username, role });
+  const handleLogin = (user: User) => {
+    setLoggedInUser(user);
     setCurrentPage("cashier");
-    toast.success(`Welcome, ${username}!`);
+    const first = (user.full_name || user.email).split(" ")[0];
+    toast.success(`Welcome, ${first}!`);
   };
 
   const handleLogout = () => {
@@ -39,10 +40,9 @@ export default function App() {
   };
 
   const handleResetDailySales = () => {
-    // Filter out today's orders
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
     const remainingOrders = orders.filter(order => {
-      const orderDate = order.timestamp.toISOString().split('T')[0];
+      const orderDate = order.timestamp.toISOString().split("T")[0];
       return orderDate !== today;
     });
     setOrders(remainingOrders);
@@ -50,9 +50,7 @@ export default function App() {
 
   return (
     <>
-      {currentPage === "login" && (
-        <LoginPage onLogin={handleLogin} />
-      )}
+      {currentPage === "login" && <LoginPage onLogin={handleLogin} />}
 
       {currentPage === "cashier" && loggedInUser && (
         <CashierPage
