@@ -13,7 +13,9 @@
     "start:server": "npm run start --prefix server",
 
     "dev": "concurrently -n client,server -c green,magenta \"npm run dev:client\" \"npm run dev:server\"",
-    "build": "npm run build:client && npm run build:server"
+    "build": "npm run build:client && npm run build:server",
+    "start": "NODE_ENV=production npm run start:server",
+    "postinstall": "cd server && npm install"
   },
 
   "dependencies": {

@@ -1,0 +1,32 @@
+services:
+  # Main Web Service - Express backend serving React frontend
+  - type: web
+    name: pos-system
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/auth/me
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+        generateValue: true
+      - key: FRONTEND_ORIGINS
+        fromService:
+          type: web
+          name: pos-system
+          property: host
+      - key: DB_SSL
+        value: true
+
+# Optional: PostgreSQL Database (uncomment to create managed database)
+# databases:
+#   - name: pos-db
+#     databaseName: pos_system
+#     user: pos_user
+#     plan: free
