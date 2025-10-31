@@ -26,7 +26,8 @@ app.use("/api/auth", auth);
 
 // Serve static files from the dist directory in production
 if (process.env.NODE_ENV === "production") {
-  const distPath = path.join(__dirname, "../dist");
+  // Path is relative to server/dist/index.js, so we need to go up two levels to project root
+  const distPath = path.join(__dirname, "../../dist");
   app.use(express.static(distPath));
 
   // Handle client-side routing - serve index.html for all non-API routes
