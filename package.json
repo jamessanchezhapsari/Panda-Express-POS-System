@@ -3,17 +3,21 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "engines": {
-    "node": ">=18.0.0"
+    "scripts": {
+    "dev:client": "vite",
+    "build:client": "vite build",
+    "preview": "vite preview",
+
+    "dev:server": "npm run dev --prefix server",
+    "build:server": "npm run build --prefix server",
+    "start:server": "npm run start --prefix server",
+
+    "dev": "concurrently -n client,server -c green,magenta \"npm run dev:client\" \"npm run dev:server\"",
+    "build": "npm run build:client && npm run build:server",
+    "start": "NODE_ENV=production npm run start:server",
+    "postinstall": "cd server && npm install"
   },
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "build:server": "cd server && npm install && npm run build",
-    "build:all": "npm install && npm run build && npm run build:server",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
-  },
+
   "dependencies": {
     "@radix-ui/react-accordion": "^1.1.2",
     "@radix-ui/react-alert-dialog": "^1.0.5",
@@ -68,6 +72,7 @@
     "@typescript-eslint/parser": "^6.14.0",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.21",
+    "concurrently": "^9.2.1",
     "eslint": "^8.55.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",

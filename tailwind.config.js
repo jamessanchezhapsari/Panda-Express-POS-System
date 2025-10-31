@@ -3,9 +3,10 @@ export default {
   darkMode: ["class"],
   content: [
     "./index.html",
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./*.{ts,tsx}",
+    "./src/**/*.{ts,tsx,js,jsx,html}",
+    "./pages/**/*.{ts,tsx,js,jsx}",
+    "./components/**/*.{ts,tsx,js,jsx}",
+    "./*.{ts,tsx,js,jsx}"
   ],
   prefix: "",
   theme: {

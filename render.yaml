@@ -1,19 +1,32 @@
 services:
+  # Main Web Service - Express backend serving React frontend
   - type: web
     name: pos-system
-    env: node
+    runtime: node
     region: oregon
     plan: free
-    buildCommand: npm ci --include=dev && npm run build && cd server && npm ci --include=dev && npm run build
-    startCommand: cd server && node dist/index.js
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/auth/me
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 10000
       - key: DATABASE_URL
         sync: false
-      - key: JWT_SECRET
+      - key: AUTH_SECRET
+        sync: false
         generateValue: true
       - key: FRONTEND_ORIGINS
-        value: https://pos-system.onrender.com
+        fromService:
+          type: web
+          name: pos-system
+          property: host
+      - key: DB_SSL
+        value: true
+
+# Optional: PostgreSQL Database (uncomment to create managed database)
+# databases:
+#   - name: pos-db
+#     databaseName: pos_system
+#     user: pos_user
+#     plan: free

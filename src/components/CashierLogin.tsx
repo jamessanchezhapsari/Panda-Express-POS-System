@@ -49,13 +49,13 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex items-center justify-center bg-white p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-4 text-center">
           <div className="flex justify-center">
             <img src={pandaLogo} alt="Panda Express" className="h-20 w-auto" />
           </div>
-          <CardTitle className="text-[20px]">Cashier / Manager Login</CardTitle>
+          <CardTitle className="text-[20px]">Employee Login</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">

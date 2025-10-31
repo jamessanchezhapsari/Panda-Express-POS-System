@@ -1,11 +1,11 @@
 import "dotenv/config";
-import express from "express";
+import express, { Request, Response } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
-import { ENV } from "./env.js";
-import auth from "./routes/auth.js";
+import { ENV } from "./env";
+import auth from "./routes/auth";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,51 +24,18 @@ app.use(
 // API routes
 app.use("/api/auth", auth);
 
-// Serve static files from the Vite build output (in production)
+// Serve static files from the dist directory in production
 if (process.env.NODE_ENV === "production") {
-  const distPath = path.join(__dirname, "../../dist");
-  console.log("Serving static files from:", distPath);
-  console.log("Current __dirname:", __dirname);
-  console.log("Current working directory:", process.cwd());
-  
-  // Check if dist directory exists
-  const fs = await import('fs');
-  try {
-    const files = fs.readdirSync(distPath);
-    console.log("Files in dist:", files);
-    if (fs.existsSync(path.join(distPath, 'assets'))) {
-      const assets = fs.readdirSync(path.join(distPath, 'assets'));
-      console.log("Assets:", assets);
-    }
-  } catch (err) {
-    console.error("Error reading dist directory:", err);
-  }
+  const distPath = path.join(__dirname, "../dist");
+  app.use(express.static(distPath));
 
-  // Serve static files with proper MIME types
-  app.use(
-    express.static(distPath, {
-      maxAge: "1d",
-      setHeaders: (res, filepath) => {
-        console.log("Serving file:", filepath);
-        if (filepath.endsWith(".js")) {
-          res.setHeader("Content-Type", "application/javascript");
-        } else if (filepath.endsWith(".css")) {
-          res.setHeader("Content-Type", "text/css");
-        }
-      },
-    })
-  );
-
-  // Handle client-side routing - send index.html for all non-API routes
-  app.use((req, res) => {
-    console.log("Fallback to index.html for:", req.url);
+  // Handle client-side routing - serve index.html for all non-API routes
+  app.get("*", (req: Request, res: Response) => {
     res.sendFile(path.join(distPath, "index.html"));
   });
 }
 
 app.listen(ENV.PORT, () => {
   console.log(`Server running on port ${ENV.PORT}`);
-  if (process.env.NODE_ENV === "production") {
-    console.log("Serving static frontend files");
-  }
+  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
 });
