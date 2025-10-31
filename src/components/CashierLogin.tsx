@@ -9,34 +9,44 @@ interface CashierLoginProps {
   onLogin: (username: string, role: string) => void;
 }
 
-// Mock user database with roles
-const USERS = [
-  { username: "admin", password: "admin123", role: "admin" },
-  { username: "manager", password: "manager123", role: "manager" },
-  { username: "cashier1", password: "cashier123", role: "cashier" },
-  { username: "cashier2", password: "cashier123", role: "cashier" },
-];
-
 export function CashierLogin({ onLogin }: CashierLoginProps) {
-  const [username, setUsername] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-
-    const user = USERS.find(
-      (u) => u.username === username && u.password === password
-    );
-
-    if (user) {
-      onLogin(user.username, user.role);
-    } else {
-      setError("Invalid username or password");
+    setLoading(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ employee_id: employeeId.trim(), password })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setError("Invalid employee ID or password.");
+        return;
+      }
+      if (res.status === 400) {
+        setError("Please enter both fields.");
+        return;
+      }
+      if (!res.ok) {
+        setError(body.error || "Server error");
+        return;
+      }
+      onLogin(body.user.email ?? String(body.user.employee_id), body.user.role);
+    } catch {
+      setError("Network error. Try again.");
+    } finally {
+      setLoading(false);
       setPassword("");
     }
-  };
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 to-orange-50 p-4">
@@ -45,17 +55,18 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
           <div className="flex justify-center">
             <img src={pandaLogo} alt="Panda Express" className="h-20 w-auto" />
           </div>
-          <CardTitle className="text-[20px]">Cashier Terminal Login</CardTitle>
+          <CardTitle className="text-[20px]">Cashier / Manager Login</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="username">Employee ID</Label>
+              <Label htmlFor="employeeId">Employee ID</Label>
               <Input
-                id="username"
+                id="employeeId"
                 type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                inputMode="numeric"
+                value={employeeId}
+                onChange={(e) => setEmployeeId(e.target.value.replace(/\D/g, ""))}
                 placeholder="Enter your employee ID"
                 className="h-14 text-lg"
                 required
@@ -74,25 +85,14 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
                 required
               />
             </div>
-            {error && (
-              <div className="text-red-600 text-center p-3 bg-red-50 rounded-md">
-                {error}
-              </div>
-            )}
-            <Button type="submit" className="w-full h-14 text-lg">
-              Login
+            {error && <div className="text-red-600 text-center p-3 bg-red-50 rounded-md">{error}</div>}
+            <Button disabled={loading} type="submit" className="w-full h-14 text-lg">
+              {loading ? "Logging in..." : "Login"}
             </Button>
           </form>
-          <div className="mt-6 p-4 bg-blue-50 rounded-md">
-            <p className="text-sm text-blue-900 mb-2">Demo Credentials:</p>
-            <div className="text-xs text-blue-800 space-y-1">
-              <p>Admin: admin / admin123</p>
-              <p>Manager: manager / manager123</p>
-              <p>Cashier: cashier1 / cashier123</p>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>
   );
 }
+``

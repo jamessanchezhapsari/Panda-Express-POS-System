@@ -12,6 +12,10 @@ build/
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+server/.env
+
 
 # Editor directories and files
 .vscode/*
@@ -44,3 +48,10 @@ coverage/
 # Temporary files
 *.tmp
 *.temp
+
+# Caches/build
+.vite/
+.cache/
+.eslintcache
+*.tsbuildinfo
+server/dist/
