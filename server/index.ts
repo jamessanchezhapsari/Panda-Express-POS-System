@@ -27,7 +27,18 @@ app.use("/api/auth", auth);
 // Serve static files from the Vite build output (in production)
 if (process.env.NODE_ENV === "production") {
   const distPath = path.join(__dirname, "../../dist");
-  app.use(express.static(distPath));
+  
+  // Serve static files with proper MIME types
+  app.use(express.static(distPath, {
+    maxAge: '1d',
+    setHeaders: (res, filepath) => {
+      if (filepath.endsWith('.js')) {
+        res.setHeader('Content-Type', 'application/javascript');
+      } else if (filepath.endsWith('.css')) {
+        res.setHeader('Content-Type', 'text/css');
+      }
+    }
+  }));
 
   // Handle client-side routing - send index.html for all non-API routes
   app.use((req, res) => {
