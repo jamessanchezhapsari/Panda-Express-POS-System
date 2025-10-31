@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { pool } from "../db";
+import { pool } from "../db.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { ENV } from "../env";
+import { ENV } from "../env.js";
 
 const r = Router();
 const COOKIE = ENV.COOKIE_NAME;
