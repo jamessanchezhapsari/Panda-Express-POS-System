@@ -67,12 +67,18 @@ export default {
           to: { height: "0" },
         },
         "zoom-in": {
-          "0%": { opacity: "0", transform: "translate(-50%, -50%) scale(0.95)" },
+          "0%": {
+            opacity: "0",
+            transform: "translate(-50%, -50%) scale(0.95)",
+          },
           "100%": { opacity: "1", transform: "translate(-50%, -50%) scale(1)" },
         },
         "zoom-out": {
           "0%": { opacity: "1", transform: "translate(-50%, -50%) scale(1)" },
-          "100%": { opacity: "0", transform: "translate(-50%, -50%) scale(0.95)" },
+          "100%": {
+            opacity: "0",
+            transform: "translate(-50%, -50%) scale(0.95)",
+          },
         },
       },
       animation: {

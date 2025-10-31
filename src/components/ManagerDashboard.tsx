@@ -258,7 +258,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
             <div className="space-y-6">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <Label htmlFor="dateFrom" className="text-sm">From (YYYY-MM-DD):</Label>
+                  <Label htmlFor="dateFrom" className="text-sm">From:</Label>
                   <Input
                     id="dateFrom"
                     type="date"

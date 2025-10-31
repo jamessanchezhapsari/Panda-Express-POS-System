@@ -26,8 +26,8 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
   return (
-    <div className="h-full flex flex-col bg-muted/30 border-l">
-      <div className="px-4 py-3 border-b bg-background">
+    <div className="h-full flex flex-col bg-muted/30 border-l overflow-hidden">
+      <div className="px-4 py-3 border-b bg-background shrink-0">
         <div className="flex items-center justify-between mb-2">
           <h2>Current Order</h2>
           {items.length > 0 && (
@@ -52,7 +52,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
         </div>
       ) : (
         <>
-          <ScrollArea className="flex-1">
+          <ScrollArea className="flex-1 min-h-0">
             <div className="p-4 space-y-4">
               {items.map((item, index) => (
                 <div key={`${item.product.id}-${index}`} className="bg-background rounded-lg p-4 space-y-2">
@@ -135,7 +135,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
             </div>
           </ScrollArea>
 
-          <div className="border-t bg-background p-4 space-y-4">
+          <div className="shrink-0 border-t bg-background p-4 space-y-4">
             <div className="space-y-2">
               <div className="flex justify-between text-muted-foreground text-lg">
                 <span>Subtotal</span>
