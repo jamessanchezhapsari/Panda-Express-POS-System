@@ -10,10 +10,12 @@ const COOKIE = ENV.COOKIE_NAME;
 r.post("/login", async (req, res) => {
   try {
     const { employee_id, password } = req.body ?? {};
-    if (!employee_id || !password) return res.status(400).json({ error: "Missing fields" });
+    if (!employee_id || !password)
+      return res.status(400).json({ error: "Missing fields" });
 
     const id = Number(employee_id);
-    if (!Number.isInteger(id) || id <= 0) return res.status(401).json({ error: "Invalid credentials" });
+    if (!Number.isInteger(id) || id <= 0)
+      return res.status(401).json({ error: "Invalid credentials" });
 
     const q = await pool.query(
       `SELECT user_id, employee_id, email, role, is_active, password_hash
@@ -24,28 +26,44 @@ r.post("/login", async (req, res) => {
     );
 
     const u = q.rows[0];
-    if (!u || !u.is_active) return res.status(401).json({ error: "Invalid credentials" });
+    if (!u || !u.is_active)
+      return res.status(401).json({ error: "Invalid credentials" });
 
     const ok = await bcrypt.compare(String(password), u.password_hash);
     if (!ok) return res.status(401).json({ error: "Invalid credentials" });
 
-    const token = jwt.sign({ sub: u.user_id, email: u.email, role: u.role }, ENV.AUTH_SECRET, { expiresIn: "7d" });
+    const token = jwt.sign(
+      { sub: u.user_id, email: u.email, role: u.role },
+      ENV.AUTH_SECRET,
+      { expiresIn: "7d" }
+    );
 
     res.cookie(COOKIE, token, {
       httpOnly: true,
       sameSite: "lax",
       secure: ENV.COOKIE_SECURE,
-      maxAge: 7 * 24 * 60 * 60 * 1000
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    res.json({ user: { user_id: u.user_id, employee_id: u.employee_id, email: u.email, role: u.role } });
+    res.json({
+      user: {
+        user_id: u.user_id,
+        employee_id: u.employee_id,
+        email: u.email,
+        role: u.role,
+      },
+    });
   } catch {
     res.status(500).json({ error: "Server error" });
   }
 });
 
 r.post("/logout", (_req, res) => {
-  res.clearCookie(COOKIE, { httpOnly: true, sameSite: "lax", secure: ENV.COOKIE_SECURE });
+  res.clearCookie(COOKIE, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: ENV.COOKIE_SECURE,
+  });
   res.json({ ok: true });
 });
 

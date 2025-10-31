@@ -26,7 +26,7 @@ app.use("/api/auth", auth);
 
 // Serve static files from the Vite build output (in production)
 if (process.env.NODE_ENV === "production") {
-  const distPath = path.join(__dirname, "../dist");
+  const distPath = path.join(__dirname, "../../dist");
   app.use(express.static(distPath));
 
   // Handle client-side routing - send index.html for all non-API routes
