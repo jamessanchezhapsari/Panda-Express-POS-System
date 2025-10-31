@@ -25,21 +25,12 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ employee_id: employeeId.trim(), password })
+        body: JSON.stringify({ employee_id: employeeId.trim(), password }),
       });
       const body = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        setError("Invalid employee ID or password.");
-        return;
-      }
-      if (res.status === 400) {
-        setError("Please enter both fields.");
-        return;
-      }
-      if (!res.ok) {
-        setError(body.error || "Server error");
-        return;
-      }
+      if (res.status === 401) { setError("Invalid employee ID or password."); return; }
+      if (res.status === 400) { setError("Please enter both fields."); return; }
+      if (!res.ok)      { setError(body.error || "Server error"); return; }
       onLogin(body.user as User);
     } catch {
       setError("Network error. Try again.");

@@ -8,10 +8,20 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { SmallCheckbox } from "./SmallCheckbox";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { LogOut, FileText, UtensilsCrossed, Package, Users } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
+import { User } from "../types"; 
 
 interface CartItem {
   product: Product;
@@ -39,161 +49,127 @@ interface ManagerDashboardProps {
   onClose: () => void;
   onResetDailySales?: () => void;
   onLogout?: () => void;
-  currentUser?: { username: string; role: string } | null;
+  currentUser?: User | null; 
 }
 
 // Mock data for employees
 const mockEmployees = [
-  { id: "11753", name: "Scarlett Marshall", role: "manager", shift: 3, salary: 57239.00 },
-  { id: "12336", name: "Brian Williams", role: "cashier", shift: 3, salary: 47239.00 },
-  { id: "15542", name: "Jill Robinson", role: "cook", shift: 1, salary: 39876.00 },
-  { id: "21122", name: "Karol Dominguez", role: "cook", shift: 2, salary: 44259.00 },
-  { id: "24132", name: "Patrick Mcdonald", role: "manager", shift: 1, salary: 33899.00 },
-  { id: "24411", name: "Dawn Perry", role: "cashier", shift: 1, salary: 55308.00 },
-  { id: "24649", name: "Dylan Watkins", role: "cook", shift: 1, salary: 43927.00 },
-  { id: "34035", name: "Greg Nguyen", role: "manager", shift: 1, salary: 59650.00 },
-  { id: "38603", name: "Joyce Meyer", role: "cashier", shift: 1, salary: 32239.00 },
-  { id: "42516", name: "Joel Smith", role: "cashier", shift: 1, salary: 47736.00 },
-  { id: "49834", name: "Matthew Bentley", role: "cook", shift: 3, salary: 46409.00 },
-  { id: "60063", name: "Miles Lane", role: "cashier", shift: 1, salary: 54162.00 },
-  { id: "60182", name: "Diane Perez", role: "cook", shift: 3, salary: 48349.00 },
-  { id: "65222", name: "Daniel Glover", role: "cook", shift: 1, salary: 46439.00 },
-  { id: "65226", name: "Jarrah Chandler", role: "cook", shift: 1, salary: 38925.00 },
-  { id: "73681", name: "Addison Clark", role: "cashier", shift: 1, salary: 41842.00 },
+  { id: "11753", name: "Scarlett Marshall", role: "manager", shift: 3, salary: 57239.0 },
+  { id: "12336", name: "Brian Williams", role: "cashier", shift: 3, salary: 47239.0 },
+  { id: "15542", name: "Jill Robinson", role: "cook", shift: 1, salary: 39876.0 },
+  { id: "21122", name: "Karol Dominguez", role: "cook", shift: 2, salary: 44259.0 },
+  { id: "24132", name: "Patrick Mcdonald", role: "manager", shift: 1, salary: 33899.0 },
+  { id: "24411", name: "Dawn Perry", role: "cashier", shift: 1, salary: 55308.0 },
+  { id: "24649", name: "Dylan Watkins", role: "cook", shift: 1, salary: 43927.0 },
+  { id: "34035", name: "Greg Nguyen", role: "manager", shift: 1, salary: 59650.0 },
+  { id: "38603", name: "Joyce Meyer", role: "cashier", shift: 1, salary: 32239.0 },
+  { id: "42516", name: "Joel Smith", role: "cashier", shift: 1, salary: 47736.0 },
+  { id: "49834", name: "Matthew Bentley", role: "cook", shift: 3, salary: 46409.0 },
+  { id: "60063", name: "Miles Lane", role: "cashier", shift: 1, salary: 54162.0 },
+  { id: "60182", name: "Diane Perez", role: "cook", shift: 3, salary: 48349.0 },
+  { id: "65222", name: "Daniel Glover", role: "cook", shift: 1, salary: 46439.0 },
+  { id: "65226", name: "Jarrah Chandler", role: "cook", shift: 1, salary: 38925.0 },
+  { id: "73681", name: "Addison Clark", role: "cashier", shift: 1, salary: 41842.0 },
 ];
 
 // Mock data for inventory
 const mockInventory = [
-  { id: "1116", name: "Orange Juice", quantity: 278.00, unit: "oz", reorder: 20, availability: true },
-  { id: "1119", name: "Orange Sauce", quantity: 378.00, unit: "oz", reorder: 20, availability: true },
-  { id: "1229", name: "Fountain Drink", quantity: 576.00, unit: "oz", reorder: 50, availability: true },
-  { id: "1344", name: "Soy Sauce", quantity: 123.00, unit: "oz", reorder: 15, availability: true },
-  { id: "1499", name: "Honey Sauce", quantity: 270.00, unit: "oz", reorder: 20, availability: true },
-  { id: "1536", name: "Tri-Gr Beans", quantity: 1490.00, unit: "each", reorder: 200, availability: true },
-  { id: "1889", name: "Eggs", quantity: 125.00, unit: "each", reorder: 50, availability: true },
-  { id: "2023", name: "Peanuts", quantity: 60.00, unit: "oz", reorder: 15, availability: true },
-  { id: "2327", name: "Peas", quantity: 112.00, unit: "lbs", reorder: 30, availability: true },
-  { id: "2462", name: "Mushrooms", quantity: 67.00, unit: "lbs", reorder: 20, availability: true },
-  { id: "2472", name: "Bottled Water", quantity: 934.00, unit: "each", reorder: 50, availability: true },
-  { id: "2618", name: "Sweet & Sour Sauce", quantity: 324.00, unit: "oz", reorder: 20, availability: true },
-  { id: "2668", name: "White Rice", quantity: 1026.00, unit: "lbs", reorder: 150, availability: true },
-  { id: "2912", name: "Brown Rice", quantity: 980.00, unit: "lbs", reorder: 100, availability: true },
+  { id: "1116", name: "Orange Juice", quantity: 278.0, unit: "oz", reorder: 20, availability: true },
+  { id: "1119", name: "Orange Sauce", quantity: 378.0, unit: "oz", reorder: 20, availability: true },
+  { id: "1229", name: "Fountain Drink", quantity: 576.0, unit: "oz", reorder: 50, availability: true },
+  { id: "1344", name: "Soy Sauce", quantity: 123.0, unit: "oz", reorder: 15, availability: true },
+  { id: "1499", name: "Honey Sauce", quantity: 270.0, unit: "oz", reorder: 20, availability: true },
+  { id: "1536", name: "Tri-Gr Beans", quantity: 1490.0, unit: "each", reorder: 200, availability: true },
+  { id: "1889", name: "Eggs", quantity: 125.0, unit: "each", reorder: 50, availability: true },
+  { id: "2023", name: "Peanuts", quantity: 60.0, unit: "oz", reorder: 15, availability: true },
+  { id: "2327", name: "Peas", quantity: 112.0, unit: "lbs", reorder: 30, availability: true },
+  { id: "2462", name: "Mushrooms", quantity: 67.0, unit: "lbs", reorder: 20, availability: true },
+  { id: "2472", name: "Bottled Water", quantity: 934.0, unit: "each", reorder: 50, availability: true },
+  { id: "2618", name: "Sweet & Sour Sauce", quantity: 324.0, unit: "oz", reorder: 20, availability: true },
+  { id: "2668", name: "White Rice", quantity: 1026.0, unit: "lbs", reorder: 150, availability: true },
+  { id: "2912", name: "Brown Rice", quantity: 980.0, unit: "lbs", reorder: 100, availability: true },
 ];
 
-export function ManagerDashboard({ orders, products, onClose, onResetDailySales, onLogout, currentUser }: ManagerDashboardProps) {
+export function ManagerDashboard({
+  orders,
+  products,
+  onClose,
+  onResetDailySales,
+  onLogout,
+  currentUser,
+}: ManagerDashboardProps) {
   const [dateFrom, setDateFrom] = useState("2025-09-20");
   const [dateTo, setDateTo] = useState("2025-10-20");
   const [showXReport, setShowXReport] = useState(false);
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [inventoryAvailability, setInventoryAvailability] = useState<{[key: string]: boolean}>(
+  const [inventoryAvailability, setInventoryAvailability] = useState<{ [key: string]: boolean }>(
     mockInventory.reduce((acc, item) => ({ ...acc, [item.id]: item.availability }), {})
   );
-  const [menuAvailability, setMenuAvailability] = useState<{[key: string]: boolean}>(
+  const [menuAvailability, setMenuAvailability] = useState<{ [key: string]: boolean }>(
     products.reduce((acc, item) => ({ ...acc, [item.id]: true }), {})
   );
 
-  const toggleInventoryAvailability = (id: string) => {
-    setInventoryAvailability(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
+  const toggleInventoryAvailability = (id: string) =>
+    setInventoryAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
 
-  const toggleMenuAvailability = (id: string) => {
-    setMenuAvailability(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
-  };
+  const toggleMenuAvailability = (id: string) =>
+    setMenuAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
 
-  // Get today's date in YYYY-MM-DD format
-  const getTodayString = () => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  };
+  const getTodayString = () => new Date().toISOString().split("T")[0];
 
-  // Filter orders for today only
   const getTodayOrders = () => {
     const today = getTodayString();
-    return orders.filter(order => {
-      const orderDate = order.timestamp.toISOString().split('T')[0];
-      return orderDate === today;
-    });
+    return orders.filter((o) => o.timestamp.toISOString().split("T")[0] === today);
   };
 
-  // Generate hourly sales data for X-Report
   const generateHourlySales = () => {
-    const todayOrders = getTodayOrders();
-    const hourlySales: { [hour: string]: { revenue: number; orders: number } } = {};
-
-    // Initialize all hours from 8 AM to 11 PM (typical restaurant hours)
+    const hourly: { [hour: string]: { revenue: number; orders: number } } = {};
     for (let i = 8; i <= 23; i++) {
-      const hour = i.toString().padStart(2, '0') + ':00';
-      hourlySales[hour] = { revenue: 0, orders: 0 };
+      const hour = `${String(i).padStart(2, "0")}:00`;
+      hourly[hour] = { revenue: 0, orders: 0 };
     }
-
-    // Populate with actual data
-    todayOrders.forEach(order => {
-      const hour = order.timestamp.getHours().toString().padStart(2, '0') + ':00';
-      if (hourlySales[hour]) {
-        hourlySales[hour].revenue += order.total;
-        hourlySales[hour].orders += 1;
+    getTodayOrders().forEach((o) => {
+      const hour = `${String(o.timestamp.getHours()).padStart(2, "0")}:00`;
+      if (hourly[hour]) {
+        hourly[hour].revenue += o.total;
+        hourly[hour].orders += 1;
       }
     });
-
-    return Object.entries(hourlySales).map(([hour, data]) => ({
-      hour,
-      revenue: data.revenue,
-      orders: data.orders
-    }));
+    return Object.entries(hourly).map(([hour, data]) => ({ hour, revenue: data.revenue, orders: data.orders }));
   };
 
-  // Calculate daily totals for Z-Report
   const calculateDailyTotals = () => {
     const todayOrders = getTodayOrders();
-    const totalRevenue = todayOrders.reduce((sum, order) => sum + order.total, 0);
+    const totalRevenue = todayOrders.reduce((s, o) => s + o.total, 0);
     const totalOrders = todayOrders.length;
-    const totalItems = todayOrders.reduce((sum, order) =>
-      sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0
-    );
+    const totalItems = todayOrders.reduce((s, o) => s + o.items.reduce((acc, it) => acc + it.quantity, 0), 0);
 
-    // Calculate sales by category
     const categoryTotals: { [category: string]: number } = {};
-    todayOrders.forEach(order => {
-      order.items.forEach(item => {
-        const category = item.product.category;
-        categoryTotals[category] = (categoryTotals[category] || 0) + (item.product.price * item.quantity);
-      });
-    });
+    todayOrders.forEach((o) =>
+      o.items.forEach((it) => {
+        categoryTotals[it.product.category] =
+          (categoryTotals[it.product.category] || 0) + it.product.price * it.quantity;
+      })
+    );
 
     return {
       totalRevenue,
       totalOrders,
       totalItems,
       categoryTotals,
-      averageOrderValue: totalOrders > 0 ? totalRevenue / totalOrders : 0
+      averageOrderValue: totalOrders > 0 ? totalRevenue / totalOrders : 0,
     };
   };
 
-  const handleXReport = () => {
-    setShowXReport(true);
-  };
-
-  const handleZReportRequest = () => {
-    setShowZConfirm(true);
-  };
-
+  const handleZReportRequest = () => setShowZConfirm(true);
   const handleZReportConfirm = () => {
     setShowZConfirm(false);
     setShowZReport(true);
   };
-
   const handleZReportClose = () => {
     setShowZReport(false);
-    if (onResetDailySales) {
-      onResetDailySales();
-    }
+    onResetDailySales?.();
   };
 
   return (
@@ -204,23 +180,20 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
             <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
             <h1>Panda Express Manager Dashboard</h1>
           </div>
+
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">
-              {currentUser?.username || 'admin'}
+              {currentUser?.full_name ||
+                currentUser?.email ||
+                (currentUser?.employee_id != null ? String(currentUser.employee_id) : "")}
             </span>
-            <Button
-              variant="outline"
-              onClick={onClose}
-              className="h-11 min-w-[44px]"
-            >
+
+            <Button variant="outline" onClick={onClose} className="h-11 min-w-[44px]">
               Close
             </Button>
+
             {onLogout && (
-              <Button
-                variant="outline"
-                onClick={onLogout}
-                className="h-11 min-w-[44px]"
-              >
+              <Button variant="outline" onClick={onLogout} className="h-11 min-w-[44px]">
                 <LogOut className="w-4 h-4 mr-2" />
                 Logout
               </Button>
@@ -259,34 +232,18 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="dateFrom" className="text-sm">From (YYYY-MM-DD):</Label>
-                  <Input
-                    id="dateFrom"
-                    type="date"
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-36 h-9 text-sm"
-                  />
+                  <Input id="dateFrom" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-36 h-9 text-sm" />
                 </div>
                 <div className="flex items-center gap-2">
                   <Label htmlFor="dateTo" className="text-sm">To:</Label>
-                  <Input
-                    id="dateTo"
-                    type="date"
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                    className="w-36 h-9 text-sm"
-                  />
+                  <Input id="dateTo" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-36 h-9 text-sm" />
                 </div>
                 <Button variant="outline" className="h-9 px-3 text-sm">Sales by Day</Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Sales by Item</Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Product Use</Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Restock Report</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleXReport}>
-                  X-Report
-                </Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>
-                  Z-Report
-                </Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowXReport(true)}>X-Report</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>Z-Report</Button>
               </div>
 
               <Separator />
@@ -305,9 +262,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                           <div className="flex justify-between items-start">
                             <div>
                               <h4>Order #{order.id}</h4>
-                              <p className="text-muted-foreground">
-                                {order.timestamp.toLocaleString()}
-                              </p>
+                              <p className="text-muted-foreground">{order.timestamp.toLocaleString()}</p>
                             </div>
                             <Badge>{order.orderDetails.deliveryMethod}</Badge>
                           </div>
@@ -370,7 +325,7 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                       <TableRow key={item.id}>
                         <TableCell>{item.id}</TableCell>
                         <TableCell>{item.name}</TableCell>
-                        <TableCell>{item.category}</TableCell>
+                        <TableCell className="capitalize">{item.category}</TableCell>
                         <TableCell>{item.price.toFixed(2)}</TableCell>
                         <TableCell>
                           <SmallCheckbox
@@ -510,14 +465,13 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Z-Report Confirmation Dialog */}
+      {/* Z-Report Confirmation */}
       <AlertDialog open={showZConfirm} onOpenChange={setShowZConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Z-Report</AlertDialogTitle>
             <AlertDialogDescription>
-              The Z-Report is run at end of day and will reset all daily totals to zero.
-              This action should only be performed once per day when closing. Are you sure you want to continue?
+              The Z-Report resets all daily totals to zero. Run only when closing for the day.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -532,13 +486,10 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
         <AlertDialogContent className="max-w-3xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Z-Report - End of Day ({getTodayString()})</AlertDialogTitle>
-            <AlertDialogDescription>
-              Final daily sales report. Totals will be reset to zero after closing this report.
-            </AlertDialogDescription>
+            <AlertDialogDescription>Final daily sales report. Closing will reset totals.</AlertDialogDescription>
           </AlertDialogHeader>
           <ScrollArea className="max-h-[500px]">
             <div className="space-y-6">
-              {/* Summary Section */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="border rounded-lg p-4">
                   <p className="text-muted-foreground text-sm">Total Orders</p>
@@ -560,7 +511,6 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
 
               <Separator />
 
-              {/* Hourly Breakdown */}
               <div>
                 <h4 className="mb-3">Hourly Breakdown</h4>
                 <Table>
@@ -572,20 +522,21 @@ export function ManagerDashboard({ orders, products, onClose, onResetDailySales,
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {generateHourlySales().filter(h => h.orders > 0).map((data) => (
-                      <TableRow key={data.hour}>
-                        <TableCell>{data.hour}</TableCell>
-                        <TableCell className="text-right">{data.orders}</TableCell>
-                        <TableCell className="text-right">${data.revenue.toFixed(2)}</TableCell>
-                      </TableRow>
-                    ))}
+                    {generateHourlySales()
+                      .filter((h) => h.orders > 0)
+                      .map((data) => (
+                        <TableRow key={data.hour}>
+                          <TableCell>{data.hour}</TableCell>
+                          <TableCell className="text-right">{data.orders}</TableCell>
+                          <TableCell className="text-right">${data.revenue.toFixed(2)}</TableCell>
+                        </TableRow>
+                      ))}
                   </TableBody>
                 </Table>
               </div>
 
               <Separator />
 
-              {/* Category Breakdown */}
               <div>
                 <h4 className="mb-3">Sales by Category</h4>
                 <Table>

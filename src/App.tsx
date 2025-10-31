@@ -16,7 +16,7 @@ export default function App() {
   const handleLogin = (user: User) => {
     setLoggedInUser(user);
     setCurrentPage("cashier");
-    const first = (user.full_name || user.email).split(" ")[0];
+    const first = (user.full_name || "").split(" ")[0] || "Welcome";
     toast.success(`Welcome, ${first}!`);
   };
 
@@ -26,26 +26,18 @@ export default function App() {
     toast.success("Logged out successfully");
   };
 
-  const handleOpenManager = () => {
-    setCurrentPage("manager");
-  };
-
-  const handleCloseManager = () => {
-    setCurrentPage("cashier");
-  };
+  const handleOpenManager = () => setCurrentPage("manager");
+  const handleCloseManager = () => setCurrentPage("cashier");
 
   const handleOrderComplete = (order: Order) => {
-    setOrders(prevOrders => [order, ...prevOrders]);
-    console.log("Order placed:", order);
+    setOrders(prev => [order, ...prev]);
   };
 
   const handleResetDailySales = () => {
     const today = new Date().toISOString().split("T")[0];
-    const remainingOrders = orders.filter(order => {
-      const orderDate = order.timestamp.toISOString().split("T")[0];
-      return orderDate !== today;
-    });
-    setOrders(remainingOrders);
+    setOrders(prev =>
+      prev.filter(o => o.timestamp.toISOString().split("T")[0] !== today)
+    );
   };
 
   return (

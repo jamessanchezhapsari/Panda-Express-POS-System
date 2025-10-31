@@ -25,7 +25,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [selectedCombo, setSelectedCombo] = useState<Product | null>(null);
   const [editingComboIndex, setEditingComboIndex] = useState<number | null>(null);
 
-  const displayName = (user.full_name || user.email).split(" ")[0];
+  const displayName =
+    user.full_name?.trim() ?? user.email ?? String(user.employee_id ?? "");
 
   const addToCart = (product: Product) => {
     if (product.category === "combos") {
@@ -182,14 +183,19 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             items={cart}
             onRemoveItem={removeItemCompletely}
             onCheckout={handleCheckout}
-            onClearOrder={() => setCart([])}
+            onClearOrder={clearOrder}
             onEditCombo={handleEditCombo}
             onUpdateQuantity={updateQuantity}
           />
         </div>
       </div>
 
-      <CheckoutForm open={checkoutOpen} onClose={() => setCheckoutOpen(false)} items={cart} onConfirm={handleOrderConfirm} />
+      <CheckoutForm
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        items={cart}
+        onConfirm={handleOrderConfirm}
+      />
 
       {selectedCombo && (
         <ComboBuilder
