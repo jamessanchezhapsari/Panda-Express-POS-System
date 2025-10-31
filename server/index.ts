@@ -28,6 +28,21 @@ app.use("/api/auth", auth);
 if (process.env.NODE_ENV === "production") {
   const distPath = path.join(__dirname, "../../dist");
   console.log("Serving static files from:", distPath);
+  console.log("Current __dirname:", __dirname);
+  console.log("Current working directory:", process.cwd());
+  
+  // Check if dist directory exists
+  const fs = await import('fs');
+  try {
+    const files = fs.readdirSync(distPath);
+    console.log("Files in dist:", files);
+    if (fs.existsSync(path.join(distPath, 'assets'))) {
+      const assets = fs.readdirSync(path.join(distPath, 'assets'));
+      console.log("Assets:", assets);
+    }
+  } catch (err) {
+    console.error("Error reading dist directory:", err);
+  }
 
   // Serve static files with proper MIME types
   app.use(
