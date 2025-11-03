@@ -169,15 +169,17 @@ This project is configured for **two separate services** on Render:
 ### Environment Variables
 
 **Backend Service (`pos-system-api`):**
-- `DATABASE_URL` - Your PostgreSQL connection string
+- `DATABASE_URL` - Your PostgreSQL connection string (from Render database)
 - `AUTH_SECRET` - Auto-generated secure token
-- `FRONTEND_ORIGINS` - Auto-set from frontend service
+- `FRONTEND_ORIGINS` - **MANUALLY SET** to your frontend URL (e.g., `https://pos-system-client.onrender.com`)
 - `DB_SSL` - Set to `true` for Render PostgreSQL
 - `NODE_ENV` - Set to `production`
 - `PORT` - Auto-set by Render
 
 **Frontend Service (`pos-system-client`):**
-- `VITE_API_URL` - Auto-set from backend service URL
+- `VITE_API_URL` - **MANUALLY SET** to your backend URL (e.g., `https://pos-system-api-ss41.onrender.com`)
+
+> **Note**: After deploying both services, get their URLs from Render dashboard and manually set `VITE_API_URL` and `FRONTEND_ORIGINS`.
 
 ### Manual Setup (Alternative)
 

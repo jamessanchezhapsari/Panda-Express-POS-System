@@ -18,10 +18,7 @@ services:
       - key: AUTH_SECRET
         generateValue: true
       - key: FRONTEND_ORIGINS
-        fromService:
-          type: web
-          name: pos-system-client
-          property: hostWithProtocol
+        sync: false
       - key: DB_SSL
         value: true
 
@@ -33,10 +30,7 @@ services:
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: pos-system-api
-          property: hostWithProtocol
+        sync: false
     routes:
       - type: rewrite
         source: /*
