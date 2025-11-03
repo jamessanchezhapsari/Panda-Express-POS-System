@@ -5,9 +5,10 @@ import { Label } from "./ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
 import { API_ENDPOINTS } from "../config";
+import { User } from "../types";
 
 interface CashierLoginProps {
-  onLogin: (username: string, role: string) => void;
+  onLogin: (user: User) => void;
 }
 
 export function CashierLogin({ onLogin }: CashierLoginProps) {
@@ -25,22 +26,13 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ employee_id: employeeId.trim(), password })
+        body: JSON.stringify({ employee_id: employeeId.trim(), password }),
       });
       const body = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        setError("Invalid employee ID or password.");
-        return;
-      }
-      if (res.status === 400) {
-        setError("Please enter both fields.");
-        return;
-      }
-      if (!res.ok) {
-        setError(body.error || "Server error");
-        return;
-      }
-      onLogin(body.user.email ?? String(body.user.employee_id), body.user.role);
+      if (res.status === 401) { setError("Invalid employee ID or password."); return; }
+      if (res.status === 400) { setError("Please enter both fields."); return; }
+      if (!res.ok)      { setError(body.error || "Server error"); return; }
+      onLogin(body.user as User);
     } catch {
       setError("Network error. Try again.");
     } finally {
@@ -96,4 +88,3 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
     </div>
   );
 }
-``

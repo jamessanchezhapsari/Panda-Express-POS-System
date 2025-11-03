@@ -1,7 +1,8 @@
 import { CashierLogin } from "../components/CashierLogin";
+import { User } from "../types";
 
 interface LoginPageProps {
-  onLogin: (username: string, role: string) => void;
+  onLogin: (user: User) => void;
 }
 
 export function LoginPage({ onLogin }: LoginPageProps) {
