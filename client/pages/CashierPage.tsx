@@ -10,6 +10,7 @@ import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { products as mockProducts } from "../data/products";
+import { getMenuItemImage } from "../utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
 
 interface CashierPageProps {
@@ -121,7 +122,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
               description: item.description || `Delicious ${item.name}`,
               price: Number(item.price),
               category: normalizeCategory(item.category),
-              image: item.image || "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png",
+              image: item.image || getMenuItemImage(item.name),
               popular: item.popular || false,
             };
             console.log("Transformed product:", product);
