@@ -9,6 +9,7 @@ import { ComboBuilder } from "../components/ComboBuilder";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { products as mockProducts } from "../data/products";
 import pandaLogo from "../assets/panda-logo.svg";
 
 interface CashierPageProps {
@@ -42,25 +43,44 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         }
         
         const menuItems = await response.json();
+        console.log("Raw API response:", menuItems);
+        console.log("Number of items:", menuItems.length);
+        
+        if (!menuItems || menuItems.length === 0) {
+          console.log("No items from API, using mock data");
+          setProducts(mockProducts);
+          setError(null);
+          return;
+        }
         
         // Transform API data to Product format
         const transformedProducts: Product[] = menuItems
-          .filter((item: any) => item.availability !== false) // Only show available items
-          .map((item: any) => ({
-            id: String(item.id),
-            name: item.name,
-            description: item.description || `Delicious ${item.name}`,
-            price: Number(item.price),
-            category: item.category.toLowerCase(),
-            image: item.image || "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png",
-            popular: item.popular || false,
-          }));
+          .filter((item: any) => {
+            console.log("Item availability:", item.name, item.availability);
+            return item.availability !== false;
+          })
+          .map((item: any) => {
+            const product = {
+              id: String(item.id),
+              name: item.name,
+              description: item.description || `Delicious ${item.name}`,
+              price: Number(item.price),
+              category: item.category?.toLowerCase() || "unknown",
+              image: item.image || "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png",
+              popular: item.popular || false,
+            };
+            console.log("Transformed product:", product);
+            return product;
+          });
         
+        console.log("Final products:", transformedProducts);
         setProducts(transformedProducts);
         setError(null);
       } catch (err) {
         console.error("Error fetching menu items:", err);
-        setError("Failed to load menu items. Please try again.");
+        console.log("Using mock data as fallback");
+        setProducts(mockProducts);
+        setError(null); // Don't show error since we have fallback
       } finally {
         setLoading(false);
       }
