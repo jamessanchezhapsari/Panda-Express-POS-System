@@ -30,8 +30,10 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
   const [selectedSide, setSelectedSide] = useState<Product | null>(initialSelections?.side || null);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>(initialSelections?.entrees || []);
 
-  // Determine how many entrees this combo needs
-  const maxEntrees = combo.id === "combo1" ? 1 : combo.id === "combo2" ? 2 : 3;
+  // Determine how many entrees and sides this combo needs from comboConfig
+  const maxEntrees = combo.comboConfig?.num_entrees || 
+    (combo.id === "combo1" ? 1 : combo.id === "combo2" ? 2 : 3);
+  const maxSides = combo.comboConfig?.num_sides || 1;
 
   const handleClose = () => {
     setSelectedSide(null);

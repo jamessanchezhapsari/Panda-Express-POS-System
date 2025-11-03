@@ -11,6 +11,10 @@ export interface Product {
   category: string;
   image: string;
   popular?: boolean;
+  comboConfig?: {
+    num_entrees: number;
+    num_sides: number;
+  };
 }
 
 interface ProductCardProps {

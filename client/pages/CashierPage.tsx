@@ -29,22 +29,59 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch menu items from API
+  // Helper function to get combo images
+  const getComboImage = (comboId: number): string => {
+    const images: { [key: number]: string } = {
+      1: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
+      2: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",
+      3: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
+      4: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
+    };
+    return images[comboId] || images[1];
+  };
+
+    // Fetch menu items from API
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
         setLoading(true);
-        const response = await fetch(API_ENDPOINTS.MENU.ALL, {
-          credentials: "include",
-        });
-
-        if (!response.ok) {
+        
+        // Fetch both menu items and combo types in parallel
+        const [menuResponse, comboResponse] = await Promise.all([
+          fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }),
+          fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }),
+        ]);
+        
+        if (!menuResponse.ok) {
           throw new Error("Failed to fetch menu items");
         }
-
-        const menuItems = await response.json();
+        
+        const menuItems = await menuResponse.json();
         console.log("Raw API response:", menuItems);
         console.log("Number of items:", menuItems.length);
+
+        // Fetch combo types (if available)
+        let comboProducts: Product[] = [];
+        if (comboResponse.ok) {
+          const comboTypes = await comboResponse.json();
+          console.log("Combo types:", comboTypes);
+          
+          // Transform combo types to Product format
+          comboProducts = comboTypes.map((combo: any) => ({
+            id: `combo${combo.id}`,
+            name: combo.name,
+            description: `${combo.num_sides} Side${combo.num_sides > 1 ? 's' : ''} & ${combo.num_entrees} Entree${combo.num_entrees > 1 ? 's' : ''}`,
+            price: Number(combo.base_price),
+            category: "combos",
+            image: getComboImage(combo.id),
+            popular: true,
+            comboConfig: {
+              num_entrees: combo.num_entrees,
+              num_sides: combo.num_sides,
+            }
+          }));
+          console.log("Combo products:", comboProducts);
+        }
 
         if (!menuItems || menuItems.length === 0) {
           console.log("No items from API, using mock data");
@@ -92,7 +129,10 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           });
 
         console.log("Final products:", transformedProducts);
-        setProducts(transformedProducts);
+        
+        // Merge combo products with transformed menu items
+        const allProducts = [...comboProducts, ...transformedProducts];
+        setProducts(allProducts);
         setError(null);
       } catch (err) {
         console.error("Error fetching menu items:", err);
@@ -141,7 +181,12 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       const newCart = [...prevCart];
       const item = newCart[editingComboIndex];
       const premiumCount = selections.entrees.filter(e => e.id === "5").length;
-      const basePrice = item.product.id === "combo1" ? 8.3 : item.product.id === "combo2" ? 11.0 : 13.4;
+      
+      // Get base price from comboConfig or fallback to hardcoded values
+      const basePrice = item.product.comboConfig 
+        ? Number(item.product.price) - (item.comboSelections?.entrees.filter(e => e.id === "5").length || 0) * 1.3
+        : item.product.id === "combo1" ? 8.3 : item.product.id === "combo2" ? 11.0 : 13.4;
+      
       const actualPrice = basePrice + premiumCount * 1.3;
       newCart[editingComboIndex] = {
         ...item,

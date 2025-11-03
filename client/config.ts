@@ -12,6 +12,9 @@ export const API_ENDPOINTS = {
     ALL: `${API_BASE_URL}/api/menu-items`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
   },
+  COMBO: {
+    TYPES: `${API_BASE_URL}/api/combo-types`,
+  },
   ORDER: {
     CREATE: `${API_BASE_URL}/api/order`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
