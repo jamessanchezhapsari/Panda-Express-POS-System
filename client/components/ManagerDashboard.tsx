@@ -21,7 +21,7 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User } from "../types"; 
+import { User } from "../types";
 
 interface CartItem {
   product: Product;
@@ -49,7 +49,7 @@ interface ManagerDashboardProps {
   onClose: () => void;
   onResetDailySales?: () => void;
   onLogout?: () => void;
-  currentUser?: User | null; 
+  currentUser?: User | null;
 }
 
 // Mock data for employees
