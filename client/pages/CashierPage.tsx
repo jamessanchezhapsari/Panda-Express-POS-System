@@ -37,22 +37,22 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         const response = await fetch(API_ENDPOINTS.MENU.ALL, {
           credentials: "include",
         });
-        
+
         if (!response.ok) {
           throw new Error("Failed to fetch menu items");
         }
-        
+
         const menuItems = await response.json();
         console.log("Raw API response:", menuItems);
         console.log("Number of items:", menuItems.length);
-        
+
         if (!menuItems || menuItems.length === 0) {
           console.log("No items from API, using mock data");
           setProducts(mockProducts);
           setError(null);
           return;
         }
-        
+
         // Transform API data to Product format
         const transformedProducts: Product[] = menuItems
           .filter((item: any) => {
@@ -60,19 +60,37 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             return item.availability !== false;
           })
           .map((item: any) => {
+            // Normalize category names (database uses singular, UI uses plural)
+            const normalizeCategory = (cat: string): string => {
+              const categoryMap: { [key: string]: string } = {
+                'side': 'sides',
+                'entree': 'entrees',
+                'appetizer': 'appetizers',
+                'drink': 'drinks',
+                'combo': 'combos',
+                // Also handle if they're already plural
+                'sides': 'sides',
+                'entrees': 'entrees',
+                'appetizers': 'appetizers',
+                'drinks': 'drinks',
+                'combos': 'combos'
+              };
+              return categoryMap[cat?.toLowerCase()] || cat?.toLowerCase() || "unknown";
+            };
+
             const product = {
               id: String(item.id),
               name: item.name,
               description: item.description || `Delicious ${item.name}`,
               price: Number(item.price),
-              category: item.category?.toLowerCase() || "unknown",
+              category: normalizeCategory(item.category),
               image: item.image || "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png",
               popular: item.popular || false,
             };
             console.log("Transformed product:", product);
             return product;
           });
-        
+
         console.log("Final products:", transformedProducts);
         setProducts(transformedProducts);
         setError(null);
@@ -167,7 +185,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
 
   const handleOrderConfirm = async (orderDetails: OrderDetails) => {
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    
+
     try {
       // Create order in the database
       const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
@@ -189,7 +207,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       }
 
       const apiOrder = await response.json();
-      
+
       // Create order object for local state
       const newOrder: Order = {
         id: String(apiOrder.id || Date.now()),
@@ -198,7 +216,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         timestamp: new Date(),
         total: totalPrice,
       };
-      
+
       onOrderComplete(newOrder);
       setCart([]);
       setCheckoutOpen(false);
