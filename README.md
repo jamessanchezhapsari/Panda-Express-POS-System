@@ -2,21 +2,27 @@
 
 A modern Point-of-Sale (POS) system built with React, TypeScript, Express, and PostgreSQL. This full-stack application provides a cashier interface, manager dashboard, and authentication system for restaurant operations.
 
+## Architecture
+
+**Two-Service Deployment:**
+- **Frontend**: Static site (React + Vite) deployed separately
+- **Backend**: API server (Express + TypeScript) deployed separately
+- **Database**: PostgreSQL
+
 ## Tech Stack
 
-### Frontend
+### Frontend (`/client`)
 - **Framework**: React 18 with TypeScript
 - **Build Tool**: Vite 7
 - **Styling**: Tailwind CSS + shadcn/ui components
 - **UI Components**: Radix UI primitives
 - **Charts**: Recharts
 - **Forms**: React Hook Form
-- **Notifications**: Sonner (toast notifications)
 
-### Backend
+### Backend (`/server`)
 - **Runtime**: Node.js with Express
 - **Language**: TypeScript
-- **Database**: PostgreSQL
+- **Database**: PostgreSQL with pg driver
 - **Authentication**: JWT with bcrypt
 - **Security**: CORS, cookie-parser
 
@@ -24,35 +30,26 @@ A modern Point-of-Sale (POS) system built with React, TypeScript, Express, and P
 
 ```
 project3/
-├── dist/                   # Frontend build output (gitignored)
-├── server/                 # Backend application
-│   ├── dist/              # Compiled backend (gitignored)
-│   ├── routes/            # API routes
-│   │   └── auth.ts        # Authentication endpoints
-│   ├── db.ts             # Database connection
-│   ├── env.ts            # Environment configuration
-│   ├── index.ts          # Express server entry
-│   ├── package.json      # Backend dependencies
-│   └── tsconfig.json     # Backend TypeScript config
-├── src/                   # Frontend application
-│   ├── pages/            # Main application pages
-│   │   ├── LoginPage.tsx      # User authentication
-│   │   ├── CashierPage.tsx    # POS cashier interface
-│   │   └── ManagerPage.tsx    # Manager dashboard
-│   ├── components/       # React components
-│   │   ├── ui/          # shadcn/ui components
-│   │   ├── CartSheet.tsx
-│   │   ├── CheckoutForm.tsx
-│   │   ├── ComboBuilder.tsx
-│   │   └── ...
-│   ├── data/            # Static data
-│   │   └── products.ts  # Product catalog
-│   ├── App.tsx          # Main app with routing
-│   └── main.tsx         # React entry point
-├── package.json          # Root dependencies & scripts
-├── vite.config.ts       # Vite configuration
-├── render.yaml          # Render deployment config
-└── DEPLOYMENT.md        # Deployment guide
+├── client/                 # Frontend React application
+│   ├── src/
+│   │   ├── components/    # React components
+│   │   ├── pages/         # Page components
+│   │   ├── data/          # Static data
+│   │   ├── App.tsx        # Main app component
+│   │   ├── main.tsx       # React entry point
+│   │   └── config.ts      # API configuration
+│   └── ...
+├── server/                 # Backend Express application
+│   ├── src/
+│   │   ├── routes/        # API routes
+│   │   ├── index.ts       # Express server entry
+│   │   ├── db.ts          # Database connection
+│   │   └── env.ts         # Environment configuration
+│   ├── package.json       # Backend dependencies
+│   └── tsconfig.json      # Backend TypeScript config
+├── package.json            # Root dependencies & scripts
+├── vite.config.ts         # Vite configuration
+└── render.yaml            # Render deployment config (2 services)
 ```
 
 ## Features
@@ -110,25 +107,28 @@ cp .env.example server/.env
 
 4. Set up your PostgreSQL database and update `DATABASE_URL` in `server/.env`
 
-### Development
+## Development
 
 Run both frontend and backend in development mode:
+
 ```bash
+# Start both services
 npm run dev
 ```
 
 This starts:
-- Frontend dev server: `http://localhost:5173`
-- Backend API server: `http://localhost:8080`
+- **Frontend**: `http://localhost:5173` (Vite dev server)
+- **Backend**: `http://localhost:8080` (Express API)
 
 The Vite dev server automatically proxies `/api/*` requests to the backend.
 
-Alternatively, run them separately:
+### Run Separately
+
 ```bash
 # Terminal 1 - Frontend
 npm run dev:client
 
-# Terminal 2 - Backend
+# Terminal 2 - Backend  
 npm run dev:server
 ```
 
@@ -154,29 +154,45 @@ Visit `http://localhost:8080` (backend serves frontend)
 
 ## Deployment
 
-This project is optimized for deployment on **Render** where the Express backend serves the React frontend as a single service.
+This project is configured for **two separate services** on Render:
+1. **Frontend**: Static Site (Vite build)
+2. **Backend**: Web Service (Express API)
 
 ### Quick Deploy to Render
 
-1. Push your code to GitHub
-2. Create a new Web Service on Render
-3. Connect your repository
-4. Render will auto-detect `render.yaml` and configure everything
+1. Push your code to GitHub on the `deploy-test` branch
+2. Go to [Render Dashboard](https://dashboard.render.com/)
+3. Click "New" → "Blueprint"
+4. Connect your repository
+5. Render will auto-detect `render.yaml` and create both services
 
-**Or manually configure:**
-- Build Command: `npm install && npm run build`
-- Start Command: `npm start`
+### Environment Variables
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed deployment instructions.
+**Backend Service (`pos-system-api`):**
+- `DATABASE_URL` - Your PostgreSQL connection string
+- `AUTH_SECRET` - Auto-generated secure token
+- `FRONTEND_ORIGINS` - Auto-set from frontend service
+- `DB_SSL` - Set to `true` for Render PostgreSQL
+- `NODE_ENV` - Set to `production`
+- `PORT` - Auto-set by Render
 
-### Environment Variables (Production)
+**Frontend Service (`pos-system-client`):**
+- `VITE_API_URL` - Auto-set from backend service URL
 
-Set these in your Render dashboard:
-- `NODE_ENV=production`
-- `DATABASE_URL=<your-postgres-url>`
-- `AUTH_SECRET=<generate-random-32-char-string>`
-- `DB_SSL=true`
-- `FRONTEND_ORIGINS=https://your-app.onrender.com`
+### Manual Setup (Alternative)
+
+**Backend:**
+1. Create a new Web Service
+2. Root Directory: `server`
+3. Build Command: `npm install && npm run build`
+4. Start Command: `npm start`
+5. Add environment variables
+
+**Frontend:**
+1. Create a new Static Site
+2. Build Command: `npm install && npm run build:client`
+3. Publish Directory: `dist`
+4. Add rewrite rule: `/*` → `/index.html`
 
 ## Scripts
 
@@ -229,9 +245,13 @@ Set these in your Render dashboard:
 Browser → Vite Dev Server (:5173) → Proxy (/api/*) → Express (:8080) → PostgreSQL
 ```
 
-### Production Mode
+### Production Mode (Two Services)
 ```
-Browser → Express (:10000) → Static Files (/) or API (/api/*) → PostgreSQL
+Browser → Static Site (Frontend) ──────┐
+                                        │
+                                        ├→ API Requests → Express API (Backend) → PostgreSQL
+                                        │
+                                        └→ Static Assets (CSS, JS, HTML)
 ```
 
 ## API Endpoints
