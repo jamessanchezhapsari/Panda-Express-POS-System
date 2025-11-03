@@ -6,24 +6,53 @@ const router = express.Router();
 
 // Create a new order
 router.post("/", async (req, res) => {
+  const client = await pool.connect();
+
   try {
-    const { employeeId, orderType, totalPrice, orderStatus } = req.body;
+    const { employeeId, orderType, totalPrice, orderStatus, combos } = req.body;
 
     if (!orderType || !totalPrice || !orderStatus) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const result = await pool.query<Order>(
+    // Start transaction
+    await client.query("BEGIN");
+
+    // Insert order
+    const orderResult = await client.query<Order>(
       `INSERT INTO "order" (employee_id, order_type, total_price, order_status, order_timestamp)
-             VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
-             RETURNING *`,
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
+       RETURNING *`,
       [employeeId, orderType, totalPrice, orderStatus]
     );
 
-    res.status(201).json(result.rows[0]);
+    const orderId = orderResult.rows[0].id;
+
+    // Insert combo items if any exist
+    if (combos && Array.isArray(combos) && combos.length > 0) {
+      for (const combo of combos) {
+        // Insert each combo (considering quantity)
+        for (let i = 0; i < combo.quantity; i++) {
+          await client.query(
+            `INSERT INTO order_combo (order_id, combo_type_id, price)
+             VALUES ($1, $2, $3)`,
+            [orderId, combo.comboTypeId, combo.price]
+          );
+        }
+      }
+    }
+
+    // Commit transaction
+    await client.query("COMMIT");
+
+    res.status(201).json(orderResult.rows[0]);
   } catch (error) {
+    // Rollback on error
+    await client.query("ROLLBACK");
     console.error("Error creating order:", error);
     res.status(500).json({ error: "Failed to create order" });
+  } finally {
+    client.release();
   }
 });
 

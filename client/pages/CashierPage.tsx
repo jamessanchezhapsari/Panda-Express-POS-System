@@ -45,17 +45,17 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     const fetchMenuItems = async () => {
       try {
         setLoading(true);
-        
+
         // Fetch both menu items and combo types in parallel
         const [menuResponse, comboResponse] = await Promise.all([
           fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }),
           fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }),
         ]);
-        
+
         if (!menuResponse.ok) {
           throw new Error("Failed to fetch menu items");
         }
-        
+
         const menuItems = await menuResponse.json();
         console.log("Raw API response:", menuItems);
         console.log("Number of items:", menuItems.length);
@@ -65,7 +65,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         if (comboResponse.ok) {
           const comboTypes = await comboResponse.json();
           console.log("Combo types:", comboTypes);
-          
+
           // Transform combo types to Product format
           comboProducts = comboTypes.map((combo: any) => ({
             id: `combo${combo.id}`,
@@ -129,7 +129,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           });
 
         console.log("Final products:", transformedProducts);
-        
+
         // Merge combo products with transformed menu items
         const allProducts = [...comboProducts, ...transformedProducts];
         setProducts(allProducts);
@@ -181,12 +181,12 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       const newCart = [...prevCart];
       const item = newCart[editingComboIndex];
       const premiumCount = selections.entrees.filter(e => e.id === "5").length;
-      
+
       // Get base price from comboConfig or fallback to hardcoded values
-      const basePrice = item.product.comboConfig 
+      const basePrice = item.product.comboConfig
         ? Number(item.product.price) - (item.comboSelections?.entrees.filter(e => e.id === "5").length || 0) * 1.3
         : item.product.id === "combo1" ? 8.3 : item.product.id === "combo2" ? 11.0 : 13.4;
-      
+
       const actualPrice = basePrice + premiumCount * 1.3;
       newCart[editingComboIndex] = {
         ...item,
@@ -232,6 +232,15 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
     try {
+      // Prepare combo items data
+      const comboItems = cart
+        .filter(item => item.product.category === "combos" && item.comboSelections)
+        .map(item => ({
+          comboTypeId: parseInt(item.product.id.replace("combo", "")), // Extract numeric ID from "combo1", "combo2", etc.
+          price: item.product.price,
+          quantity: item.quantity,
+        }));
+
       // Create order in the database
       const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
         method: "POST",
@@ -244,6 +253,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           orderType: orderDetails.deliveryMethod === "dine-in" ? 1 : orderDetails.deliveryMethod === "takeout" ? 2 : 3,
           totalPrice: totalPrice,
           orderStatus: "completed",
+          combos: comboItems, // Include combo data
         }),
       });
 
