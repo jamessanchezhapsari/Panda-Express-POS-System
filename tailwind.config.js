@@ -1,13 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
-  content: [
-    "./index.html",
-    "./src/**/*.{ts,tsx,js,jsx,html}",
-    "./pages/**/*.{ts,tsx,js,jsx}",
-    "./components/**/*.{ts,tsx,js,jsx}",
-    "./*.{ts,tsx,js,jsx}"
-  ],
+  content: ["./index.html", "./client/**/*.{ts,tsx,js,jsx,html}"],
   prefix: "",
   theme: {
     container: {
