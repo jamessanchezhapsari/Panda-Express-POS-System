@@ -145,12 +145,21 @@ This will:
 
 ### Run Production Build Locally
 
-Test the production build locally:
+Test production builds locally:
+
+**Backend:**
 ```bash
+cd server
+npm run build
 npm start
 ```
 
-Visit `http://localhost:8080` (backend serves frontend)
+**Frontend:**
+```bash
+npm run build:client
+# Serve the dist folder with any static server
+npx serve dist
+```
 
 ## Deployment
 
@@ -163,8 +172,14 @@ This project is configured for **two separate services** on Render:
 1. Push your code to GitHub on the `deploy-test` branch
 2. Go to [Render Dashboard](https://dashboard.render.com/)
 3. Click "New" → "Blueprint"
-4. Connect your repository
+4. Connect your repository and select the `deploy-test` branch
 5. Render will auto-detect `render.yaml` and create both services
+6. **After deployment completes:**
+   - Copy the backend URL (e.g., `https://pos-system-api-xyz.onrender.com`)
+   - Go to frontend service → Environment → Add `VITE_API_URL` with the backend URL
+   - Copy the frontend URL (e.g., `https://pos-system-client.onrender.com`)
+   - Go to backend service → Environment → Add `FRONTEND_ORIGINS` with the frontend URL
+   - Manually redeploy both services for changes to take effect
 
 ### Environment Variables
 
@@ -188,29 +203,30 @@ This project is configured for **two separate services** on Render:
 2. Root Directory: `server`
 3. Build Command: `npm install && npm run build`
 4. Start Command: `npm start`
-5. Add environment variables
+5. Add environment variables (see list above)
+   - Most importantly: `DATABASE_URL` and `FRONTEND_ORIGINS`
 
 **Frontend:**
 1. Create a new Static Site
 2. Build Command: `npm install && npm run build:client`
 3. Publish Directory: `dist`
-4. Add rewrite rule: `/*` → `/index.html`
+4. Add environment variable: `VITE_API_URL` (your backend URL)
+5. Add rewrite rule: `/*` → `/index.html`
 
 ## Scripts
 
 ### Root Package Scripts
 - `npm run dev` - Run both frontend and backend in development mode
-- `npm run dev:client` - Run only frontend dev server
-- `npm run dev:server` - Run only backend dev server
+- `npm run dev:client` - Run only frontend dev server (port 5173)
+- `npm run dev:server` - Run only backend dev server (port 8080)
 - `npm run build` - Build both frontend and backend for production
-- `npm run build:client` - Build only frontend
-- `npm run build:server` - Build only backend
-- `npm start` - Run production server (serves frontend + API)
+- `npm run build:client` - Build only frontend (outputs to /dist)
+- `npm run build:server` - Build only backend (compiles TypeScript)
 
 ### Server Package Scripts (in `/server`)
 - `npm run dev` - Run backend with auto-reload
 - `npm run build` - Compile TypeScript to JavaScript
-- `npm start` - Run compiled backend
+- `npm start` - Run compiled backend (for production)
 
 ## Key Dependencies
 
@@ -234,11 +250,11 @@ This project is configured for **two separate services** on Render:
 - TypeScript strict mode enabled for type safety
 - ESLint configured for code quality
 - Vite with HMR (Hot Module Replacement) for fast development
-- Path aliases configured (`@/` maps to `src/`)
+- Path aliases configured (`@/` maps to `client/`)
 - Responsive design with Tailwind breakpoints
 - Backend uses ES modules (not CommonJS)
-- Production: Single server serves both frontend and API
-- Development: Separate servers with Vite proxy
+- **Production**: Two separate services (Frontend static site + Backend API)
+- **Development**: Separate servers with Vite proxy for API calls
 
 ## Architecture
 
@@ -247,14 +263,16 @@ This project is configured for **two separate services** on Render:
 Browser → Vite Dev Server (:5173) → Proxy (/api/*) → Express (:8080) → PostgreSQL
 ```
 
-### Production Mode (Two Services)
+### Production Mode (Two Separate Services)
 ```
-Browser → Static Site (Frontend) ──────┐
-                                        │
-                                        ├→ API Requests → Express API (Backend) → PostgreSQL
-                                        │
-                                        └→ Static Assets (CSS, JS, HTML)
+Browser → Render Static Site (Frontend)
+            ↓ (Static files: HTML, CSS, JS)
+          User's Browser
+            ↓ (API Requests with credentials)
+          Render Web Service (Backend API) → PostgreSQL
 ```
+
+The frontend and backend communicate via CORS-enabled API calls with cookie-based authentication.
 
 ## API Endpoints
 

@@ -5,7 +5,8 @@ import jwt from "jsonwebtoken";
 import { ENV } from "../env.js";
 
 const r = Router();
-const COOKIE = ENV.COOKIE_NAME;
+
+const ENV_COOKIE_NAME = ENV.COOKIE_NAME;
 
 r.post("/login", async (req, res) => {
   try {
@@ -18,11 +19,11 @@ r.post("/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
 
     const q = await pool.query(
-      `SELECT user_id, employee_id, email, role, is_active, password_hash
+      `SELECT user_id, employee_id, email, full_name, role, is_active, password_hash
        FROM app_user2
        WHERE employee_id = $1::int
        LIMIT 1`,
-      [id]
+      [String(employee_id)]
     );
 
     const u = q.rows[0];
@@ -33,12 +34,12 @@ r.post("/login", async (req, res) => {
     if (!ok) return res.status(401).json({ error: "Invalid credentials" });
 
     const token = jwt.sign(
-      { sub: u.user_id, email: u.email, role: u.role },
+      { sub: u.user_id, email: u.email, name: u.full_name, role: u.role },
       ENV.AUTH_SECRET,
       { expiresIn: "7d" }
     );
 
-    res.cookie(COOKIE, token, {
+    res.cookie(ENV_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
       secure: ENV.COOKIE_SECURE,
@@ -50,6 +51,7 @@ r.post("/login", async (req, res) => {
         user_id: u.user_id,
         employee_id: u.employee_id,
         email: u.email,
+        full_name: u.full_name,
         role: u.role,
       },
     });
@@ -59,7 +61,7 @@ r.post("/login", async (req, res) => {
 });
 
 r.post("/logout", (_req, res) => {
-  res.clearCookie(COOKIE, {
+  res.clearCookie(ENV_COOKIE_NAME, {
     httpOnly: true,
     sameSite: "lax",
     secure: ENV.COOKIE_SECURE,
@@ -68,7 +70,7 @@ r.post("/logout", (_req, res) => {
 });
 
 r.get("/me", (req, res) => {
-  const token = req.cookies?.[COOKIE];
+  const token = req.cookies?.[ENV_COOKIE_NAME];
   if (!token) return res.status(401).json({ error: "Unauthenticated" });
   try {
     const p = jwt.verify(token, ENV.AUTH_SECRET) as any;

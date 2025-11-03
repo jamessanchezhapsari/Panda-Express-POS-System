@@ -13,10 +13,11 @@ export default function App() {
   const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
 
-  const handleLogin = (username: string, role: string) => {
-    setLoggedInUser({ username, role });
+  const handleLogin = (user: User) => {
+    setLoggedInUser(user);
     setCurrentPage("cashier");
-    toast.success(`Welcome, ${username}!`);
+    const first = (user.full_name || "").split(" ")[0] || "Welcome";
+    toast.success(`Welcome, ${first}!`);
   };
 
   const handleLogout = () => {
@@ -25,34 +26,23 @@ export default function App() {
     toast.success("Logged out successfully");
   };
 
-  const handleOpenManager = () => {
-    setCurrentPage("manager");
-  };
-
-  const handleCloseManager = () => {
-    setCurrentPage("cashier");
-  };
+  const handleOpenManager = () => setCurrentPage("manager");
+  const handleCloseManager = () => setCurrentPage("cashier");
 
   const handleOrderComplete = (order: Order) => {
-    setOrders(prevOrders => [order, ...prevOrders]);
-    console.log("Order placed:", order);
+    setOrders(prev => [order, ...prev]);
   };
 
   const handleResetDailySales = () => {
-    // Filter out today's orders
-    const today = new Date().toISOString().split('T')[0];
-    const remainingOrders = orders.filter(order => {
-      const orderDate = order.timestamp.toISOString().split('T')[0];
-      return orderDate !== today;
-    });
-    setOrders(remainingOrders);
+    const today = new Date().toISOString().split("T")[0];
+    setOrders(prev =>
+      prev.filter(o => o.timestamp.toISOString().split("T")[0] !== today)
+    );
   };
 
   return (
     <>
-      {currentPage === "login" && (
-        <LoginPage onLogin={handleLogin} />
-      )}
+      {currentPage === "login" && <LoginPage onLogin={handleLogin} />}
 
       {currentPage === "cashier" && loggedInUser && (
         <CashierPage

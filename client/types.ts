@@ -17,8 +17,11 @@ export interface Order {
 }
 
 export interface User {
-  username: string;
-  role: string;
+  user_id: number;
+  employee_id: string | number;
+  email: string;
+  full_name: string;              
+  role: "admin" | "manager" | "cashier";
 }
 
 export type { Product, ComboSelection, OrderDetails };
