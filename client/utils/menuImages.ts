@@ -32,7 +32,7 @@ export const menuImageMap: { [key: string]: string } = {
   "Chow Mein":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_ChowMein.png",
   "Super Greens":
-    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_SuperGreens.png",
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Vegetables_SuperGreens.png",
 
   // Appetizers
   "Chicken Egg Roll":
@@ -40,7 +40,7 @@ export const menuImageMap: { [key: string]: string } = {
   "Veggie Spring Roll":
     "https://olo-images-live.imgix.net/18/183834b8a35a4737a73a28421f68b4f0.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=0d4be7c417ec1998251da41d5bfe13fb",
   "Cream Cheese Rangoon":
-    "hhttps://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8",
+    "https://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8",
   "Apple Pie Roll":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Appetizer_ApplePieRoll.png",
 
@@ -48,7 +48,7 @@ export const menuImageMap: { [key: string]: string } = {
   "Fountain Drink":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_Fountain.png",
   "Bottled Water":
-    "hhttps://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a",
+    "https://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a",
   "Dr Pepper":
     "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172",
   "Coca Cola":
