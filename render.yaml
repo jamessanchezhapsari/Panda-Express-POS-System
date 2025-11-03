@@ -29,7 +29,6 @@ services:
   - type: web
     name: pos-system-client
     runtime: static
-    region: oregon
     plan: free
     buildCommand: npm install && npm run build:client
     staticPublishPath: ./dist
