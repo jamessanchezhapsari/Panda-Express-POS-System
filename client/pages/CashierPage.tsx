@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Button } from "../components/ui/button";
 import { POSMenuButton } from "../components/POSMenuButton";
@@ -8,7 +8,7 @@ import { CheckoutForm } from "../components/CheckoutForm";
 import { ComboBuilder } from "../components/ComboBuilder";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
-import { products } from "../data/products";
+import { API_ENDPOINTS } from "../config";
 import pandaLogo from "../assets/panda-logo.svg";
 
 interface CashierPageProps {
@@ -24,6 +24,50 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
   const [selectedCombo, setSelectedCombo] = useState<Product | null>(null);
   const [editingComboIndex, setEditingComboIndex] = useState<number | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch menu items from API
+  useEffect(() => {
+    const fetchMenuItems = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(API_ENDPOINTS.MENU.ALL, {
+          credentials: "include",
+        });
+        
+        if (!response.ok) {
+          throw new Error("Failed to fetch menu items");
+        }
+        
+        const menuItems = await response.json();
+        
+        // Transform API data to Product format
+        const transformedProducts: Product[] = menuItems
+          .filter((item: any) => item.availability !== false) // Only show available items
+          .map((item: any) => ({
+            id: String(item.id),
+            name: item.name,
+            description: item.description || `Delicious ${item.name}`,
+            price: Number(item.price),
+            category: item.category.toLowerCase(),
+            image: item.image || "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png",
+            popular: item.popular || false,
+          }));
+        
+        setProducts(transformedProducts);
+        setError(null);
+      } catch (err) {
+        console.error("Error fetching menu items:", err);
+        setError("Failed to load menu items. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMenuItems();
+  }, []);
 
   const displayName =
     user.full_name?.trim() ?? user.email ?? String(user.employee_id ?? "");
@@ -101,18 +145,47 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     setCheckoutOpen(true);
   };
 
-  const handleOrderConfirm = (orderDetails: OrderDetails) => {
+  const handleOrderConfirm = async (orderDetails: OrderDetails) => {
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    const newOrder: Order = {
-      id: Date.now().toString(),
-      items: [...cart],
-      orderDetails,
-      timestamp: new Date(),
-      total: totalPrice
-    };
-    onOrderComplete(newOrder);
-    setCart([]);
-    setCheckoutOpen(false);
+    
+    try {
+      // Create order in the database
+      const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          employeeId: user.user_id,
+          orderType: orderDetails.deliveryMethod === "dine-in" ? 1 : orderDetails.deliveryMethod === "takeout" ? 2 : 3,
+          totalPrice: totalPrice,
+          orderStatus: "completed",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create order");
+      }
+
+      const apiOrder = await response.json();
+      
+      // Create order object for local state
+      const newOrder: Order = {
+        id: String(apiOrder.id || Date.now()),
+        items: [...cart],
+        orderDetails,
+        timestamp: new Date(),
+        total: totalPrice,
+      };
+      
+      onOrderComplete(newOrder);
+      setCart([]);
+      setCheckoutOpen(false);
+    } catch (err) {
+      console.error("Error creating order:", err);
+      alert("Failed to create order. Please try again.");
+    }
   };
 
   const categories = [
@@ -165,13 +238,23 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             {categories.map(category => (
               <TabsContent key={category.value} value={category.value} className="flex-1 overflow-hidden mt-0">
                 <ScrollArea className="h-full">
-                  <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {products
-                      .filter(product => product.category === category.value)
-                      .map(product => (
-                        <POSMenuButton key={product.id} product={product} onAdd={() => addToCart(product)} />
-                      ))}
-                  </div>
+                  {loading ? (
+                    <div className="flex items-center justify-center h-full">
+                      <p className="text-muted-foreground">Loading menu items...</p>
+                    </div>
+                  ) : error ? (
+                    <div className="flex items-center justify-center h-full">
+                      <p className="text-red-600">{error}</p>
+                    </div>
+                  ) : (
+                    <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                      {products
+                        .filter(product => product.category === category.value)
+                        .map(product => (
+                          <POSMenuButton key={product.id} product={product} onAdd={() => addToCart(product)} />
+                        ))}
+                    </div>
+                  )}
                 </ScrollArea>
               </TabsContent>
             ))}
