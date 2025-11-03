@@ -6,6 +6,7 @@ import { ENV } from "./env";
 
 import auth from "./routes/auth";
 import menu from "./routes/menu-items";
+import order from "./routes/order";
 
 const app = express();
 app.use(express.json());
@@ -19,7 +20,8 @@ app.use(
 );
 
 app.use("/api/auth", auth);
-app.use("/api/menu-items", menu)
+app.use("/api/menu-items", menu);
+app.use("/api/order", order);
 
 app.listen(ENV.PORT, () => {
   console.log(`API on :${ENV.PORT}`);

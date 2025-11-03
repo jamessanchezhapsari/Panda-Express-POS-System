@@ -7,3 +7,11 @@ export interface MenuItem {
     start_date: Date;
     end_date: Date;
 }
+
+export interface Order {
+    employee_id: number;
+    order_type: number;
+    total_price: number;
+    order_status: string;
+    order_timestamp: Date;
+}
