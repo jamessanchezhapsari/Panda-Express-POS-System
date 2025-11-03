@@ -4,6 +4,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
+import { API_ENDPOINTS } from "../config";
 
 interface CashierLoginProps {
   onLogin: (username: string, role: string) => void;
@@ -20,7 +21,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`, {
+      const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

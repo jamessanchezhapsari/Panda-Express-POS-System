@@ -128,7 +128,7 @@ The Vite dev server automatically proxies `/api/*` requests to the backend.
 # Terminal 1 - Frontend
 npm run dev:client
 
-# Terminal 2 - Backend  
+# Terminal 2 - Backend
 npm run dev:server
 ```
 
