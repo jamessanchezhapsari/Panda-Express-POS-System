@@ -39,6 +39,7 @@ r.post("/login", async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    // Cookie will be sent with every request to server
     res.cookie(ENV_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
