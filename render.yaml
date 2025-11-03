@@ -21,7 +21,7 @@ services:
         fromService:
           type: web
           name: pos-system-client
-          property: host
+          property: hostWithProtocol
       - key: DB_SSL
         value: true
 
@@ -36,7 +36,7 @@ services:
         fromService:
           type: web
           name: pos-system-api
-          property: host
+          property: hostWithProtocol
     routes:
       - type: rewrite
         source: /*
