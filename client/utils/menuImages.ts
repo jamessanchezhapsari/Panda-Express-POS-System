@@ -1,40 +1,60 @@
 // Menu item image mappings
 // Maps menu item names to their image URLs
-// Using proxy to bypass CDN referrer restrictions
-
-const CDN_BASE = "/api/images";
 
 export const menuImageMap: { [key: string]: string } = {
   // Entrees
-  "Orange Chicken": `${CDN_BASE}/Chicken_OrangeChicken.png`,
-  "Beijing Beef": `${CDN_BASE}/Beef_BeijingBeef.png`,
-  "Kung Pao Chicken": `${CDN_BASE}/Chicken_KungPaoChicken.png`,
-  "Mushroom Chicken": `${CDN_BASE}/Chicken_MushroomChicken.png`,
-  "Broccoli Beef": `${CDN_BASE}/Beef_BroccoliBeef.png`,
-  "SweetFire Chicken Breast": `${CDN_BASE}/Chicken_SweetFireChickenBreast.png`,
-  "Grilled Teriyaki Chicken": `${CDN_BASE}/Chicken_GrilledTeriyakiChicken.png`,
-  "Honey Walnut Shrimp": `${CDN_BASE}/Seafood_HoneyWalnutShrimp.png`,
-  "Black Pepper Chicken": `${CDN_BASE}/Chicken_BlackPepperChicken.png`,
-  "String Bean Chicken Breast": `${CDN_BASE}/Chicken_StringBeanChickenBreast.png`,
+  "Orange Chicken":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png",
+  "Beijing Beef":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BeijingBeef.png",
+  "Kung Pao Chicken":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_KungPaoChicken.png",
+  "Mushroom Chicken":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_MushroomChicken.png",
+  "Broccoli Beef":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BroccoliBeef.png",
+  "SweetFire Chicken Breast":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_SweetFireChickenBreast.png",
+  "Grilled Teriyaki Chicken":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_GrilledTeriyakiChicken.png",
+  "Honey Walnut Shrimp":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Seafood_HoneyWalnutShrimp.png",
+  "Black Pepper Chicken":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_BlackPepperChicken.png",
+  "String Bean Chicken Breast":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_StringBeanChickenBreast.png",
 
   // Sides
-  "White Steamed Rice": `${CDN_BASE}/Side_WhiteRice.png`,
-  "Fried Rice": `${CDN_BASE}/Side_FriedRice.png`,
-  "Chow Mein": `${CDN_BASE}/Side_ChowMein.png`,
-  "Super Greens": `${CDN_BASE}/Side_SuperGreens.png`,
+  "White Steamed Rice":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_WhiteSteamedRice.png",
+  "Fried Rice":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_FriedRice.png",
+  "Chow Mein":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_ChowMein.png",
+  "Super Greens":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_SuperGreens.png",
 
   // Appetizers
-  "Chicken Egg Roll": `${CDN_BASE}/Appetizer_ChickenEggRoll.png`,
-  "Veggie Spring Roll": `${CDN_BASE}/Appetizer_VeggieSpringRoll.png`,
-  "Cream Cheese Rangoon": `${CDN_BASE}/Appetizer_CreamCheeseRangoon.png`,
-  "Apple Pie Roll": `${CDN_BASE}/Appetizer_ApplePieRoll.png`,
+  "Chicken Egg Roll":
+    "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160",
+  "Veggie Spring Roll":
+    "https://olo-images-live.imgix.net/18/183834b8a35a4737a73a28421f68b4f0.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=0d4be7c417ec1998251da41d5bfe13fb",
+  "Cream Cheese Rangoon":
+    "hhttps://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8",
+  "Apple Pie Roll":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Appetizer_ApplePieRoll.png",
 
   // Drinks
-  "Fountain Drink": `${CDN_BASE}/Drink_Fountain.png`,
-  "Bottled Water": `${CDN_BASE}/Drink_Water.png`,
-  "Dr Pepper": `${CDN_BASE}/Drink_DrPepper.png`,
-  "Coca Cola": `${CDN_BASE}/Drink_CocaCola.png`,
-  Sprite: `${CDN_BASE}/Drink_Sprite.png`,
+  "Fountain Drink":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_Fountain.png",
+  "Bottled Water":
+    "hhttps://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a",
+  "Dr Pepper":
+    "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172",
+  "Coca Cola":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_CocaCola.png",
+  Sprite:
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_Sprite.png",
 
   // Add more items as needed
 };
@@ -54,5 +74,5 @@ export function getMenuItemImage(itemName: string): string {
   }
 
   // Default fallback image
-  return `${CDN_BASE}/Chicken_OrangeChicken.png`;
+  return "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png";
 }
