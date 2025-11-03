@@ -1,11 +1,12 @@
 import express from 'express';
 import pool from '../db';
 import { MenuItem } from "../types";
+import { requireAuth } from '../middleware/auth';
 
 const router = express.Router();
 
 // Get all menu items
-router.get('/', async (req, res) => {
+router.get('/', requireAuth(), async (req, res) => {
     try {
         const result = await pool.query<MenuItem>(
             'SELECT * FROM menu_item'
@@ -18,7 +19,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get menu item by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth(), async (req, res) => {
     try {
         const { id } = req.params;
         const result = await pool.query<MenuItem>(

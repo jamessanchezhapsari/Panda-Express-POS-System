@@ -1,11 +1,12 @@
 import express from 'express';
 import pool from '../db';
 import { Order } from "../types";
+import { requireAuth } from '../middleware/auth';
 
 const router = express.Router();
 
 // Create a new order
-router.post('/', async (req, res) => {
+router.post('/', requireAuth(), async (req, res) => {
     try {
         const { employeeId, orderType, totalPrice, orderStatus } = req.body;
 
@@ -28,7 +29,7 @@ router.post('/', async (req, res) => {
 });
 
 // Get order by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth(), async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -49,7 +50,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Get X most recent orders
-router.get('/recent/:limit', async (req, res) => {
+router.get('/recent/:limit', requireAuth(), async (req, res) => {
     try {
         const limit = parseInt(req.params.limit);
 
