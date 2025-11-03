@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Product } from "./ProductCard";
 import { Check } from "lucide-react";
@@ -93,16 +92,18 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh]">
-        <DialogHeader>
-          <DialogTitle className="text-2xl">{combo.name}</DialogTitle>
-          <DialogDescription className="text-base">
-            {combo.description}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        <div className="px-6 pt-6 shrink-0">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">{combo.name}</DialogTitle>
+            <DialogDescription className="text-base">
+              {combo.description}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
 
-        <ScrollArea className="h-[600px] pr-4">
-          <div className="space-y-8">
+        <div className="flex-1 overflow-y-auto px-6 min-h-0">
+          <div className="space-y-8 py-4">
             {/* Side Selection */}
             <div>
               <h3 className="mb-4 text-lg">Choose Your Side (1)</h3>
@@ -178,22 +179,24 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
               </div>
             </div>
           </div>
-        </ScrollArea>
+        </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-4 border-t pt-4">
-          <div className="flex-1 text-left">
-            <p className="text-muted-foreground">Total Price</p>
-            <p className="text-2xl">${calculateTotalPrice().toFixed(2)}</p>
+        <div className="shrink-0 border-t bg-background px-4 py-2 -mb-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col justify-center">
+              <p className="text-muted-foreground text-xs leading-tight">Total Price</p>
+              <p className="text-xl font-semibold leading-tight">${calculateTotalPrice().toFixed(2)}</p>
+            </div>
+            <div className="flex gap-3">
+              <Button variant="outline" onClick={handleClose} className="h-10 px-6 text-sm">
+                Cancel
+              </Button>
+              <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-10 px-8 text-sm">
+                {editMode ? "Update" : "Add to Cart"}
+              </Button>
+            </div>
           </div>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={handleClose} className="h-12 px-6">
-              Cancel
-            </Button>
-            <Button onClick={handleAddToCart} disabled={!canAddToCart} className="h-12 px-8 text-base">
-              {editMode ? "Update" : "Add to Cart"}
-            </Button>
-          </div>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -1,47 +1,62 @@
 # Project-3 POS System
 
-A modern Point-of-Sale (POS) system built with React, TypeScript, Vite, and Tailwind CSS. This application provides a full-featured cashier interface and manager dashboard for restaurant operations.
+A modern Point-of-Sale (POS) system built with React, TypeScript, Express, and PostgreSQL. This full-stack application provides a cashier interface, manager dashboard, and authentication system for restaurant operations.
+
+## Architecture
+
+**Two-Service Deployment:**
+- **Frontend**: Static site (React + Vite) deployed separately
+- **Backend**: API server (Express + TypeScript) deployed separately
+- **Database**: PostgreSQL
 
 ## Tech Stack
 
-- **Frontend Framework**: React 18 with TypeScript
-- **Build Tool**: Vite 5
+### Frontend (`/client`)
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite 7
 - **Styling**: Tailwind CSS + shadcn/ui components
 - **UI Components**: Radix UI primitives
 - **Charts**: Recharts
 - **Forms**: React Hook Form
-- **Notifications**: Sonner (toast notifications)
+
+### Backend (`/server`)
+- **Runtime**: Node.js with Express
+- **Language**: TypeScript
+- **Database**: PostgreSQL with pg driver
+- **Authentication**: JWT with bcrypt
+- **Security**: CORS, cookie-parser
 
 ## Project Structure
 
 ```
-src/
-├── App.tsx                 # Main app with routing logic
-├── main.tsx               # React entry point
-├── types.ts               # TypeScript type definitions
-├── pages/                 # Main application pages
-│   ├── LoginPage.tsx      # User authentication
-│   ├── CashierPage.tsx    # POS cashier interface
-│   └── ManagerPage.tsx    # Manager dashboard
-├── components/            # React components
-│   ├── ui/               # shadcn/ui components
-│   ├── CartSheet.tsx     # Shopping cart sidebar
-│   ├── CheckoutForm.tsx  # Order checkout form
-│   ├── ComboBuilder.tsx  # Combo meal builder
-│   ├── CurrentOrder.tsx  # Current order display
-│   ├── ManagerDashboard.tsx  # Manager analytics
-│   ├── ProductCard.tsx   # Menu item card
+project3/
+├── client/                 # Frontend React application
+│   ├── src/
+│   │   ├── components/    # React components
+│   │   ├── pages/         # Page components
+│   │   ├── data/          # Static data
+│   │   ├── App.tsx        # Main app component
+│   │   ├── main.tsx       # React entry point
+│   │   └── config.ts      # API configuration
 │   └── ...
-├── data/                 # Static data
-│   └── products.ts       # Product catalog
-└── styles/
-    └── globals.css       # Global styles
+├── server/                 # Backend Express application
+│   ├── src/
+│   │   ├── routes/        # API routes
+│   │   ├── index.ts       # Express server entry
+│   │   ├── db.ts          # Database connection
+│   │   └── env.ts         # Environment configuration
+│   ├── package.json       # Backend dependencies
+│   └── tsconfig.json      # Backend TypeScript config
+├── package.json            # Root dependencies & scripts
+├── vite.config.ts         # Vite configuration
+└── render.yaml            # Render deployment config (2 services)
 ```
 
 ## Features
 
 ### Cashier Interface
-- User login with role-based access
+- User login with JWT authentication
+- Role-based access control (cashier/manager)
 - Browse menu items with product cards
 - Add items to cart with quantity selection
 - Combo meal builder for customizable orders
@@ -54,39 +69,68 @@ src/
 - Daily sales reporting with charts
 - Reset daily sales functionality
 - Order management and tracking
+- User management
+
+### API Features
+- RESTful API endpoints
+- JWT-based authentication
+- Secure session management with HTTP-only cookies
+- PostgreSQL database integration
+- CORS protection
 
 ## Getting Started
 
 ### Prerequisites
 - Node.js (v18 or higher recommended)
 - npm or yarn
+- PostgreSQL database
 
 ### Installation
 
 1. Clone the repository:
 ```bash
 git clone https://github.com/CSCE-331-Fall-25/Project-3-CSCE331.git
-cd Project-3-CSCE331
+cd project3
 ```
 
-2. Navigate to the src directory:
-```bash
-cd src
-```
-
-3. Install dependencies:
+2. Install dependencies (both root and server):
 ```bash
 npm install
+cd server && npm install && cd ..
 ```
 
-### Development
-
-Run the development server:
+3. Set up environment variables:
 ```bash
+cp .env.example server/.env
+# Edit server/.env with your database credentials and secrets
+```
+
+4. Set up your PostgreSQL database and update `DATABASE_URL` in `server/.env`
+
+## Development
+
+Run both frontend and backend in development mode:
+
+```bash
+# Start both services
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`
+This starts:
+- **Frontend**: `http://localhost:5173` (Vite dev server)
+- **Backend**: `http://localhost:8080` (Express API)
+
+The Vite dev server automatically proxies `/api/*` requests to the backend.
+
+### Run Separately
+
+```bash
+# Terminal 1 - Frontend
+npm run dev:client
+
+# Terminal 2 - Backend
+npm run dev:server
+```
 
 ### Build
 
@@ -95,59 +139,153 @@ Build for production:
 npm run build
 ```
 
-The build output will be in the `dist/` directory.
+This will:
+1. Build the React frontend to `/dist`
+2. Compile the TypeScript backend to `/server/dist`
 
-### Preview Production Build
+### Run Production Build Locally
 
-Preview the production build locally:
+Test the production build locally:
 ```bash
-npm run preview
+npm start
 ```
+
+Visit `http://localhost:8080` (backend serves frontend)
 
 ## Deployment
 
-### Render Deployment
+This project is configured for **two separate services** on Render:
+1. **Frontend**: Static Site (Vite build)
+2. **Backend**: Web Service (Express API)
 
-1. Push your code to the `frontend` branch on GitHub
-2. In Render, create a new **Static Site**
-3. Connect your GitHub repository: `CSCE-331-Fall-25/Project-3-CSCE331`
-4. Select branch: `frontend`
-5. Configure build settings:
-   - **Build Command**: `cd src && npm install && npm run build`
-   - **Publish Directory**: `src/dist`
-6. Deploy!
+### Quick Deploy to Render
 
-### Alternative: Vercel/Netlify
+1. Push your code to GitHub on the `deploy-test` branch
+2. Go to [Render Dashboard](https://dashboard.render.com/)
+3. Click "New" → "Blueprint"
+4. Connect your repository
+5. Render will auto-detect `render.yaml` and create both services
 
-For Vercel or Netlify:
-- **Root Directory**: `src`
-- **Build Command**: `npm install && npm run build`
-- **Output Directory**: `dist`
+### Environment Variables
+
+**Backend Service (`pos-system-api`):**
+- `DATABASE_URL` - Your PostgreSQL connection string (from Render database)
+- `AUTH_SECRET` - Auto-generated secure token
+- `FRONTEND_ORIGINS` - **MANUALLY SET** to your frontend URL (e.g., `https://pos-system-client.onrender.com`)
+- `DB_SSL` - Set to `true` for Render PostgreSQL
+- `NODE_ENV` - Set to `production`
+- `PORT` - Auto-set by Render
+
+**Frontend Service (`pos-system-client`):**
+- `VITE_API_URL` - **MANUALLY SET** to your backend URL (e.g., `https://pos-system-api-ss41.onrender.com`)
+
+> **Note**: After deploying both services, get their URLs from Render dashboard and manually set `VITE_API_URL` and `FRONTEND_ORIGINS`.
+
+### Manual Setup (Alternative)
+
+**Backend:**
+1. Create a new Web Service
+2. Root Directory: `server`
+3. Build Command: `npm install && npm run build`
+4. Start Command: `npm start`
+5. Add environment variables
+
+**Frontend:**
+1. Create a new Static Site
+2. Build Command: `npm install && npm run build:client`
+3. Publish Directory: `dist`
+4. Add rewrite rule: `/*` → `/index.html`
 
 ## Scripts
 
-- `npm run dev` - Start development server with hot reload
-- `npm run build` - Build for production (runs TypeScript compiler + Vite build)
-- `npm run lint` - Run ESLint for code quality
-- `npm run preview` - Preview production build locally
+### Root Package Scripts
+- `npm run dev` - Run both frontend and backend in development mode
+- `npm run dev:client` - Run only frontend dev server
+- `npm run dev:server` - Run only backend dev server
+- `npm run build` - Build both frontend and backend for production
+- `npm run build:client` - Build only frontend
+- `npm run build:server` - Build only backend
+- `npm start` - Run production server (serves frontend + API)
+
+### Server Package Scripts (in `/server`)
+- `npm run dev` - Run backend with auto-reload
+- `npm run build` - Compile TypeScript to JavaScript
+- `npm start` - Run compiled backend
 
 ## Key Dependencies
 
-- **UI Framework**: React 18 with TypeScript 5
-- **Component Library**: Radix UI (accessible primitives)
-- **Styling**: Tailwind CSS with custom animations
-- **State Management**: React Hooks (useState)
-- **Date Handling**: date-fns
-- **Charts**: Recharts for analytics visualization
-- **Icons**: Lucide React
+### Frontend
+- **React 18** with TypeScript 5
+- **Vite 7** for fast development and optimized builds
+- **Tailwind CSS** with custom animations
+- **Radix UI** for accessible component primitives
+- **Recharts** for analytics visualization
+- **Lucide React** for icons
+
+### Backend
+- **Express 5** web framework
+- **PostgreSQL** database with pg driver
+- **JWT** for authentication tokens
+- **bcrypt** for password hashing
+- **TypeScript** for type safety
 
 ## Development Notes
 
 - TypeScript strict mode enabled for type safety
 - ESLint configured for code quality
-- Vite for fast HMR (Hot Module Replacement)
-- Path aliases configured (`@/` maps to src root)
+- Vite with HMR (Hot Module Replacement) for fast development
+- Path aliases configured (`@/` maps to `src/`)
 - Responsive design with Tailwind breakpoints
+- Backend uses ES modules (not CommonJS)
+- Production: Single server serves both frontend and API
+- Development: Separate servers with Vite proxy
+
+## Architecture
+
+### Development Mode
+```
+Browser → Vite Dev Server (:5173) → Proxy (/api/*) → Express (:8080) → PostgreSQL
+```
+
+### Production Mode (Two Services)
+```
+Browser → Static Site (Frontend) ──────┐
+                                        │
+                                        ├→ API Requests → Express API (Backend) → PostgreSQL
+                                        │
+                                        └→ Static Assets (CSS, JS, HTML)
+```
+
+## API Endpoints
+
+- `POST /api/auth/login` - User login
+- `POST /api/auth/logout` - User logout
+- `GET /api/auth/me` - Get current user
+- (Additional endpoints in `/server/routes/`)
+
+## Contributing
+
+1. Create a feature branch
+2. Make your changes
+3. Test locally with `npm run build && npm start`
+4. Submit a pull request
+
+## Troubleshooting
+
+**Frontend can't reach API in development:**
+- Ensure backend is running on port 8080
+- Check Vite proxy configuration in `vite.config.ts`
+
+**Build fails:**
+- Clear node_modules: `rm -rf node_modules server/node_modules`
+- Reinstall: `npm install && cd server && npm install`
+
+**Production server issues:**
+- Check environment variables are set
+- Verify DATABASE_URL is correct
+- Ensure DB_SSL matches your database configuration
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for production-specific troubleshooting.
 
 ## License
 

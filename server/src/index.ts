@@ -1,0 +1,25 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import { ENV } from "./env.js";
+import auth from "./routes/auth.js";
+
+const app = express();
+app.use(express.json());
+app.use(cookieParser());
+
+app.use(
+  cors({
+    origin: ENV.FRONTEND_ORIGINS,
+    credentials: true,
+  })
+);
+
+// API routes
+app.use("/api/auth", auth);
+
+app.listen(ENV.PORT, () => {
+  console.log(`Server running on port ${ENV.PORT}`);
+  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+});

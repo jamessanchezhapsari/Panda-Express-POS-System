@@ -124,14 +124,10 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-  }
+  * { @apply border-border; }
+  body { @apply min-h-screen bg-white text-gray-900; }
 }
+
 
 /**
  * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
