@@ -1,6 +1,6 @@
 import express from 'express';
 import pool from '../db';
-import { XReport, Inventory, RestockHistory, Employee } from "../types";
+import { XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem } from "../types";
 
 const router = express.Router();
 
@@ -87,3 +87,53 @@ router.get('/employees/', async (req, res) => {
         res.status(500).json({ error: 'Failed to fetch employee list' });
     }
 });
+
+
+// Get sales by day
+router.get('/sales/day/:startDate/:endDate/', async (req, res) => {
+    try {
+        const result = await pool.query<SalesByDay>( 
+             `
+                SELECT DATE(order_timestamp) AS day, SUM(total_price) AS revenue, COUNT(*) AS orders
+                    FROM "order"
+                    WHERE order_timestamp >= $1::date
+                    AND order_timestamp < ($2::date + INTERVAL '1 day')
+                    GROUP BY DATE(order_timestamp)
+                    ORDER BY day
+            `, [req.params.startDate, req.params.endDate]);
+        res.json(result.rows);
+    } catch (err) {
+        console.error('Error fetching sales by day:', err);
+        res.status(500).json({ error: 'Failed to fetch sales by day' });
+    }
+});
+
+
+
+// Get sales by item
+router.get('/sales/item/:startTime/:endTime/', async (req, res) => {
+    try {
+        const result = await pool.query<SalesByItem>( 
+             `
+                SELECT
+                mi.id        AS item_id,
+                mi.name      AS item_name,
+                mi.category  AS category,
+                COUNT(*)     AS qty_sold
+                FROM payment       p
+                JOIN order_combo   oc  ON oc.order_id  = p.order_id
+                JOIN combo_item    ci  ON ci.combo_id  = oc.id
+                JOIN menu_item     mi  ON mi.id        = ci.menu_item_id
+                WHERE p.timestamp >= $1::timestamp
+                AND p.timestamp <  ($2::timestamp)
+                GROUP BY mi.id, mi.name, mi.category
+                ORDER BY qty_sold DESC, item_name ASC
+            `, [req.params.startTime, req.params.endTime]);
+        res.json(result.rows);
+    } catch (err) {
+        console.error('Error fetching sales by item:', err);
+        res.status(500).json({ error: 'Failed to fetch sales by item' });
+    }
+});
+
+
