@@ -82,11 +82,34 @@ export function ManagerDashboard({
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Clear messages after 5 seconds
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => setError(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
+
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => setSuccessMessage(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
 
   const [inventoryAvailability, setInventoryAvailability] = useState<{ [key: string]: boolean }>({});
-  const [menuAvailability, setMenuAvailability] = useState<{ [key: string]: boolean }>(
-    products.reduce((acc, item) => ({ ...acc, [item.id]: true }), {})
-  );
+  const [menuAvailability, setMenuAvailability] = useState<{ [key: string]: boolean }>({});
+
+  // Initialize menu availability from products
+  useEffect(() => {
+    const availabilityState = products.reduce(
+      (acc, item) => ({ ...acc, [item.id]: item.availability ?? true }),
+      {}
+    );
+    setMenuAvailability(availabilityState);
+  }, [products]);
 
   // Fetch inventory on mount
   useEffect(() => {
@@ -190,11 +213,73 @@ export function ManagerDashboard({
     }
   };
 
-  const toggleInventoryAvailability = (id: string) =>
-    setInventoryAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleInventoryAvailability = async (id: string) => {
+    const currentAvailability = inventoryAvailability[id];
+    const newAvailability = !currentAvailability;
 
-  const toggleMenuAvailability = (id: string) =>
-    setMenuAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
+    console.log('[ManagerDashboard] Toggling inventory availability:', { id, from: currentAvailability, to: newAvailability });
+
+    // Optimistically update UI
+    setInventoryAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_INVENTORY_AVAILABILITY(id), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ availability: newAvailability }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update inventory availability');
+      }
+
+      const updatedItem = await response.json();
+      console.log('[ManagerDashboard] Inventory availability updated successfully:', updatedItem);
+      setSuccessMessage(`Inventory item "${updatedItem.name}" availability updated`);
+    } catch (err) {
+      console.error('[ManagerDashboard] Error updating inventory availability:', err);
+      // Revert on error
+      setInventoryAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
+      setError(err instanceof Error ? err.message : 'Failed to update inventory availability');
+    }
+  };
+
+  const toggleMenuAvailability = async (id: string) => {
+    const currentAvailability = menuAvailability[id];
+    const newAvailability = !currentAvailability;
+
+    console.log('[ManagerDashboard] Toggling menu availability:', { id, from: currentAvailability, to: newAvailability });
+
+    // Optimistically update UI
+    setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ availability: newAvailability }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update menu item availability');
+      }
+
+      const updatedItem = await response.json();
+      console.log('[ManagerDashboard] Menu item availability updated successfully:', updatedItem);
+      setSuccessMessage(`Menu item "${updatedItem.name}" availability updated`);
+    } catch (err) {
+      console.error('[ManagerDashboard] Error updating menu item availability:', err);
+      // Revert on error
+      setMenuAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
+      setError(err instanceof Error ? err.message : 'Failed to update menu item availability');
+    }
+  };
 
   const getTodayString = () => new Date().toISOString().split("T")[0];
 
@@ -312,6 +397,34 @@ export function ManagerDashboard({
         </div>
 
         <div className="container mx-auto px-4 py-6">
+          {/* Global notification messages */}
+          {error && (
+            <div className="mb-4 bg-destructive/15 text-destructive px-4 py-3 rounded-md flex items-center justify-between">
+              <span>{error}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setError(null)}
+                className="h-6 w-6 p-0"
+              >
+                ×
+              </Button>
+            </div>
+          )}
+          {successMessage && (
+            <div className="mb-4 bg-green-50 dark:bg-green-950 text-green-800 dark:text-green-200 px-4 py-3 rounded-md flex items-center justify-between border border-green-200 dark:border-green-800">
+              <span>{successMessage}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSuccessMessage(null)}
+                className="h-6 w-6 p-0"
+              >
+                ×
+              </Button>
+            </div>
+          )}
+
           <TabsContent value="reports" className="mt-0">
             <div className="space-y-6">
               <div className="flex items-center gap-3 flex-wrap">

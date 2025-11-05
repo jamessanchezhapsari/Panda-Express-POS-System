@@ -26,5 +26,9 @@ export const API_ENDPOINTS = {
     RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
     RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
     EMPLOYEES: `${API_BASE_URL}/api/manager/employees`,
+    UPDATE_INVENTORY_AVAILABILITY: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/inventory/${id}/availability`,
+    UPDATE_MENU_AVAILABILITY: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/menu-item/${id}/availability`,
   },
 } as const;

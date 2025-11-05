@@ -1,6 +1,12 @@
 import express from "express";
 import pool from "../db.js";
-import { XReport, Inventory, RestockHistory, Employee } from "../types.js";
+import {
+  XReport,
+  Inventory,
+  RestockHistory,
+  Employee,
+  MenuItem,
+} from "../types.js";
 
 const router = express.Router();
 
@@ -89,6 +95,80 @@ router.get("/employees/", async (req, res) => {
   } catch (err) {
     console.error("Error fetching employee list:", err);
     res.status(500).json({ error: "Failed to fetch employee list" });
+  }
+});
+
+// Update inventory availability
+router.patch("/inventory/:id/availability", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Update inventory availability`);
+
+  try {
+    const { id } = req.params;
+    const { availability } = req.body;
+
+    console.log(`  Inventory ID: ${id}`);
+    console.log(`  New availability: ${availability}`);
+
+    if (typeof availability !== "boolean") {
+      console.log(`  Invalid availability value`);
+      return res.status(400).json({ error: "Availability must be a boolean" });
+    }
+
+    console.log(`  Updating database...`);
+    const result = await pool.query<Inventory>(
+      "UPDATE inventory SET availability = $1 WHERE id = $2 RETURNING *",
+      [availability, id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  Inventory item not found`);
+      return res.status(404).json({ error: "Inventory item not found" });
+    }
+
+    console.log(`  Inventory availability updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  Error updating inventory availability:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update inventory availability" });
+  }
+});
+
+// Update menu item availability
+router.patch("/menu-item/:id/availability", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Update menu item availability`);
+
+  try {
+    const { id } = req.params;
+    const { availability } = req.body;
+
+    console.log(`  Menu Item ID: ${id}`);
+    console.log(`  New availability: ${availability}`);
+
+    if (typeof availability !== "boolean") {
+      console.log(`  Invalid availability value`);
+      return res.status(400).json({ error: "Availability must be a boolean" });
+    }
+
+    console.log(`  Updating database...`);
+    const result = await pool.query<MenuItem>(
+      "UPDATE menu_item SET availability = $1 WHERE id = $2 RETURNING *",
+      [availability, id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  Menu item not found`);
+      return res.status(404).json({ error: "Menu item not found" });
+    }
+
+    console.log(`  Menu item availability updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  Error updating menu item availability:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update menu item availability" });
   }
 });
 
