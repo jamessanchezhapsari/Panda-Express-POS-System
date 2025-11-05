@@ -15,11 +15,11 @@ router.get("/", async (req, res) => {
     console.log(`  [OK] Query successful`);
     console.log(`  Items found: ${result.rows.length}`);
 
-    res.json(result.rows[0]);
+    res.json(result.rows);
   } catch (err) {
-    console.error(`  [ERROR] Error fetching menu item:`, err);
+    console.error(`  [ERROR] Error fetching menu items:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to fetch menu item" });
+    res.status(500).json({ error: "Failed to fetch menu items" });
   }
 });
 

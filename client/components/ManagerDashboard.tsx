@@ -537,21 +537,21 @@ export function ManagerDashboard({
                       .slice()
                       .sort((a, b) => Number(a.id) - Number(b.id))
                       .map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>{item.id}</TableCell>
-                        <TableCell>{item.name}</TableCell>
-                        <TableCell className="capitalize">{item.category}</TableCell>
-                        <TableCell>{Number(item.price).toFixed(2)}</TableCell>
-                        <TableCell>
-                          <SmallCheckbox
-                            checked={menuAvailability[item.id]}
-                            onCheckedChange={() => toggleMenuAvailability(item.id)}
-                          />
-                        </TableCell>
-                        <TableCell>2000-01-01</TableCell>
-                        <TableCell>9999-12-31</TableCell>
-                      </TableRow>
-                    ))}
+                        <TableRow key={item.id}>
+                          <TableCell>{item.id}</TableCell>
+                          <TableCell>{item.name}</TableCell>
+                          <TableCell className="capitalize">{item.category}</TableCell>
+                          <TableCell>{Number(item.price).toFixed(2)}</TableCell>
+                          <TableCell>
+                            <SmallCheckbox
+                              checked={menuAvailability[item.id]}
+                              onCheckedChange={() => toggleMenuAvailability(item.id)}
+                            />
+                          </TableCell>
+                          <TableCell>2000-01-01</TableCell>
+                          <TableCell>9999-12-31</TableCell>
+                        </TableRow>
+                      ))}
                   </TableBody>
                 </Table>
               </ScrollArea>
@@ -612,20 +612,20 @@ export function ManagerDashboard({
                         .slice()
                         .sort((a, b) => a.id - b.id)
                         .map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>{item.id}</TableCell>
-                          <TableCell>{item.name}</TableCell>
-                          <TableCell>{item.quantity}</TableCell>
-                          <TableCell>{item.unit}</TableCell>
-                          <TableCell>{item.reorder_threshold}</TableCell>
-                          <TableCell>
-                            <SmallCheckbox
-                              checked={inventoryAvailability[item.id]}
-                              onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      ))
+                          <TableRow key={item.id}>
+                            <TableCell>{item.id}</TableCell>
+                            <TableCell>{item.name}</TableCell>
+                            <TableCell>{item.quantity}</TableCell>
+                            <TableCell>{item.unit}</TableCell>
+                            <TableCell>{item.reorder_threshold}</TableCell>
+                            <TableCell>
+                              <SmallCheckbox
+                                checked={inventoryAvailability[item.id]}
+                                onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))
                     )}
                   </TableBody>
                 </Table>

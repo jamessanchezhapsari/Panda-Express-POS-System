@@ -48,12 +48,13 @@ r.post("/login", async (req, res) => {
 
     console.log(`  User found: ${u.full_name} (${u.email})`);
     console.log(`  Role: ${u.role}`);
-  console.log(`  Active: ${u.is_active}`);
+    console.log(`  Active: ${u.is_active}`);
 
-  if (!u.is_active) {
-    console.log(`  [FAIL] User account is not active`);
-    return res.status(401).json({ error: "Invalid credentials" });
-  }    console.log(`  Verifying password...`);
+    if (!u.is_active) {
+      console.log(`  [FAIL] User account is not active`);
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    console.log(`  Verifying password...`);
     const ok = await bcrypt.compare(String(password), u.password_hash);
 
     if (!ok) {
