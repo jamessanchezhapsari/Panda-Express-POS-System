@@ -98,5 +98,91 @@ router.delete('/:id', requireAuth(["manager", "admin"]), async (req, res) => {
 });
 
 // Edit ingredients
+router.patch("/:id/ingredients", requireAuth(["manager", "admin"]), async (req, res) => {
+    const menuItemId = req.params.id;
+    const { ingredients } = req.body;
+
+    if (!Array.isArray(ingredients)) {
+      return res.status(400).json({ error: "Invalid format — ingredients must be an array" });
+    }
+
+    try {
+      // for each ingredient in array provided in request body
+      for (const ing of ingredients) {
+        const { name, quantity, unit, category, reorder_threshold } = ing;
+
+        if (!name || quantity == null) {
+          return res.status(400).json({ error: "Each ingredient needs name & quantity" });
+        }
+
+        // Check if ingredient exists first
+        const invRes = await pool.query(
+          `SELECT id FROM inventory WHERE name = $1 LIMIT 1`,
+          [name]
+        );
+
+        let inventoryId = invRes.rows[0]?.id;
+
+        // If quantity specified is 0, remove from menu_item_ingredient
+        if (quantity === 0) { // inventoryId &&    maybe
+          await pool.query(
+            `DELETE FROM menu_item_ingredient 
+             WHERE menu_item_id = $1 AND inventory_id = $2`,
+            [menuItemId, inventoryId]
+          );
+          continue;
+        }
+
+        // If ingredient doesn't exist in inventory create it
+        if (!inventoryId) {
+          const insertInv = await pool.query(
+            `INSERT INTO inventory (name, quantity, category, unit, reorder_threshold)
+             VALUES ($1, 0, $2, $3, $4)
+             RETURNING id`,
+            [name, category ?? "Misc", unit ?? "Unit", reorder_threshold ?? 0]  // ?? for defaults in case not provided
+          );
+          inventoryId = insertInv.rows[0].id;
+        }
+
+        // Check if ingredient already linked to menu item (in menu_item_ingredient)
+        const linkRes = await pool.query(
+          `SELECT id FROM menu_item_ingredient
+           WHERE menu_item_id = $1 AND inventory_id = $2`,
+          [menuItemId, inventoryId]
+        );
+
+        if (linkRes.rows.length > 0) {
+          // Update the ingredient quantity only
+          await pool.query(
+            `UPDATE menu_item_ingredient
+             SET quantity = $1
+             WHERE menu_item_id = $2 AND inventory_id = $3`,
+            [quantity, menuItemId, inventoryId]
+          );
+        } else {
+          // Get "unit" from inventory, that will be our unit in menu_item_ingredient too
+          const unitRes = await pool.query(
+            `SELECT unit FROM inventory WHERE id = $1`,
+            [inventoryId]
+          );
+          const invUnit = unitRes.rows[0].unit;
+
+          // Create the ingredient link
+          await pool.query(
+            `INSERT INTO menu_item_ingredient (menu_item_id, inventory_id, quantity, unit)
+             VALUES ($1, $2, $3, $4)`,
+            [menuItemId, inventoryId, quantity, invUnit]
+          );
+        }
+      }
+
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Error updating ingredients:", err);
+      res.status(500).json({ error: "Failed to update ingredients" });
+    }
+  }
+);
+
 
 export default router;

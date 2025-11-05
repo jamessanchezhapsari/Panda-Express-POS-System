@@ -26,3 +26,10 @@ export interface InventoryItem {
     reorder_threshold: number;
     availability: boolean;
 }
+
+export interface InventoryRestock {
+    id: number;
+    inventory_id: number;
+    quantity: number;
+    restock_timestamp: Date;
+}

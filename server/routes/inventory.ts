@@ -1,6 +1,6 @@
 import express from 'express';
 import pool from '../db';
-import { InventoryItem } from "../types";
+import { InventoryItem, InventoryRestock } from "../types";
 import { requireAuth } from '../middleware/auth';
 
 const router = express.Router();
@@ -60,7 +60,7 @@ router.post('/', requireAuth(["manager","admin"]), async (req, res) => {
     }
 });
 
-// update quantity
+// update quantity. This also updates the inventory_restock table
 router.patch('/:id/quantity', requireAuth(["manager","admin"]), async (req, res) => {
     const id = req.params.id;
     const { quantity } = req.body;
@@ -70,18 +70,44 @@ router.patch('/:id/quantity', requireAuth(["manager","admin"]), async (req, res)
     }
 
     try {
+        // Get current ingredient quantity
+        const existing = await pool.query(
+            `SELECT quantity FROM inventory WHERE id = $1`,
+            [id]
+        );
+
+        if (existing.rowCount === 0){
+            return res.status(404).json({ error: "Inventory item not found" });
+        }
+
+        // We're only updating inventory_restock if we're INCREASING quantity
+        const oldQty = Number(existing.rows[0].quantity);
+        const newQty = Number(quantity);
+        const diff = newQty - oldQty;
+
+        // Update inventory quantity
         const result = await pool.query(
             `UPDATE inventory SET quantity = $1 WHERE id = $2 RETURNING *`,
-            [quantity, id]
+            [newQty, id]
         );
 
         if (result.rowCount === 0) {
             return res.status(404).json({ error: "Inventory item not found" });
         }
 
+        // Possibly update inventory_restock
+        if(diff > 0){
+            await pool.query(
+                `INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp)
+                 VALUES ($1, $2, CURRENT_TIMESTAMP(0))`,
+                [id, diff]
+            );
+        }
+
         res.json(result.rows[0] as InventoryItem);
+
     } catch (err) {
-        console.error("Error updating quantity:", err);
+        console.error("Error updating quantity and restock history:", err);
         res.status(500).json({ error: "Failed to update quantity" });
     }
 });
@@ -104,6 +130,26 @@ router.delete('/:id', requireAuth(["manager","admin"]), async (req, res) => {
     } catch (err) {
         console.error("Error deleting inventory item:", err);
         res.status(500).json({ error: "Failed to delete inventory item" });
+    }
+});
+
+// Get restock history, show :limit latest
+router.get('/restock-history/:limit', requireAuth(["manager","admin"]), async (req, res) => {
+    try{
+        const limit = parseInt(req.params.limit);
+
+        const result = await pool.query<InventoryRestock>(
+            `SELECT * FROM inventory_restock
+             ORDER BY restock_timestamp DESC
+             LIMIT $1`,
+            [limit]
+        );
+
+        res.json(result.rows);
+    }
+    catch(error){
+        console.error("Error fetching restock history", error);
+        res.status(500).json({error: "Failed to fetch restock history"});
     }
 });
 
