@@ -55,3 +55,7 @@ coverage/
 .eslintcache
 *.tsbuildinfo
 server/dist/
+
+# Generated SQL files
+datascript/generated_sql/
+datascript/venv/

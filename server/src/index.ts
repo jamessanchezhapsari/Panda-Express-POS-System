@@ -6,10 +6,43 @@ import { ENV } from "./env.js";
 import auth from "./routes/auth.js";
 import menu from "./routes/menu-items.js";
 import order from "./routes/order.js";
+import comboTypes from "./routes/combo-types.js";
+import manager from "./routes/manager.js";
 
 const app = express();
+
+// Logging middleware for all requests
+app.use((req, res, next) => {
+  const start = Date.now();
+  const timestamp = new Date().toISOString();
+
+  console.log(`\n[${timestamp}] Incoming Request:`);
+  console.log(`  Method: ${req.method}`);
+  console.log(`  Path: ${req.path}`);
+  console.log(`  Query:`, req.query);
+  console.log(`  Headers:`, {
+    "content-type": req.headers["content-type"],
+    "user-agent": req.headers["user-agent"],
+    origin: req.headers.origin,
+  });
+
+  // Log response when it's sent
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    console.log(`[${timestamp}] Response Sent:`);
+    console.log(`  Status: ${res.statusCode}`);
+    console.log(`  Duration: ${duration}ms`);
+  });
+
+  next();
+});
+
 app.use(express.json());
 app.use(cookieParser());
+
+console.log("\nCORS Configuration:");
+console.log("Allowed Origins:", ENV.FRONTEND_ORIGINS);
+console.log("Credentials Enabled: true");
 
 app.use(
   cors({
@@ -19,11 +52,50 @@ app.use(
 );
 
 // API routes
+console.log("\nRegistering API Routes:");
+console.log("  /api/auth");
+console.log("  /api/menu-items");
+console.log("  /api/order");
+console.log("  /api/combo-types");
+console.log("  /api/manager");
+
 app.use("/api/auth", auth);
 app.use("/api/menu-items", menu);
 app.use("/api/order", order);
+app.use("/api/combo-types", comboTypes);
+app.use("/api/manager", manager);
+
+// 404 handler
+app.use((req, res) => {
+  console.log(`[404] Route not found: ${req.method} ${req.path}`);
+  res.status(404).json({ error: "Route not found" });
+});
+
+// Global error handler
+app.use(
+  (
+    err: any,
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    console.error("\nUNHANDLED ERROR:");
+    console.error("Path:", req.path);
+    console.error("Method:", req.method);
+    console.error("Error:", err);
+    console.error("Stack:", err.stack);
+    res.status(500).json({ error: "Internal server error" });
+  }
+);
 
 app.listen(ENV.PORT, () => {
-  console.log(`Server running on port ${ENV.PORT}`);
+  console.log("\n--------------------------------------------------");
+  console.log("SERVER STARTED");
+  console.log("--------------------------------------------------");
+  console.log(`Port: ${ENV.PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`Database SSL: ${ENV.DB_SSL ? "Enabled" : "Disabled"}`);
+  console.log(`Cookie Secure: ${ENV.COOKIE_SECURE ? "Enabled" : "Disabled"}`);
+  console.log(`Time: ${new Date().toISOString()}`);
+  console.log("--------------------------------------------------\n");
 });
