@@ -1,7 +1,7 @@
 import { Pool } from "pg";
 import { ENV } from "./env.js";
 
-console.log("\n=== Database Configuration ===");
+console.log("\nDatabase Configuration:");
 console.log(
   "Connection String:",
   ENV.DATABASE_URL ? `${ENV.DATABASE_URL.substring(0, 20)}...` : "NOT SET"
@@ -31,9 +31,9 @@ pool.on("remove", (client) => {
 // Test database connection on startup
 pool.query("SELECT NOW()", (err, res) => {
   if (err) {
-    console.error("[DB] ❌ Initial connection test FAILED:", err.message);
+    console.error("[DB] Initial connection test FAILED:", err.message);
   } else {
-    console.log("[DB] ✅ Initial connection test successful");
+    console.log("[DB] Initial connection test successful");
     console.log("[DB] Server time:", res.rows[0].now);
   }
 });

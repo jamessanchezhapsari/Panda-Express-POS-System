@@ -40,7 +40,7 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use(cookieParser());
 
-console.log("\n=== CORS Configuration ===");
+console.log("\nCORS Configuration:");
 console.log("Allowed Origins:", ENV.FRONTEND_ORIGINS);
 console.log("Credentials Enabled: true");
 
@@ -52,7 +52,7 @@ app.use(
 );
 
 // API routes
-console.log("\n=== Registering API Routes ===");
+console.log("\nRegistering API Routes:");
 console.log("  /api/auth");
 console.log("  /api/menu-items");
 console.log("  /api/order");
@@ -79,7 +79,7 @@ app.use(
     res: express.Response,
     next: express.NextFunction
   ) => {
-    console.error("\n=== UNHANDLED ERROR ===");
+    console.error("\nUNHANDLED ERROR:");
     console.error("Path:", req.path);
     console.error("Method:", req.method);
     console.error("Error:", err);
@@ -89,13 +89,13 @@ app.use(
 );
 
 app.listen(ENV.PORT, () => {
-  console.log("\n" + "=".repeat(50));
-  console.log("🚀 SERVER STARTED");
-  console.log("=".repeat(50));
+  console.log("\n--------------------------------------------------");
+  console.log("SERVER STARTED");
+  console.log("--------------------------------------------------");
   console.log(`Port: ${ENV.PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
   console.log(`Database SSL: ${ENV.DB_SSL ? "Enabled" : "Disabled"}`);
   console.log(`Cookie Secure: ${ENV.COOKIE_SECURE ? "Enabled" : "Disabled"}`);
   console.log(`Time: ${new Date().toISOString()}`);
-  console.log("=".repeat(50) + "\n");
+  console.log("--------------------------------------------------\n");
 });

@@ -17,7 +17,7 @@ router.get("/", async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error(`  ❌ Error fetching menu items:`, err);
+    console.error(`  Error fetching menu items:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch menu items" });
   }
@@ -38,18 +38,18 @@ router.get("/:id", async (req, res) => {
       [id]
     );
 
-    console.log(`  ✓ Query successful`);
+    console.log(`  Query successful`);
     console.log(`  Rows found: ${result.rows.length}`);
 
     if (result.rows.length === 0) {
-      console.log(`  ❌ Menu item not found`);
+      console.log(`  Menu item not found`);
       return res.status(404).json({ error: "Menu item not found" });
     }
 
-    console.log(`  ✓ Returning item: ${result.rows[0].name}`);
+    console.log(`  Returning item: ${result.rows[0].name}`);
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(`  ❌ Error fetching menu item:`, err);
+    console.error(`  Error fetching menu item:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch menu item" });
   }

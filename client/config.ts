@@ -20,4 +20,11 @@ export const API_ENDPOINTS = {
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
   },
+  MANAGER: {
+    XREPORT: `${API_BASE_URL}/api/manager/xreport`,
+    INVENTORY: `${API_BASE_URL}/api/manager/inventory`,
+    RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
+    RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
+    EMPLOYEES: `${API_BASE_URL}/api/manager/employees`,
+  },
 } as const;

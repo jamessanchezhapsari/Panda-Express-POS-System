@@ -14,6 +14,7 @@ router.get("/xreport/", async (req, res) => {
                     COALESCE(SUM(total_price), 0) AS revenue
                 FROM "order"
                 WHERE DATE(order_timestamp) = CURRENT_DATE
+                  AND EXTRACT(HOUR FROM order_timestamp) <= EXTRACT(HOUR FROM CURRENT_TIMESTAMP)
                   AND order_timestamp <= CURRENT_TIMESTAMP
                 GROUP BY EXTRACT(HOUR FROM order_timestamp)
                 ORDER BY hour; `

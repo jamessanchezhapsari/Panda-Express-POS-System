@@ -19,13 +19,13 @@ r.post("/login", async (req, res) => {
     console.log(`  Password provided: ${password ? "Yes" : "No"}`);
 
     if (!employee_id || !password) {
-      console.log(`  ❌ Missing required fields`);
+      console.log(`  Missing required fields`);
       return res.status(400).json({ error: "Missing fields" });
     }
 
     const id = Number(employee_id);
     if (!Number.isInteger(id) || id <= 0) {
-      console.log(`  ❌ Invalid employee ID format: ${employee_id}`);
+      console.log(`  Invalid employee ID format: ${employee_id}`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -42,7 +42,7 @@ r.post("/login", async (req, res) => {
 
     const u = q.rows[0];
     if (!u) {
-      console.log(`  ❌ User not found`);
+      console.log(`  User not found`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -51,7 +51,7 @@ r.post("/login", async (req, res) => {
     console.log(`  Active: ${u.is_active}`);
 
     if (!u.is_active) {
-      console.log(`  ❌ User account is not active`);
+      console.log(`  User account is not active`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -59,7 +59,7 @@ r.post("/login", async (req, res) => {
     const ok = await bcrypt.compare(String(password), u.password_hash);
 
     if (!ok) {
-      console.log(`  ❌ Password verification failed`);
+      console.log(`  Password verification failed`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -96,7 +96,7 @@ r.post("/login", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(`  ❌ Login error:`, error);
+    console.error(`  Login error:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
     res.status(500).json({ error: "Server error" });
   }
@@ -112,8 +112,8 @@ r.post("/logout", (_req, res) => {
     secure: ENV.COOKIE_SECURE,
   });
 
-  console.log(`  ✓ Cookie cleared: ${ENV_COOKIE_NAME}`);
-  console.log(`  ✅ Logout successful`);
+  console.log(`  Cookie cleared: ${ENV_COOKIE_NAME}`);
+  console.log(`  Logout successful`);
 
   res.json({ ok: true });
 });
@@ -125,22 +125,22 @@ r.get("/me", (req, res) => {
   const token = req.cookies?.[ENV_COOKIE_NAME];
 
   if (!token) {
-    console.log(`  ❌ No token found`);
+    console.log(`  No token found`);
     return res.status(401).json({ error: "Unauthenticated" });
   }
 
-  console.log(`  ✓ Token found`);
+  console.log(`  Token found`);
 
   try {
     const p = jwt.verify(token, ENV.AUTH_SECRET) as any;
-    console.log(`  ✓ Token verified`);
+    console.log(`  Token verified`);
     console.log(`  User ID: ${p.sub}`);
     console.log(`  Email: ${p.email}`);
     console.log(`  Role: ${p.role}`);
 
     res.json({ user: { user_id: p.sub, email: p.email, role: p.role } });
   } catch (error) {
-    console.log(`  ❌ Token verification failed`);
+    console.log(`  Token verification failed`);
     console.log(`  Error:`, error instanceof Error ? error.message : error);
     res.status(401).json({ error: "Unauthenticated" });
   }
