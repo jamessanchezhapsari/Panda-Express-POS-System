@@ -2,6 +2,7 @@ import random
 import datetime
 import argparse
 import psycopg2
+import os
 from faker import Faker
 
 # -------------------------
@@ -91,36 +92,28 @@ def generate_sql_files():
     # -------------------------
     # GENERATE SQL
     # -------------------------
-    employees, menu_items, inventory, current_employee = [], [], [], []
+    employees, menu_items, inventory = [], [], []
     orders, order_combos, combo_items, payments, combo_type_inserts = [], [], [], [], []
     inventory_restocks = []
 
-    # Generate random 5-digit employee IDs (excluding 99999 for admin)
-    employee_ids = set()
-    while len(employee_ids) < NUM_EMPLOYEES:
-        eid = random.randint(10000, 99998)  # 5-digit numbers excluding 99999
-        employee_ids.add(eid)
-
-    employee_ids = list(employee_ids)
-
-    # Generate employees with limited roles
+    # Generate employees with limited roles (now includes passwords)
     roles = ["cashier", "cook", "manager"]
-    for i, eid in enumerate(employee_ids):
+    for i in range(NUM_EMPLOYEES):
         role = random.choice(roles)
         name = fake.name().replace("'", "''")  # Escape quotes for SQL
+        password = f"pass{i+1}"  # Password based on sequential ID
         employees.append(
-            f"INSERT INTO employee (id, name, role) VALUES ({eid}, '{name}', '{role}');"
+            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password}');"
         )
 
-    # Add the special admin employee
-    employees.append(f"INSERT INTO employee (id, name, role) "
-                     f"VALUES (99999, 'admin', 'admin');")
+    # Add the special admin employee - will get the next sequential ID
+    employees.append(f"INSERT INTO employee (name, role, password) "
+                     f"VALUES ('admin', 'admin', 'admin');")
 
-    # Menu Items - Generate 4-digit random IDs
+    # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
-    used_menu_ids = set()
 
-    for i, item in enumerate(MENU_ITEM_PRICES):
+    for i, item in enumerate(MENU_ITEM_PRICES, start=1):
         # Check if this is the seasonal item (has 4 elements)
         if len(item) == 4 and item[3] is True:
             name, price, category, _ = item
@@ -130,15 +123,11 @@ def generate_sql_files():
             name, price, category = item[:3]
             start_date = "2000-01-01"
             end_date = "9999-12-31"
-        while True:
-            mid = random.randint(1000, 9999)  # 4-digit numbers
-            if mid not in used_menu_ids:
-                used_menu_ids.add(mid)
-                menu_item_ids[name] = mid
-                break
 
-        menu_items.append(f"INSERT INTO menu_item (id, name, category, price, availability, start_date, end_date) "
-                          f"VALUES ({mid}, '{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}');")
+        menu_item_ids[name] = i
+
+        menu_items.append(f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date) "
+                          f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}');")
 
     # Inventory
 
@@ -202,9 +191,8 @@ def generate_sql_files():
         ("To-Go Boxes", "packaging", "each"),
     ]
 
-    # Inventory - Generate 4-digit random IDs and reasonable reorder thresholds
+    # Inventory - Sequential IDs starting from 1 and reasonable reorder thresholds
     inventory_item_ids = {}
-    used_inventory_ids = set()
 
     # Define reasonable reorder thresholds by category
     reorder_thresholds = {
@@ -221,13 +209,8 @@ def generate_sql_files():
 
     inventory_initial_data = []  # Store for restock history generation
 
-    for i, (name, category, unit) in enumerate(INVENTORY_ITEMS):
-        while True:
-            iid = random.randint(1000, 9999)  # 4-digit numbers
-            if iid not in used_inventory_ids:
-                used_inventory_ids.add(iid)
-                inventory_item_ids[name] = iid
-                break
+    for i, (name, category, unit) in enumerate(INVENTORY_ITEMS, start=1):
+        inventory_item_ids[name] = i
 
         # Set reasonable reorder threshold based on category
         threshold = reorder_thresholds.get(category, 50)  # default to 50 if category not found
@@ -240,7 +223,7 @@ def generate_sql_files():
         else:  # oz
             quantity = random.randint(threshold * 4, threshold * 15)  # 4-15x the threshold
 
-        inventory_initial_data.append((iid, name, quantity, category, unit, threshold))
+        inventory_initial_data.append((i, name, quantity, category, unit, threshold))
 
     # Generate restock history over the past year
     restock_id = 1
@@ -270,8 +253,8 @@ def generate_sql_files():
                 datetime.time(random.randint(6, 10), random.randint(0, 59))
             )
             inventory_restocks.append(
-                f"INSERT INTO inventory_restock (id, inventory_id, quantity, restock_timestamp) "
-                f"VALUES ({restock_id}, {iid}, {restock_qty}, '{restock_time}');"
+                f"INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp) "
+                f"VALUES ({iid}, {restock_qty}, '{restock_time}');"
             )
             restock_id += 1
 
@@ -279,8 +262,8 @@ def generate_sql_files():
             consumption = random.randint(int(threshold * 1.5), int(restock_qty * 1.2))
             current_qty -= consumption
 
-        inventory.append(f"INSERT INTO inventory (id, name, quantity, category, unit, reorder_threshold) "
-                         f"VALUES ({iid}, '{name}', {max(0, current_qty)}, '{category}', '{unit}', {threshold});")
+        inventory.append(f"INSERT INTO inventory (name, quantity, category, unit, reorder_threshold) "
+                         f"VALUES ('{name}', {max(0, current_qty)}, '{category}', '{unit}', {threshold});")
 
     # Now force 1-2 items to be below reorder threshold
     items_to_deplete = random.sample(inventory_initial_data, random.randint(1, 2))
@@ -290,19 +273,19 @@ def generate_sql_files():
         low_qty = random.randint(int(threshold * 0.1), int(threshold * 0.8))  # 10-80% of threshold
 
         # Remove old entry
-        inventory = [inv for inv in inventory if f"VALUES ({iid}," not in inv]
+        inventory = [inv for inv in inventory if f"VALUES ('{name}'" not in inv]
 
         # Add new entry with low quantity
-        inventory.append(f"INSERT INTO inventory (id, name, quantity, category, unit, reorder_threshold) "
-                         f"VALUES ({iid}, '{name}', {low_qty}, '{category}', '{unit}', {threshold});")
+        inventory.append(f"INSERT INTO inventory (name, quantity, category, unit, reorder_threshold) "
+                         f"VALUES ('{name}', {low_qty}, '{category}', '{unit}', {threshold});")
 
         print(f"⚠️  Low stock alert: '{name}' has {low_qty} {unit} (threshold: {threshold} {unit})")
 
     # Combo Types
     for cid, details in COMBO_TYPES.items():
         combo_type_inserts.append(
-            f"INSERT INTO combo_type (id, name, num_entrees, num_sides, base_price) "
-            f"VALUES ({cid}, '{details['name']}', {details['entrees']}, {details['sides']}, {details['base_price']});"
+            f"INSERT INTO combo_type (name, num_entrees, num_sides, base_price) "
+            f"VALUES ('{details['name']}', {details['entrees']}, {details['sides']}, {details['base_price']});"
         )
 
     # menu_item_ingredients Junction table
@@ -436,8 +419,8 @@ def generate_sql_files():
             iid = inventory_item_ids[inv_name]
 
             menu_item_ingredients.append(
-                f"INSERT INTO menu_item_ingredient (id, menu_item_id, inventory_id, quantity, unit) "
-                f"VALUES ({ingid}, {mid}, {iid}, {qty}, '{unit}');"
+                f"INSERT INTO menu_item_ingredient (menu_item_id, inventory_id, quantity, unit) "
+                f"VALUES ({mid}, {iid}, {qty}, '{unit}');"
             )
             ingid += 1
 
@@ -460,7 +443,8 @@ def generate_sql_files():
     scale = TARGET_REVENUE / est_revenue
 
     # Second pass: generate actual SQL
-    all_employee_ids = employee_ids + [99999]  # Include all employees including admin
+    # Employee IDs will be 1 through NUM_EMPLOYEES+1 (admin will be the last one)
+    all_employee_ids = list(range(1, NUM_EMPLOYEES + 2))  # Include all employees including admin
     for (day, base_orders) in days_data:
         scaled_orders = int(base_orders * scale)  # scaled to target $1M
         for _ in range(scaled_orders):
@@ -479,12 +463,12 @@ def generate_sql_files():
             sides = random.sample([mid for mid, _, _, _ in side_items], combo["sides"])
 
             for mid in entrees:
-                combo_items.append(f"INSERT INTO combo_item (id, combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ciid}, {ocid}, {mid}, 'entree');")
+                combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
+                                   f"VALUES ({ocid}, {mid}, 'entree');")
                 ciid += 1
             for mid in sides:
-                combo_items.append(f"INSERT INTO combo_item (id, combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ciid}, {ocid}, {mid}, 'side');")
+                combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
+                                   f"VALUES ({ocid}, {mid}, 'side');")
                 ciid += 1
             # add ons have random chance to be in combo
             for category in ["appetizer", "drink", "dessert"]:
@@ -494,47 +478,22 @@ def generate_sql_files():
                         mid_choice, name, price, _ = random.choice(category_items)
                         total_price += price
 
-                    combo_items.append(f"INSERT INTO combo_item (id, combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ciid}, {ocid}, {mid_choice}, '{category}');")
-                    ciid += 1
+                        combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
+                                       f"VALUES ({ocid}, {mid_choice}, '{category}');")
+                        ciid += 1
 
-            orders.append(f"INSERT INTO \"order\" (id, employee_id, order_type, total_price, order_status, order_timestamp) "
-                          f"VALUES ({oid}, {eid}, {random.randint(1,3)}, {round(total_price,2)}, 'completed', '{ts}');")
+            orders.append(f"INSERT INTO \"order\" (employee_id, order_type, total_price, order_status, order_timestamp) "
+                          f"VALUES ({eid}, {random.randint(1,3)}, {round(total_price,2)}, 'completed', '{ts}');")
 
-            order_combos.append(f"INSERT INTO order_combo (id, order_id, combo_type_id, price) "
-                                f"VALUES ({ocid}, {oid}, {combo_id}, {round(total_price,2)});")
+            order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
+                                f"VALUES ({oid}, {combo_id}, {round(total_price,2)});")
 
-            payments.append(f"INSERT INTO payment (id, order_id, payment_type, amount, timestamp) "
-                            f"VALUES ({oid}, {oid}, '{random.choice(PAYMENT_TYPES)}', {round(total_price,2)}, '{ts}');")
+            payments.append(f"INSERT INTO payment (order_id, payment_type, amount, timestamp) "
+                            f"VALUES ({oid}, '{random.choice(PAYMENT_TYPES)}', {round(total_price,2)}, '{ts}');")
 
             total_revenue += total_price
             oid += 1
             ocid += 1
-
-    # Generate app_user table entries
-    app_users = []
-
-    # Regular employees - generate passwords based on their employee ID
-    for eid in employee_ids:
-        # Find the employee's name and role
-        employee_info = None
-        for emp_sql in employees[:-1]:  # All except the admin
-            if f"VALUES ({eid}," in emp_sql:
-                parts = emp_sql.split("'")
-                name = parts[1]
-                role = parts[3]
-                employee_info = (name, role)
-                break
-
-        if employee_info:
-            name, role = employee_info
-            password = f"pass{eid}"  # Simple password based on employee ID
-            app_users.append(f"INSERT INTO app_user (employee_id, name, role, password) "
-                           f"VALUES ({eid}, '{name}', '{role}', '{password}');")
-
-    # Special admin user
-    app_users.append(f"INSERT INTO app_user (employee_id, name, role, password) "
-                     f"VALUES (99999, 'admin', 'admin', 'admin');")
 
     # -------------------------
     # SAVE FILES
@@ -542,15 +501,16 @@ def generate_sql_files():
     create_table_statements = {
         "employees.sql": """DROP TABLE IF EXISTS employee CASCADE;
 CREATE TABLE IF NOT EXISTS employee (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     role VARCHAR(50),
+    password VARCHAR(100) NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE
 );
 """,
         "menu_items.sql": """DROP TABLE IF EXISTS menu_item CASCADE;
 CREATE TABLE IF NOT EXISTS menu_item (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100),
     category VARCHAR(50),
     price DECIMAL(10,2),
@@ -561,7 +521,7 @@ CREATE TABLE IF NOT EXISTS menu_item (
 """,
         "inventory.sql": """DROP TABLE IF EXISTS inventory CASCADE;
 CREATE TABLE IF NOT EXISTS inventory (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100),
     quantity NUMERIC(10,2),
     category VARCHAR(50),
@@ -572,7 +532,7 @@ CREATE TABLE IF NOT EXISTS inventory (
 """,
         "inventory_restock.sql": """DROP TABLE IF EXISTS inventory_restock CASCADE;
 CREATE TABLE IF NOT EXISTS inventory_restock (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     inventory_id BIGINT REFERENCES inventory(id),
     quantity NUMERIC(10,2) NOT NULL,
     restock_timestamp TIMESTAMP NOT NULL
@@ -580,7 +540,7 @@ CREATE TABLE IF NOT EXISTS inventory_restock (
 """,
         "combo_types.sql": """DROP TABLE IF EXISTS combo_type CASCADE;
 CREATE TABLE IF NOT EXISTS combo_type (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     name VARCHAR(50),
     num_entrees INT,
     num_sides INT,
@@ -589,7 +549,7 @@ CREATE TABLE IF NOT EXISTS combo_type (
 """,
         "orders.sql": """DROP TABLE IF EXISTS "order" CASCADE;
 CREATE TABLE IF NOT EXISTS "order" (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     employee_id BIGINT REFERENCES employee(id),
     order_type INT,
     total_price DECIMAL(10,2),
@@ -599,7 +559,7 @@ CREATE TABLE IF NOT EXISTS "order" (
 """,
         "order_combos.sql": """DROP TABLE IF EXISTS order_combo CASCADE;
 CREATE TABLE IF NOT EXISTS order_combo (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     order_id BIGINT REFERENCES "order"(id),
     combo_type_id BIGINT REFERENCES combo_type(id),
     price DECIMAL(10,2)
@@ -607,7 +567,7 @@ CREATE TABLE IF NOT EXISTS order_combo (
 """,
         "combo_items.sql": """DROP TABLE IF EXISTS combo_item CASCADE;
 CREATE TABLE IF NOT EXISTS combo_item (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     combo_id BIGINT REFERENCES order_combo(id),
     menu_item_id BIGINT REFERENCES menu_item(id),
     item_type VARCHAR(20)
@@ -615,7 +575,7 @@ CREATE TABLE IF NOT EXISTS combo_item (
 """,
         "payments.sql": """DROP TABLE IF EXISTS payment CASCADE;
 CREATE TABLE IF NOT EXISTS payment (
-    id BIGINT PRIMARY KEY,
+    id BIGSERIAL PRIMARY KEY,
     order_id BIGINT REFERENCES "order"(id),
     payment_type VARCHAR(20),
     amount DECIMAL(10,2),
@@ -631,52 +591,37 @@ CREATE TABLE menu_item_ingredient (
     unit VARCHAR(50) NOT NULL
 );
 """,
-
-    "current_employee.sql": """ DROP TABLE IF EXISTS current_employee CASCADE;
-CREATE TABLE current_employee (
-    id BIGINT REFERENCES employee(id),
-    timestamp TIMESTAMP NOT NULL DEFAULT NOW()
-);
-""",
-
-    "app_user.sql": """ DROP TABLE IF EXISTS app_user CASCADE;
-CREATE TABLE app_user (
-    employee_id INT NOT NULL REFERENCES employee(id),
-    name VARCHAR(100) NOT NULL,
-    role VARCHAR(50) NOT NULL,
-    password VARCHAR(100) NOT NULL
-);
-""",
     }
 
-    with open("employees.sql", "w") as f:
-        f.write(create_table_statements["employees.sql"] + "\n" + "\n".join(employees))
-    with open("menu_items.sql", "w") as f:
-        f.write(create_table_statements["menu_items.sql"] + "\n" + "\n".join(menu_items))
-    with open("inventory.sql", "w") as f:
-        f.write(create_table_statements["inventory.sql"] + "\n" + "\n".join(inventory))
-    with open("inventory_restock.sql", "w") as f:
-        f.write(create_table_statements["inventory_restock.sql"] + "\n" + "\n".join(inventory_restocks))
-    with open("combo_types.sql", "w") as f:
-        f.write(create_table_statements["combo_types.sql"] + "\n" + "\n".join(combo_type_inserts))
-    with open("orders.sql", "w") as f:
-        f.write(create_table_statements["orders.sql"] + "\n" + "\n".join(orders))
-    with open("order_combos.sql", "w") as f:
-        f.write(create_table_statements["order_combos.sql"] + "\n" + "\n".join(order_combos))
-    with open("combo_items.sql", "w") as f:
-        f.write(create_table_statements["combo_items.sql"] + "\n" + "\n".join(combo_items))
-    with open("payments.sql", "w") as f:
-        f.write(create_table_statements["payments.sql"] + "\n" + "\n".join(payments))
-    with open("menu_item_ingredient.sql", "w") as f:
-        f.write(create_table_statements["menu_item_ingredient.sql"] + "\n" + "\n".join(menu_item_ingredients))
-    with open("menu_item_ingredient.sql", "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager
-        f.write("\nSELECT setval(pg_get_serial_sequence('menu_item_ingredient', 'id'), COALESCE(MAX(id), 1)) FROM menu_item_ingredient;\n")
-    with open("current_employee.sql", "w") as f:
-        f.write(create_table_statements["current_employee.sql"] + "\n" + "\n".join(current_employee))
-    with open("app_user.sql", "w") as f:
-        f.write(create_table_statements["app_user.sql"] + "\n" + "\n".join(app_users))
+    # Create output directory if it doesn't exist
+    output_dir = "generated_sql"
+    os.makedirs(output_dir, exist_ok=True)
 
-    print(f"SQL files generated! Final revenue ≈ ${round(total_revenue,2)}")
+    with open(os.path.join(output_dir, "employees.sql"), "w") as f:
+        f.write(create_table_statements["employees.sql"] + "\n" + "\n".join(employees))
+    with open(os.path.join(output_dir, "menu_items.sql"), "w") as f:
+        f.write(create_table_statements["menu_items.sql"] + "\n" + "\n".join(menu_items))
+    with open(os.path.join(output_dir, "inventory.sql"), "w") as f:
+        f.write(create_table_statements["inventory.sql"] + "\n" + "\n".join(inventory))
+    with open(os.path.join(output_dir, "inventory_restock.sql"), "w") as f:
+        f.write(create_table_statements["inventory_restock.sql"] + "\n" + "\n".join(inventory_restocks))
+    with open(os.path.join(output_dir, "combo_types.sql"), "w") as f:
+        f.write(create_table_statements["combo_types.sql"] + "\n" + "\n".join(combo_type_inserts))
+    with open(os.path.join(output_dir, "orders.sql"), "w") as f:
+        f.write(create_table_statements["orders.sql"] + "\n" + "\n".join(orders))
+    with open(os.path.join(output_dir, "order_combos.sql"), "w") as f:
+        f.write(create_table_statements["order_combos.sql"] + "\n" + "\n".join(order_combos))
+    with open(os.path.join(output_dir, "combo_items.sql"), "w") as f:
+        f.write(create_table_statements["combo_items.sql"] + "\n" + "\n".join(combo_items))
+    with open(os.path.join(output_dir, "payments.sql"), "w") as f:
+        f.write(create_table_statements["payments.sql"] + "\n" + "\n".join(payments))
+    with open(os.path.join(output_dir, "menu_item_ingredient.sql"), "w") as f:
+        f.write(create_table_statements["menu_item_ingredient.sql"] + "\n" + "\n".join(menu_item_ingredients))
+    with open(os.path.join(output_dir, "menu_item_ingredient.sql"), "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager
+        f.write("\nSELECT setval(pg_get_serial_sequence('menu_item_ingredient', 'id'), COALESCE(MAX(id), 1)) FROM menu_item_ingredient;\n")
+
+    print(f"SQL files generated in '{output_dir}/' directory!")
+    print(f"Final revenue ≈ ${round(total_revenue,2)}")
     print(f"Generated {len(inventory_restocks)} restock records over the past year.")
 
 def load_data_to_db():
@@ -689,6 +634,7 @@ def load_data_to_db():
         'password': 'heavytoe33'
     }
 
+    output_dir = "generated_sql"
     sql_files = [
         "employees.sql",
         "menu_items.sql",
@@ -699,16 +645,15 @@ def load_data_to_db():
         "orders.sql",
         "order_combos.sql",
         "combo_items.sql",
-        "payments.sql",
-        "current_employee.sql",
-        "app_user.sql"
+        "payments.sql"
     ]
 
     try:
         conn = psycopg2.connect(**DB_PARAMS)
         cur = conn.cursor()
         for file in sql_files:
-            with open(file, 'r') as f:
+            file_path = os.path.join(output_dir, file)
+            with open(file_path, 'r') as f:
                 sql = f.read()
                 try:
                     cur.execute(sql)

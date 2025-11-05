@@ -13,13 +13,31 @@ interface ComboType {
 
 // Get all combo types
 router.get("/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [COMBO] Get all combo types`);
+
   try {
+    console.log(`  Querying database...`);
     const result = await pool.query<ComboType>(
       "SELECT * FROM combo_type ORDER BY id"
     );
+
+    console.log(`  ✓ Query successful`);
+    console.log(`  Combo types found: ${result.rows.length}`);
+
+    if (result.rows.length > 0) {
+      console.log(`  Combo types:`);
+      result.rows.forEach((combo) => {
+        console.log(
+          `    - ${combo.name}: ${combo.num_entrees} entrees, ${combo.num_sides} sides, $${combo.base_price}`
+        );
+      });
+    }
+
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching combo types:", err);
+    console.error(`  ❌ Error fetching combo types:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch combo types" });
   }
 });
