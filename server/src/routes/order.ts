@@ -134,19 +134,9 @@ router.get("/:id", async (req, res) => {
 
 // Get X most recent orders
 router.get("/recent/:limit", async (req, res) => {
-  const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [ORDER] Get recent orders`);
-
   try {
     const limit = parseInt(req.params.limit);
-    console.log(`  Limit: ${limit}`);
 
-    if (isNaN(limit) || limit <= 0) {
-      console.log(`  ❌ Invalid limit parameter`);
-      return res.status(400).json({ error: "Invalid limit parameter" });
-    }
-
-    console.log(`  Querying database...`);
     const result = await pool.query<Order>(
       `SELECT * FROM "order"
              ORDER BY order_timestamp DESC
@@ -154,13 +144,9 @@ router.get("/recent/:limit", async (req, res) => {
       [limit]
     );
 
-    console.log(`  ✓ Query successful`);
-    console.log(`  Orders found: ${result.rows.length}`);
-
     res.json(result.rows);
   } catch (error) {
-    console.error(`  ❌ Error fetching recent orders:`, error);
-    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    console.error("Error fetching recent orders:", error);
     res.status(500).json({ error: "Failed to fetch recent orders" });
   }
 });

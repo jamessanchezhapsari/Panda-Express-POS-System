@@ -9,9 +9,25 @@ import { ComboBuilder } from "../components/ComboBuilder";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
-import { products as mockProducts } from "../data/products";
 import { getMenuItemImage } from "../utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
+
+const PREMIUM_CHARGE = 1.30;
+
+// Helper function to determine if an entree is premium based on price
+const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
+  if (allEntrees.length === 0) return false;
+
+  // Calculate the average price of all entrees
+  const totalPrice = allEntrees.reduce((sum, e) => sum + e.price, 0);
+  const averagePrice = totalPrice / allEntrees.length;
+
+  // An entree is premium if its price is significantly above average
+  // Using a threshold of 15% above average price
+  const premiumThreshold = averagePrice * 1.15;
+
+  return entree.price > premiumThreshold;
+};
 
 interface CashierPageProps {
   user: User;
@@ -84,13 +100,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           console.log("Combo products:", comboProducts);
         }
 
-        if (!menuItems || menuItems.length === 0) {
-          console.log("No items from API, using mock data");
-          setProducts(mockProducts);
-          setError(null);
-          return;
-        }
-
         // Transform API data to Product format
         const transformedProducts: Product[] = menuItems
           .filter((item: any) => {
@@ -137,9 +146,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         setError(null);
       } catch (err) {
         console.error("Error fetching menu items:", err);
-        console.log("Using mock data as fallback");
-        setProducts(mockProducts);
-        setError(null); // Don't show error since we have fallback
       } finally {
         setLoading(false);
       }
@@ -170,8 +176,9 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   };
 
   const addComboToCart = (combo: Product, selections: ComboSelection) => {
-    const premiumCount = selections.entrees.filter(e => e.id === "5").length;
-    const actualPrice = combo.price + premiumCount * 1.3;
+    const entrees = products.filter(p => p.category === 'entrees');
+    const premiumCount = selections.entrees.filter(e => isPremiumEntree(e, entrees)).length;
+    const actualPrice = combo.price + premiumCount * PREMIUM_CHARGE;
     const comboWithPrice = { ...combo, price: actualPrice };
     setCart(prevCart => [...prevCart, { product: comboWithPrice, quantity: 1, comboSelections: selections }]);
   };
@@ -181,14 +188,16 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     setCart(prevCart => {
       const newCart = [...prevCart];
       const item = newCart[editingComboIndex];
-      const premiumCount = selections.entrees.filter(e => e.id === "5").length;
+      const entrees = products.filter(p => p.category === 'entrees');
+      const premiumCount = selections.entrees.filter(e => isPremiumEntree(e, entrees)).length;
 
       // Get base price from comboConfig or fallback to hardcoded values
+      const oldPremiumCount = item.comboSelections?.entrees.filter(e => isPremiumEntree(e, entrees)).length || 0;
       const basePrice = item.product.comboConfig
-        ? Number(item.product.price) - (item.comboSelections?.entrees.filter(e => e.id === "5").length || 0) * 1.3
+        ? Number(item.product.price) - oldPremiumCount * PREMIUM_CHARGE
         : item.product.id === "combo1" ? 8.3 : item.product.id === "combo2" ? 11.0 : 13.4;
 
-      const actualPrice = basePrice + premiumCount * 1.3;
+      const actualPrice = basePrice + premiumCount * PREMIUM_CHARGE;
       newCart[editingComboIndex] = {
         ...item,
         product: { ...item.product, price: actualPrice },
@@ -363,6 +372,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             onClearOrder={clearOrder}
             onEditCombo={handleEditCombo}
             onUpdateQuantity={updateQuantity}
+            entrees={products.filter(p => p.category === 'entrees')}
           />
         </div>
       </div>
