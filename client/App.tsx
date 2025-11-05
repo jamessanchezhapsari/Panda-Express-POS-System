@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Toaster } from "./components/ui/sonner";
+import { DemoGatewayPage } from "./pages/DemoGatewayPage";
+import { KioskFlowManager } from "./pages/KioskFlowManager";
 import { LoginPage } from "./pages/LoginPage";
 import { CashierPage } from "./pages/CashierPage";
 import { ManagerPage } from "./pages/ManagerPage";
 import { Order, User } from "./types";
 
-type Page = "login" | "cashier" | "manager";
+type Page = "gateway" | "kiosk" | "login" | "cashier" | "manager";
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>("login");
+  const [currentPage, setCurrentPage] = useState<Page>("gateway");
   const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
 
@@ -42,6 +44,17 @@ export default function App() {
 
   return (
     <>
+      {currentPage === "gateway" && (
+        <DemoGatewayPage
+          onSelectKiosk={() => setCurrentPage("kiosk")}
+          onSelectCashier={() => setCurrentPage("login")}
+        />
+      )}
+
+      {currentPage === "kiosk" && (
+        <KioskFlowManager onBackToGateway={() => setCurrentPage("gateway")} />
+      )}
+
       {currentPage === "login" && <LoginPage onLogin={handleLogin} />}
 
       {currentPage === "cashier" && loggedInUser && (
