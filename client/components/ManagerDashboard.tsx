@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Input } from "./ui/input";
@@ -18,10 +18,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription
+} from "./ui/dialog";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee } from "../types";
+import { API_ENDPOINTS } from "../config";
 
 interface CartItem {
   product: Product;
@@ -52,44 +60,6 @@ interface ManagerDashboardProps {
   currentUser?: User | null;
 }
 
-// Mock data for employees
-const mockEmployees = [
-  { id: "11753", name: "Scarlett Marshall", role: "manager", shift: 3, salary: 57239.0 },
-  { id: "12336", name: "Brian Williams", role: "cashier", shift: 3, salary: 47239.0 },
-  { id: "15542", name: "Jill Robinson", role: "cook", shift: 1, salary: 39876.0 },
-  { id: "21122", name: "Karol Dominguez", role: "cook", shift: 2, salary: 44259.0 },
-  { id: "24132", name: "Patrick Mcdonald", role: "manager", shift: 1, salary: 33899.0 },
-  { id: "24411", name: "Dawn Perry", role: "cashier", shift: 1, salary: 55308.0 },
-  { id: "24649", name: "Dylan Watkins", role: "cook", shift: 1, salary: 43927.0 },
-  { id: "34035", name: "Greg Nguyen", role: "manager", shift: 1, salary: 59650.0 },
-  { id: "38603", name: "Joyce Meyer", role: "cashier", shift: 1, salary: 32239.0 },
-  { id: "42516", name: "Joel Smith", role: "cashier", shift: 1, salary: 47736.0 },
-  { id: "49834", name: "Matthew Bentley", role: "cook", shift: 3, salary: 46409.0 },
-  { id: "60063", name: "Miles Lane", role: "cashier", shift: 1, salary: 54162.0 },
-  { id: "60182", name: "Diane Perez", role: "cook", shift: 3, salary: 48349.0 },
-  { id: "65222", name: "Daniel Glover", role: "cook", shift: 1, salary: 46439.0 },
-  { id: "65226", name: "Jarrah Chandler", role: "cook", shift: 1, salary: 38925.0 },
-  { id: "73681", name: "Addison Clark", role: "cashier", shift: 1, salary: 41842.0 },
-];
-
-// Mock data for inventory
-const mockInventory = [
-  { id: "1116", name: "Orange Juice", quantity: 278.0, unit: "oz", reorder: 20, availability: true },
-  { id: "1119", name: "Orange Sauce", quantity: 378.0, unit: "oz", reorder: 20, availability: true },
-  { id: "1229", name: "Fountain Drink", quantity: 576.0, unit: "oz", reorder: 50, availability: true },
-  { id: "1344", name: "Soy Sauce", quantity: 123.0, unit: "oz", reorder: 15, availability: true },
-  { id: "1499", name: "Honey Sauce", quantity: 270.0, unit: "oz", reorder: 20, availability: true },
-  { id: "1536", name: "Tri-Gr Beans", quantity: 1490.0, unit: "each", reorder: 200, availability: true },
-  { id: "1889", name: "Eggs", quantity: 125.0, unit: "each", reorder: 50, availability: true },
-  { id: "2023", name: "Peanuts", quantity: 60.0, unit: "oz", reorder: 15, availability: true },
-  { id: "2327", name: "Peas", quantity: 112.0, unit: "lbs", reorder: 30, availability: true },
-  { id: "2462", name: "Mushrooms", quantity: 67.0, unit: "lbs", reorder: 20, availability: true },
-  { id: "2472", name: "Bottled Water", quantity: 934.0, unit: "each", reorder: 50, availability: true },
-  { id: "2618", name: "Sweet & Sour Sauce", quantity: 324.0, unit: "oz", reorder: 20, availability: true },
-  { id: "2668", name: "White Rice", quantity: 1026.0, unit: "lbs", reorder: 150, availability: true },
-  { id: "2912", name: "Brown Rice", quantity: 980.0, unit: "lbs", reorder: 100, availability: true },
-];
-
 export function ManagerDashboard({
   orders,
   products,
@@ -103,18 +73,213 @@ export function ManagerDashboard({
   const [showXReport, setShowXReport] = useState(false);
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [inventoryAvailability, setInventoryAvailability] = useState<{ [key: string]: boolean }>(
-    mockInventory.reduce((acc, item) => ({ ...acc, [item.id]: item.availability }), {})
-  );
-  const [menuAvailability, setMenuAvailability] = useState<{ [key: string]: boolean }>(
-    products.reduce((acc, item) => ({ ...acc, [item.id]: true }), {})
-  );
+  const [showRestockHistory, setShowRestockHistory] = useState(false);
 
-  const toggleInventoryAvailability = (id: string) =>
-    setInventoryAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
+  // API Data States
+  const [xReportData, setXReportData] = useState<XReport[]>([]);
+  const [inventory, setInventory] = useState<Inventory[]>([]);
+  const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const toggleMenuAvailability = (id: string) =>
-    setMenuAvailability((prev) => ({ ...prev, [id]: !prev[id] }));
+  // Clear messages after 5 seconds
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => setError(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
+
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => setSuccessMessage(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
+
+  const [inventoryAvailability, setInventoryAvailability] = useState<{ [key: string]: boolean }>({});
+  const [menuAvailability, setMenuAvailability] = useState<{ [key: string]: boolean }>({});
+
+  // Initialize menu availability from products
+  useEffect(() => {
+    const availabilityState = products.reduce(
+      (acc, item) => ({ ...acc, [item.id]: item.availability ?? true }),
+      {}
+    );
+    setMenuAvailability(availabilityState);
+  }, [products]);
+
+  // Fetch inventory on mount
+  useEffect(() => {
+    const loadInitialData = async () => {
+      console.log('[ManagerDashboard] Loading initial data...');
+      try {
+        await Promise.all([fetchInventory(), fetchEmployees()]);
+        console.log('[ManagerDashboard] Initial data loaded successfully');
+      } catch (err) {
+        console.error('[ManagerDashboard] Error loading initial data:', err);
+      }
+    };
+    loadInitialData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const fetchXReport = async () => {
+    console.log('[ManagerDashboard] Fetching X-Report...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.XREPORT, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch X-Report');
+      const data = await response.json();
+      console.log('[ManagerDashboard] X-Report data:', data);
+      setXReportData(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch X-Report');
+      console.error('[ManagerDashboard] Error fetching X-Report:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchInventory = async () => {
+    console.log('[ManagerDashboard] Fetching inventory...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.INVENTORY, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch inventory');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Inventory data:', data.length, 'items');
+      setInventory(data);
+      // Initialize availability state
+      const availabilityState = data.reduce(
+        (acc: { [key: string]: boolean }, item: Inventory) => ({ ...acc, [item.id]: item.availability }),
+        {}
+      );
+      setInventoryAvailability(availabilityState);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch inventory');
+      console.error('[ManagerDashboard] Error fetching inventory:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchRestockHistory = async () => {
+    console.log('[ManagerDashboard] Fetching restock history...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.RESTOCK_HISTORY, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch restock history');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Restock history data:', data.length, 'items');
+      setRestockHistory(data);
+      setShowRestockHistory(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch restock history');
+      console.error('[ManagerDashboard] Error fetching restock history:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchEmployees = async () => {
+    console.log('[ManagerDashboard] Fetching employees...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch employees');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Employees data:', data.length, 'employees');
+      setEmployees(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch employees');
+      console.error('[ManagerDashboard] Error fetching employees:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const toggleInventoryAvailability = async (id: string) => {
+    const currentAvailability = inventoryAvailability[id];
+    const newAvailability = !currentAvailability;
+
+    console.log('[ManagerDashboard] Toggling inventory availability:', { id, from: currentAvailability, to: newAvailability });
+
+    // Optimistically update UI
+    setInventoryAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_INVENTORY_AVAILABILITY(id), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ availability: newAvailability }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update inventory availability');
+      }
+
+      const updatedItem = await response.json();
+      console.log('[ManagerDashboard] Inventory availability updated successfully:', updatedItem);
+      setSuccessMessage(`Inventory item "${updatedItem.name}" availability updated`);
+    } catch (err) {
+      console.error('[ManagerDashboard] Error updating inventory availability:', err);
+      // Revert on error
+      setInventoryAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
+      setError(err instanceof Error ? err.message : 'Failed to update inventory availability');
+    }
+  };
+
+  const toggleMenuAvailability = async (id: string) => {
+    const currentAvailability = menuAvailability[id];
+    const newAvailability = !currentAvailability;
+
+    console.log('[ManagerDashboard] Toggling menu availability:', { id, from: currentAvailability, to: newAvailability });
+
+    // Optimistically update UI
+    setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ availability: newAvailability }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update menu item availability');
+      }
+
+      const updatedItem = await response.json();
+      console.log('[ManagerDashboard] Menu item availability updated successfully:', updatedItem);
+      setSuccessMessage(`Menu item "${updatedItem.name}" availability updated`);
+    } catch (err) {
+      console.error('[ManagerDashboard] Error updating menu item availability:', err);
+      // Revert on error
+      setMenuAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
+      setError(err instanceof Error ? err.message : 'Failed to update menu item availability');
+    }
+  };
 
   const getTodayString = () => new Date().toISOString().split("T")[0];
 
@@ -172,6 +337,11 @@ export function ManagerDashboard({
     onResetDailySales?.();
   };
 
+  const handleXReportOpen = async () => {
+    await fetchXReport();
+    setShowXReport(true);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-background">
@@ -227,6 +397,34 @@ export function ManagerDashboard({
         </div>
 
         <div className="container mx-auto px-4 py-6">
+          {/* Global notification messages */}
+          {error && (
+            <div className="mb-4 bg-destructive/15 text-destructive px-4 py-3 rounded-md flex items-center justify-between">
+              <span>{error}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setError(null)}
+                className="h-6 w-6 p-0"
+              >
+                ×
+              </Button>
+            </div>
+          )}
+          {successMessage && (
+            <div className="mb-4 bg-green-50 dark:bg-green-950 text-green-800 dark:text-green-200 px-4 py-3 rounded-md flex items-center justify-between border border-green-200 dark:border-green-800">
+              <span>{successMessage}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSuccessMessage(null)}
+                className="h-6 w-6 p-0"
+              >
+                ×
+              </Button>
+            </div>
+          )}
+
           <TabsContent value="reports" className="mt-0">
             <div className="space-y-6">
               <div className="flex items-center gap-3 flex-wrap">
@@ -248,7 +446,15 @@ export function ManagerDashboard({
                 <Button variant="outline" className="h-9 px-3 text-sm">Sales by Item</Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Product Use</Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Restock Report</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowXReport(true)}>X-Report</Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
+                  onClick={handleXReportOpen}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                  X-Report
+                </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>Z-Report</Button>
               </div>
 
@@ -332,7 +538,7 @@ export function ManagerDashboard({
                         <TableCell>{item.id}</TableCell>
                         <TableCell>{item.name}</TableCell>
                         <TableCell className="capitalize">{item.category}</TableCell>
-                        <TableCell>{item.price.toFixed(2)}</TableCell>
+                        <TableCell>{Number(item.price).toFixed(2)}</TableCell>
                         <TableCell>
                           <SmallCheckbox
                             checked={menuAvailability[item.id]}
@@ -355,8 +561,29 @@ export function ManagerDashboard({
                 <Button variant="outline">Add Item</Button>
                 <Button variant="outline">Update Quantity</Button>
                 <Button variant="outline">Delete Item</Button>
-                <Button variant="outline">Restock History</Button>
+                <Button
+                  variant="outline"
+                  onClick={fetchRestockHistory}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                  Restock History
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={fetchInventory}
+                  disabled={isLoading}
+                >
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Refresh
+                </Button>
               </div>
+
+              {error && (
+                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                  {error}
+                </div>
+              )}
 
               <ScrollArea className="h-[600px]">
                 <Table>
@@ -371,21 +598,29 @@ export function ManagerDashboard({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {mockInventory.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>{item.id}</TableCell>
-                        <TableCell>{item.name}</TableCell>
-                        <TableCell>{item.quantity}</TableCell>
-                        <TableCell>{item.unit}</TableCell>
-                        <TableCell>{item.reorder}</TableCell>
-                        <TableCell>
-                          <SmallCheckbox
-                            checked={inventoryAvailability[item.id]}
-                            onCheckedChange={() => toggleInventoryAvailability(item.id)}
-                          />
+                    {inventory.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground">
+                          {isLoading ? "Loading..." : "No inventory data"}
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      inventory.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell>{item.id}</TableCell>
+                          <TableCell>{item.name}</TableCell>
+                          <TableCell>{item.quantity}</TableCell>
+                          <TableCell>{item.unit}</TableCell>
+                          <TableCell>{item.reorder_threshold}</TableCell>
+                          <TableCell>
+                            <SmallCheckbox
+                              checked={inventoryAvailability[item.id]}
+                              onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </ScrollArea>
@@ -398,7 +633,21 @@ export function ManagerDashboard({
                 <Button variant="outline">Add Employee</Button>
                 <Button variant="outline">Update Role</Button>
                 <Button variant="outline">Delete Employee</Button>
+                <Button
+                  variant="outline"
+                  onClick={fetchEmployees}
+                  disabled={isLoading}
+                >
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Refresh
+                </Button>
               </div>
+
+              {error && (
+                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                  {error}
+                </div>
+              )}
 
               <ScrollArea className="h-[600px]">
                 <Table>
@@ -410,15 +659,23 @@ export function ManagerDashboard({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {mockEmployees.map((employee) => (
-                      <TableRow key={employee.id}>
-                        <TableCell>{employee.id}</TableCell>
-                        <TableCell>{employee.name}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{employee.role}</Badge>
+                    {employees.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center text-muted-foreground">
+                          {isLoading ? "Loading..." : "No employees data"}
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      employees.map((employee) => (
+                        <TableRow key={employee.id}>
+                          <TableCell>{employee.id}</TableCell>
+                          <TableCell>{employee.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{employee.role}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </ScrollArea>
@@ -428,52 +685,74 @@ export function ManagerDashboard({
       </Tabs>
 
       {/* X-Report Dialog */}
-      <AlertDialog open={showXReport} onOpenChange={setShowXReport}>
-        <AlertDialogContent className="max-w-3xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>X-Report - Hourly Sales ({getTodayString()})</AlertDialogTitle>
-            <AlertDialogDescription>
-              Current day sales report. This report does not reset totals and can be run multiple times.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <ScrollArea className="max-h-[500px]">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Hour</TableHead>
-                  <TableHead className="text-right">Orders</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {generateHourlySales().map((data) => (
-                  <TableRow key={data.hour}>
-                    <TableCell>{data.hour}</TableCell>
-                    <TableCell className="text-right">{data.orders}</TableCell>
-                    <TableCell className="text-right">${data.revenue.toFixed(2)}</TableCell>
-                  </TableRow>
-                ))}
-                <TableRow className="border-t-2">
-                  <TableCell>Total</TableCell>
-                  <TableCell className="text-right">
-                    {generateHourlySales().reduce((sum, h) => sum + h.orders, 0)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    ${generateHourlySales().reduce((sum, h) => sum + h.revenue, 0).toFixed(2)}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </ScrollArea>
-          <AlertDialogFooter>
-            <AlertDialogAction>Close</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Dialog open={showXReport} onOpenChange={setShowXReport}>
+        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+          <div className="px-6 pt-6 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-2xl">X-Report - Hourly Sales (Today)</DialogTitle>
+              <DialogDescription className="text-base">
+                Current day sales report up to {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This report does not reset totals and can be run multiple times.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 min-h-0">
+            <div className="py-4">
+              {isLoading ? (
+                <div className="flex items-center justify-center p-8">
+                  <RefreshCw className="w-8 h-8 animate-spin" />
+                </div>
+              ) : error ? (
+                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                  {error}
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Hour</TableHead>
+                      <TableHead className="text-right">Orders</TableHead>
+                      <TableHead className="text-right">Revenue</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {xReportData.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={3} className="text-center text-muted-foreground">
+                          No sales data for today
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      <>
+                        {xReportData.map((data) => (
+                          <TableRow key={data.hour}>
+                            <TableCell>{data.hour}:00</TableCell>
+                            <TableCell className="text-right">{data.orders}</TableCell>
+                            <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
+                          </TableRow>
+                        ))}
+                        <TableRow className="border-t-2 font-semibold">
+                          <TableCell>Total</TableCell>
+                          <TableCell className="text-right">
+                            {xReportData.reduce((sum, h) => sum + Number(h.orders), 0)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            ${xReportData.reduce((sum, h) => sum + Number(h.revenue), 0).toFixed(2)}
+                          </TableCell>
+                        </TableRow>
+                      </>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Z-Report Confirmation */}
       <AlertDialog open={showZConfirm} onOpenChange={setShowZConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Z-Report</AlertDialogTitle>
             <AlertDialogDescription>
@@ -487,15 +766,77 @@ export function ManagerDashboard({
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Restock History Dialog */}
+      <Dialog open={showRestockHistory} onOpenChange={setShowRestockHistory}>
+        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+          <div className="px-6 pt-6 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-2xl">Restock History</DialogTitle>
+              <DialogDescription className="text-base">
+                Complete history of inventory restocks
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 min-h-0">
+            <div className="py-4">
+              {isLoading ? (
+                <div className="flex items-center justify-center p-8">
+                  <RefreshCw className="w-8 h-8 animate-spin" />
+                </div>
+              ) : error ? (
+                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                  {error}
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Inventory ID</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Quantity</TableHead>
+                      <TableHead>Unit</TableHead>
+                      <TableHead>Timestamp</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {restockHistory.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground">
+                          No restock history available
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      restockHistory.map((item, index) => (
+                        <TableRow key={index}>
+                          <TableCell>{item.inventory_id}</TableCell>
+                          <TableCell>{item.name}</TableCell>
+                          <TableCell>{item.quantity}</TableCell>
+                          <TableCell>{item.unit}</TableCell>
+                          <TableCell>{new Date(item.restock_timestamp).toLocaleString()}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Z-Report Dialog */}
-      <AlertDialog open={showZReport} onOpenChange={handleZReportClose}>
-        <AlertDialogContent className="max-w-3xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Z-Report - End of Day ({getTodayString()})</AlertDialogTitle>
-            <AlertDialogDescription>Final daily sales report. Closing will reset totals.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <ScrollArea className="max-h-[500px]">
-            <div className="space-y-6">
+      <Dialog open={showZReport} onOpenChange={handleZReportClose}>
+        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+          <div className="px-6 pt-6 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-2xl">Z-Report - End of Day ({getTodayString()})</DialogTitle>
+              <DialogDescription className="text-base">Final daily sales report. Closing will reset totals.</DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-6 min-h-0">
+            <div className="space-y-6 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="border rounded-lg p-4">
                   <p className="text-muted-foreground text-sm">Total Orders</p>
@@ -563,14 +904,9 @@ export function ManagerDashboard({
                 </Table>
               </div>
             </div>
-          </ScrollArea>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={handleZReportClose}>
-              Close & Reset Totals
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

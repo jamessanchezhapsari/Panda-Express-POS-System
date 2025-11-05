@@ -6,6 +6,21 @@ import { Trash2, Edit, Plus, Minus } from "lucide-react";
 import { Product } from "./ProductCard";
 import { ComboSelection } from "./ComboBuilder";
 
+// Helper function to determine if an entree is premium based on price
+const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
+  if (allEntrees.length === 0) return false;
+
+  // Calculate the average price of all entrees
+  const totalPrice = allEntrees.reduce((sum, e) => sum + e.price, 0);
+  const averagePrice = totalPrice / allEntrees.length;
+
+  // An entree is premium if its price is significantly above average
+  // Using a threshold of 15% above average price
+  const premiumThreshold = averagePrice * 1.15;
+
+  return entree.price > premiumThreshold;
+};
+
 interface CartItem {
   product: Product;
   quantity: number;
@@ -19,9 +34,10 @@ interface CurrentOrderProps {
   onClearOrder: () => void;
   onEditCombo?: (index: number) => void;
   onUpdateQuantity?: (index: number, newQuantity: number) => void;
+  entrees?: Product[]; // Add entrees list to determine premium status
 }
 
-export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity }: CurrentOrderProps) {
+export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity, entrees = [] }: CurrentOrderProps) {
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
@@ -72,7 +88,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
                               {item.comboSelections.entrees.map((entree, i) => (
                                 <p key={i}>
                                   • {entree.name}
-                                  {entree.id === "5" && (
+                                  {isPremiumEntree(entree, entrees) && (
                                     <Badge variant="outline" className="ml-1 text-xs">Premium</Badge>
                                   )}
                                 </p>

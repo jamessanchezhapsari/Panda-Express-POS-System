@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Button } from "../components/ui/button";
 import { POSMenuButton } from "../components/POSMenuButton";
@@ -8,8 +8,26 @@ import { CheckoutForm } from "../components/CheckoutForm";
 import { ComboBuilder } from "../components/ComboBuilder";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
-import { products } from "../data/products";
+import { API_ENDPOINTS } from "../config";
+import { getMenuItemImage } from "../utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
+
+const PREMIUM_CHARGE = 1.30;
+
+// Helper function to determine if an entree is premium based on price
+const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
+  if (allEntrees.length === 0) return false;
+
+  // Calculate the average price of all entrees
+  const totalPrice = allEntrees.reduce((sum, e) => sum + e.price, 0);
+  const averagePrice = totalPrice / allEntrees.length;
+
+  // An entree is premium if its price is significantly above average
+  // Using a threshold of 15% above average price
+  const premiumThreshold = averagePrice * 1.15;
+
+  return entree.price > premiumThreshold;
+};
 
 interface CashierPageProps {
   user: User;
@@ -24,6 +42,117 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
   const [selectedCombo, setSelectedCombo] = useState<Product | null>(null);
   const [editingComboIndex, setEditingComboIndex] = useState<number | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Helper function to get combo images
+  const getComboImage = (comboId: number): string => {
+    const images: { [key: number]: string } = {
+      1: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
+      2: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",
+      3: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
+      4: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
+    };
+    return images[comboId] || images[1];
+  };
+
+    // Fetch menu items from API
+  useEffect(() => {
+    const fetchMenuItems = async () => {
+      try {
+        setLoading(true);
+
+        // Fetch both menu items and combo types in parallel
+        const [menuResponse, comboResponse] = await Promise.all([
+          fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }),
+          fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }),
+        ]);
+
+        if (!menuResponse.ok) {
+          throw new Error("Failed to fetch menu items");
+        }
+
+        const menuItems = await menuResponse.json();
+        console.log("Raw API response:", menuItems);
+        console.log("Number of items:", menuItems.length);
+
+        // Fetch combo types (if available)
+        let comboProducts: Product[] = [];
+        if (comboResponse.ok) {
+          const comboTypes = await comboResponse.json();
+          console.log("Combo types:", comboTypes);
+
+          // Transform combo types to Product format
+          comboProducts = comboTypes.map((combo: any) => ({
+            id: `combo${combo.id}`,
+            name: combo.name,
+            description: `${combo.num_sides} Side${combo.num_sides > 1 ? 's' : ''} & ${combo.num_entrees} Entree${combo.num_entrees > 1 ? 's' : ''}`,
+            price: Number(combo.base_price),
+            category: "combos",
+            image: getComboImage(combo.id),
+            popular: true,
+            comboConfig: {
+              num_entrees: combo.num_entrees,
+              num_sides: combo.num_sides,
+            }
+          }));
+          console.log("Combo products:", comboProducts);
+        }
+
+        // Transform API data to Product format
+        const transformedProducts: Product[] = menuItems
+          .filter((item: any) => {
+            console.log("Item availability:", item.name, item.availability);
+            return item.availability !== false;
+          })
+          .map((item: any) => {
+            // Normalize category names (database uses singular, UI uses plural)
+            const normalizeCategory = (cat: string): string => {
+              const categoryMap: { [key: string]: string } = {
+                'side': 'sides',
+                'entree': 'entrees',
+                'appetizer': 'appetizers',
+                'drink': 'drinks',
+                'combo': 'combos',
+                // Also handle if they're already plural
+                'sides': 'sides',
+                'entrees': 'entrees',
+                'appetizers': 'appetizers',
+                'drinks': 'drinks',
+                'combos': 'combos'
+              };
+              return categoryMap[cat?.toLowerCase()] || cat?.toLowerCase() || "unknown";
+            };
+
+            const product = {
+              id: String(item.id),
+              name: item.name,
+              description: item.description || `Delicious ${item.name}`,
+              price: Number(item.price),
+              category: normalizeCategory(item.category),
+              image: item.image || getMenuItemImage(item.name),
+              popular: item.popular || false,
+            };
+            console.log("Transformed product:", product);
+            return product;
+          });
+
+        console.log("Final products:", transformedProducts);
+
+        // Merge combo products with transformed menu items
+        const allProducts = [...comboProducts, ...transformedProducts];
+        setProducts(allProducts);
+        setError(null);
+      } catch (err) {
+        console.error("Error fetching menu items:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMenuItems();
+  }, []);
 
   const displayName =
     user.full_name?.trim() ?? user.email ?? String(user.employee_id ?? "");
@@ -47,8 +176,9 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   };
 
   const addComboToCart = (combo: Product, selections: ComboSelection) => {
-    const premiumCount = selections.entrees.filter(e => e.id === "5").length;
-    const actualPrice = combo.price + premiumCount * 1.3;
+    const entrees = products.filter(p => p.category === 'entrees');
+    const premiumCount = selections.entrees.filter(e => isPremiumEntree(e, entrees)).length;
+    const actualPrice = combo.price + premiumCount * PREMIUM_CHARGE;
     const comboWithPrice = { ...combo, price: actualPrice };
     setCart(prevCart => [...prevCart, { product: comboWithPrice, quantity: 1, comboSelections: selections }]);
   };
@@ -58,9 +188,16 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     setCart(prevCart => {
       const newCart = [...prevCart];
       const item = newCart[editingComboIndex];
-      const premiumCount = selections.entrees.filter(e => e.id === "5").length;
-      const basePrice = item.product.id === "combo1" ? 8.3 : item.product.id === "combo2" ? 11.0 : 13.4;
-      const actualPrice = basePrice + premiumCount * 1.3;
+      const entrees = products.filter(p => p.category === 'entrees');
+      const premiumCount = selections.entrees.filter(e => isPremiumEntree(e, entrees)).length;
+
+      // Get base price from comboConfig or fallback to hardcoded values
+      const oldPremiumCount = item.comboSelections?.entrees.filter(e => isPremiumEntree(e, entrees)).length || 0;
+      const basePrice = item.product.comboConfig
+        ? Number(item.product.price) - oldPremiumCount * PREMIUM_CHARGE
+        : item.product.id === "combo1" ? 8.3 : item.product.id === "combo2" ? 11.0 : 13.4;
+
+      const actualPrice = basePrice + premiumCount * PREMIUM_CHARGE;
       newCart[editingComboIndex] = {
         ...item,
         product: { ...item.product, price: actualPrice },
@@ -101,18 +238,57 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     setCheckoutOpen(true);
   };
 
-  const handleOrderConfirm = (orderDetails: OrderDetails) => {
+  const handleOrderConfirm = async (orderDetails: OrderDetails) => {
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-    const newOrder: Order = {
-      id: Date.now().toString(),
-      items: [...cart],
-      orderDetails,
-      timestamp: new Date(),
-      total: totalPrice
-    };
-    onOrderComplete(newOrder);
-    setCart([]);
-    setCheckoutOpen(false);
+
+    try {
+      // Prepare combo items data
+      const comboItems = cart
+        .filter(item => item.product.category === "combos" && item.comboSelections)
+        .map(item => ({
+          comboTypeId: parseInt(item.product.id.replace("combo", "")), // Extract numeric ID from "combo1", "combo2", etc.
+          price: item.product.price,
+          quantity: item.quantity,
+        }));
+
+      // Create order in the database
+      const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          employeeId: user.user_id,
+          orderType: orderDetails.deliveryMethod === "dine-in" ? 1 : orderDetails.deliveryMethod === "takeout" ? 2 : 3,
+          totalPrice: totalPrice,
+          orderStatus: "completed",
+          combos: comboItems, // Include combo data
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create order");
+      }
+
+      const apiOrder = await response.json();
+
+      // Create order object for local state
+      const newOrder: Order = {
+        id: String(apiOrder.id || Date.now()),
+        items: [...cart],
+        orderDetails,
+        timestamp: new Date(),
+        total: totalPrice,
+      };
+
+      onOrderComplete(newOrder);
+      setCart([]);
+      setCheckoutOpen(false);
+    } catch (err) {
+      console.error("Error creating order:", err);
+      alert("Failed to create order. Please try again.");
+    }
   };
 
   const categories = [
@@ -165,13 +341,23 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             {categories.map(category => (
               <TabsContent key={category.value} value={category.value} className="flex-1 overflow-hidden mt-0">
                 <ScrollArea className="h-full">
-                  <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {products
-                      .filter(product => product.category === category.value)
-                      .map(product => (
-                        <POSMenuButton key={product.id} product={product} onAdd={() => addToCart(product)} />
-                      ))}
-                  </div>
+                  {loading ? (
+                    <div className="flex items-center justify-center h-full">
+                      <p className="text-muted-foreground">Loading menu items...</p>
+                    </div>
+                  ) : error ? (
+                    <div className="flex items-center justify-center h-full">
+                      <p className="text-red-600">{error}</p>
+                    </div>
+                  ) : (
+                    <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                      {products
+                        .filter(product => product.category === category.value)
+                        .map(product => (
+                          <POSMenuButton key={product.id} product={product} onAdd={() => addToCart(product)} />
+                        ))}
+                    </div>
+                  )}
                 </ScrollArea>
               </TabsContent>
             ))}
@@ -186,6 +372,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             onClearOrder={clearOrder}
             onEditCombo={handleEditCombo}
             onUpdateQuantity={updateQuantity}
+            entrees={products.filter(p => p.category === 'entrees')}
           />
         </div>
       </div>

@@ -23,15 +23,31 @@ export interface ComboSelection {
   entrees: Product[];
 }
 
-const PREMIUM_ENTREE_ID = "5"; // Honey Walnut Shrimp
 const PREMIUM_CHARGE = 1.30;
+
+// Helper function to determine if an entree is premium based on price
+const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
+  if (allEntrees.length === 0) return false;
+
+  // Calculate the average price of all entrees
+  const totalPrice = allEntrees.reduce((sum, e) => sum + e.price, 0);
+  const averagePrice = totalPrice / allEntrees.length;
+
+  // An entree is premium if its price is significantly above average
+  // Using a threshold of 15% above average price
+  const premiumThreshold = averagePrice * 1.15;
+
+  return entree.price > premiumThreshold;
+};
 
 export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
   const [selectedSide, setSelectedSide] = useState<Product | null>(initialSelections?.side || null);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>(initialSelections?.entrees || []);
 
-  // Determine how many entrees this combo needs
-  const maxEntrees = combo.id === "combo1" ? 1 : combo.id === "combo2" ? 2 : 3;
+  // Determine how many entrees and sides this combo needs from comboConfig
+  const maxEntrees = combo.comboConfig?.num_entrees ||
+    (combo.id === "combo1" ? 1 : combo.id === "combo2" ? 2 : 3);
+  const maxSides = combo.comboConfig?.num_sides || 1;
 
   const handleClose = () => {
     setSelectedSide(null);
@@ -83,7 +99,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
 
   const calculateTotalPrice = () => {
     let total = combo.price;
-    const premiumCount = selectedEntrees.filter(e => e.id === PREMIUM_ENTREE_ID).length;
+    const premiumCount = selectedEntrees.filter(e => isPremiumEntree(e, entrees)).length;
     total += premiumCount * PREMIUM_CHARGE;
     return total;
   };
@@ -141,7 +157,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
               </h3>
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {entrees.map((entree) => {
-                  const isPremium = entree.id === PREMIUM_ENTREE_ID;
+                  const isPremium = isPremiumEntree(entree, entrees);
                   const count = getEntreeCount(entree);
                   const isDisabled = count === 0 && selectedEntrees.length >= maxEntrees;
 

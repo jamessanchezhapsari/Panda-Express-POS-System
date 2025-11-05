@@ -20,8 +20,37 @@ export interface User {
   user_id: number;
   employee_id: string | number;
   email: string;
-  full_name: string;              
+  full_name: string;
   role: "admin" | "manager" | "cashier";
+}
+
+export interface XReport {
+  hour: number;
+  orders: number;
+  revenue: number;
+}
+
+export interface Inventory {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  reorder_threshold: number;
+  availability: boolean;
+}
+
+export interface RestockHistory {
+  inventory_id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  restock_timestamp: string;
+}
+
+export interface Employee {
+  id: number;
+  name: string;
+  role: string;
 }
 
 export type { Product, ComboSelection, OrderDetails };

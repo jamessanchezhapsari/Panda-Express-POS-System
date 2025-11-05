@@ -11,6 +11,11 @@ export interface Product {
   category: string;
   image: string;
   popular?: boolean;
+  availability?: boolean;
+  comboConfig?: {
+    num_entrees: number;
+    num_sides: number;
+  };
 }
 
 interface ProductCardProps {
@@ -24,8 +29,8 @@ export function ProductCard({ product, quantity, onAdd, onRemove }: ProductCardP
   return (
     <Card className="overflow-hidden">
       <div className="aspect-video relative overflow-hidden bg-gray-100">
-        <img 
-          src={product.image} 
+        <img
+          src={product.image}
           alt={product.name}
           className="object-cover w-full h-full"
         />

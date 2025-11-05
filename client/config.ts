@@ -8,4 +8,27 @@ export const API_ENDPOINTS = {
     LOGOUT: `${API_BASE_URL}/api/auth/logout`,
     ME: `${API_BASE_URL}/api/auth/me`,
   },
+  MENU: {
+    ALL: `${API_BASE_URL}/api/menu-items`,
+    BY_ID: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
+  },
+  COMBO: {
+    TYPES: `${API_BASE_URL}/api/combo-types`,
+  },
+  ORDER: {
+    CREATE: `${API_BASE_URL}/api/order`,
+    BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
+    RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
+  },
+  MANAGER: {
+    XREPORT: `${API_BASE_URL}/api/manager/xreport`,
+    INVENTORY: `${API_BASE_URL}/api/manager/inventory`,
+    RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
+    RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
+    EMPLOYEES: `${API_BASE_URL}/api/manager/employees`,
+    UPDATE_INVENTORY_AVAILABILITY: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/inventory/${id}/availability`,
+    UPDATE_MENU_AVAILABILITY: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/menu-item/${id}/availability`,
+  },
 } as const;
