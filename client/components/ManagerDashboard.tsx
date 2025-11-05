@@ -533,7 +533,10 @@ export function ManagerDashboard({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {products.map((item) => (
+                    {products
+                      .slice()
+                      .sort((a, b) => Number(a.id) - Number(b.id))
+                      .map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.id}</TableCell>
                         <TableCell>{item.name}</TableCell>
@@ -605,7 +608,10 @@ export function ManagerDashboard({
                         </TableCell>
                       </TableRow>
                     ) : (
-                      inventory.map((item) => (
+                      inventory
+                        .slice()
+                        .sort((a, b) => a.id - b.id)
+                        .map((item) => (
                         <TableRow key={item.id}>
                           <TableCell>{item.id}</TableCell>
                           <TableCell>{item.name}</TableCell>

@@ -22,7 +22,7 @@ router.get("/", async (req, res) => {
       "SELECT * FROM combo_type ORDER BY id"
     );
 
-    console.log(`  ✓ Query successful`);
+    console.log(`  [OK] Query successful`);
     console.log(`  Combo types found: ${result.rows.length}`);
 
     if (result.rows.length > 0) {
@@ -36,7 +36,7 @@ router.get("/", async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error(`  ❌ Error fetching combo types:`, err);
+    console.error(`  [ERROR] Error fetching combo types:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch combo types" });
   }

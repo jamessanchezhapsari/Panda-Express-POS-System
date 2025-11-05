@@ -10,7 +10,7 @@ router.post("/", async (req, res) => {
   console.log(`\n[${timestamp}] [ORDER] Create new order`);
 
   const client = await pool.connect();
-  console.log(`  ✓ Database client acquired`);
+  console.log(`  [OK] Database client acquired`);
 
   try {
     const { employeeId, orderType, totalPrice, orderStatus, combos } = req.body;
@@ -34,14 +34,14 @@ router.post("/", async (req, res) => {
     }
 
     if (!orderType || !totalPrice || !orderStatus) {
-      console.log(`  Missing required fields`);
+      console.log(`  [FAIL] Missing required fields`);
       return res.status(400).json({ error: "Missing required fields" });
     }
 
     // Start transaction
     console.log(`  Starting transaction...`);
     await client.query("BEGIN");
-    console.log(`  Transaction started`);
+    console.log(`  [OK] Transaction started`);
 
     // Insert order
     console.log(`  Inserting order record...`);
@@ -53,7 +53,7 @@ router.post("/", async (req, res) => {
     );
 
     const orderId = orderResult.rows[0].id;
-    console.log(`  Order created with ID: ${orderId}`);
+    console.log(`  [OK] Order created with ID: ${orderId}`);
 
     // Insert combo items if any exist
     if (combos && Array.isArray(combos) && combos.length > 0) {
@@ -71,27 +71,27 @@ router.post("/", async (req, res) => {
           comboCount++;
         }
       }
-      console.log(`  Inserted ${comboCount} combo records`);
+      console.log(`  [OK] Inserted ${comboCount} combo records`);
     }
 
     // Commit transaction
     console.log(`  Committing transaction...`);
     await client.query("COMMIT");
-    console.log(`  Transaction committed`);
-    console.log(`  Order creation successful`);
+    console.log(`  [OK] Transaction committed`);
+    console.log(`  [SUCCESS] Order creation successful`);
 
     res.status(201).json(orderResult.rows[0]);
   } catch (error) {
     // Rollback on error
-    console.log(`  Error occurred, rolling back transaction...`);
+    console.log(`  [WARN] Error occurred, rolling back transaction...`);
     await client.query("ROLLBACK");
-    console.log(`  Transaction rolled back`);
-    console.error(`  Error creating order:`, error);
+    console.log(`  [OK] Transaction rolled back`);
+    console.error(`  [ERROR] Error creating order:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
     res.status(500).json({ error: "Failed to create order" });
   } finally {
     client.release();
-    console.log(`  Database client released`);
+    console.log(`  [OK] Database client released`);
   }
 });
 
@@ -110,23 +110,23 @@ router.get("/:id", async (req, res) => {
       [id]
     );
 
-    console.log(`  Query successful`);
+    console.log(`  [OK] Query successful`);
     console.log(`  Rows found: ${result.rows.length}`);
 
     if (result.rows.length === 0) {
-      console.log(`  Order not found`);
+      console.log(`  [FAIL] Order not found`);
       return res.status(404).json({ error: "Order not found" });
     }
 
     const order = result.rows[0];
-    console.log(`  Returning order:`);
+    console.log(`  [OK] Returning order:`);
     console.log(`    Type: ${order.order_type}`);
     console.log(`    Status: ${order.order_status}`);
     console.log(`    Total: $${order.total_price}`);
 
     res.json(order);
   } catch (error) {
-    console.error(`  Error fetching order:`, error);
+    console.error(`  [ERROR] Error fetching order:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch order" });
   }
@@ -134,9 +134,19 @@ router.get("/:id", async (req, res) => {
 
 // Get X most recent orders
 router.get("/recent/:limit", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Get recent orders`);
+
   try {
     const limit = parseInt(req.params.limit);
+    console.log(`  Limit: ${limit}`);
 
+    if (isNaN(limit) || limit <= 0) {
+      console.log(`  [FAIL] Invalid limit parameter`);
+      return res.status(400).json({ error: "Invalid limit parameter" });
+    }
+
+    console.log(`  Querying database...`);
     const result = await pool.query<Order>(
       `SELECT * FROM "order"
              ORDER BY order_timestamp DESC
@@ -144,9 +154,13 @@ router.get("/recent/:limit", async (req, res) => {
       [limit]
     );
 
+    console.log(`  [OK] Query successful`);
+    console.log(`  Orders found: ${result.rows.length}`);
+
     res.json(result.rows);
   } catch (error) {
-    console.error("Error fetching recent orders:", error);
+    console.error(`  [ERROR] Error fetching recent orders:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch recent orders" });
   }
 });

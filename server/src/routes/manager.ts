@@ -12,88 +12,118 @@ const router = express.Router();
 
 // Get X-Report
 router.get("/xreport/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get X-Report`);
+
   try {
+    console.log(`  Querying hourly sales for current day...`);
     const result = await pool.query<XReport>(
-      `  SELECT
-                    EXTRACT(HOUR FROM order_timestamp) AS hour,
-                    COUNT(*) AS orders,
-                    COALESCE(SUM(total_price), 0) AS revenue
-                FROM "order"
-                WHERE DATE(order_timestamp) = CURRENT_DATE
-                  AND EXTRACT(HOUR FROM order_timestamp) <= EXTRACT(HOUR FROM CURRENT_TIMESTAMP)
-                  AND order_timestamp <= CURRENT_TIMESTAMP
-                GROUP BY EXTRACT(HOUR FROM order_timestamp)
-                ORDER BY hour; `
+      `SELECT
+         EXTRACT(HOUR FROM order_timestamp) AS hour,
+         COUNT(*) AS orders,
+         COALESCE(SUM(total_price), 0) AS revenue
+       FROM "order"
+       WHERE DATE(order_timestamp) = CURRENT_DATE
+         AND order_timestamp <= CURRENT_TIMESTAMP
+       GROUP BY EXTRACT(HOUR FROM order_timestamp)
+       ORDER BY hour`
     );
+
+    console.log(`  [OK] Query successful`);
+    console.log(`  Hours with sales: ${result.rows.length}`);
+
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching x-report:", err);
+    console.error(`  [ERROR] Error fetching x-report:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch x-report" });
   }
 });
 
 // List inventory
 router.get("/inventory/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get inventory`);
+
   try {
+    console.log(`  Querying database...`);
     const result = await pool.query<Inventory>(
       "SELECT id, name, quantity, unit, reorder_threshold, availability FROM inventory ORDER BY id;"
     );
+    console.log(`  [OK] Query successful`);
+    console.log(`  Inventory items found: ${result.rows.length}`);
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching inventory:", err);
+    console.error(`  [ERROR] Error fetching inventory:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch inventory" });
   }
 });
 
 // List Restock History
 router.get("/restockhistory/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get restock history`);
+
   try {
+    console.log(`  Querying database...`);
     const result = await pool.query<RestockHistory>(
-      `
-                SELECT ir.inventory_id, i.name, ir.quantity, i.unit, ir.restock_timestamp
-                FROM inventory_restock ir
-                JOIN inventory i ON i.id = ir.inventory_id
-                ORDER BY ir.restock_timestamp DESC;
-            `
+      `SELECT ir.inventory_id, i.name, ir.quantity, i.unit, ir.restock_timestamp
+       FROM inventory_restock ir
+       JOIN inventory i ON i.id = ir.inventory_id
+       ORDER BY ir.restock_timestamp DESC`
     );
+    console.log(`  [OK] Query successful`);
+    console.log(`  Restock history records: ${result.rows.length}`);
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching menu items:", err);
-    res.status(500).json({ error: "Failed to fetch menu items" });
+    console.error(`  [ERROR] Error fetching restock history:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch restock history" });
   }
 });
 
 // Get Restock Report
 router.get("/restockreport/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get restock report`);
+
   try {
+    console.log(`  Querying database...`);
     const result = await pool.query<RestockHistory>(
-      `
-                SELECT id, name, quantity, unit, reorder_threshold
-                FROM inventory
-                WHERE quantity <= reorder_threshold
-                ORDER BY quantity ASC
-            `
+      `SELECT id, name, quantity, unit, reorder_threshold
+       FROM inventory
+       WHERE quantity <= reorder_threshold
+       ORDER BY quantity ASC`
     );
+    console.log(`  [OK] Query successful`);
+    console.log(`  Items needing restock: ${result.rows.length}`);
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching menu items:", err);
-    res.status(500).json({ error: "Failed to fetch menu items" });
+    console.error(`  [ERROR] Error fetching restock report:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch restock report" });
   }
 });
 
 // List Employees
 router.get("/employees/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get employees`);
+
   try {
+    console.log(`  Querying database...`);
     const result = await pool.query<Employee>(
-      `
-                SELECT e.id, e.name, e.role FROM employee e
-                    WHERE e.active = TRUE
-                    ORDER BY e.id;
-            `
+      `SELECT e.id, e.name, e.role FROM employee e
+       WHERE e.active = TRUE
+       ORDER BY e.id`
     );
+    console.log(`  [OK] Query successful`);
+    console.log(`  Active employees found: ${result.rows.length}`);
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching employee list:", err);
+    console.error(`  [ERROR] Error fetching employee list:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch employee list" });
   }
 });
@@ -111,7 +141,7 @@ router.patch("/inventory/:id/availability", async (req, res) => {
     console.log(`  New availability: ${availability}`);
 
     if (typeof availability !== "boolean") {
-      console.log(`  Invalid availability value`);
+      console.log(`  [FAIL] Invalid availability value`);
       return res.status(400).json({ error: "Availability must be a boolean" });
     }
 
@@ -122,14 +152,14 @@ router.patch("/inventory/:id/availability", async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      console.log(`  Inventory item not found`);
+      console.log(`  [FAIL] Inventory item not found`);
       return res.status(404).json({ error: "Inventory item not found" });
     }
 
-    console.log(`  Inventory availability updated successfully`);
+    console.log(`  [SUCCESS] Inventory availability updated successfully`);
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(`  Error updating inventory availability:`, err);
+    console.error(`  [ERROR] Error updating inventory availability:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to update inventory availability" });
   }
@@ -148,7 +178,7 @@ router.patch("/menu-item/:id/availability", async (req, res) => {
     console.log(`  New availability: ${availability}`);
 
     if (typeof availability !== "boolean") {
-      console.log(`  Invalid availability value`);
+      console.log(`  [FAIL] Invalid availability value`);
       return res.status(400).json({ error: "Availability must be a boolean" });
     }
 
@@ -159,14 +189,14 @@ router.patch("/menu-item/:id/availability", async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      console.log(`  Menu item not found`);
+      console.log(`  [FAIL] Menu item not found`);
       return res.status(404).json({ error: "Menu item not found" });
     }
 
-    console.log(`  Menu item availability updated successfully`);
+    console.log(`  [SUCCESS] Menu item availability updated successfully`);
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(`  Error updating menu item availability:`, err);
+    console.error(`  [ERROR] Error updating menu item availability:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to update menu item availability" });
   }
