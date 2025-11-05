@@ -16,3 +16,32 @@ export interface Order {
   order_status: string;
   order_timestamp: Date;
 }
+
+export interface XReport {
+  hour: number;
+  orders: number;
+  revenue: number;
+}
+
+export interface Inventory {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  reorder_threshold: number;
+  availability: boolean;
+}
+
+export interface RestockHistory {
+  inventory_id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  restock_timestamp: Date;
+}
+
+export interface Employee {
+  id: number;
+  name: string;
+  role: string;
+}

@@ -7,6 +7,7 @@ import auth from "./routes/auth.js";
 import menu from "./routes/menu-items.js";
 import order from "./routes/order.js";
 import comboTypes from "./routes/combo-types.js";
+import manager from "./routes/manager.js";
 
 const app = express();
 
@@ -56,11 +57,13 @@ console.log("  /api/auth");
 console.log("  /api/menu-items");
 console.log("  /api/order");
 console.log("  /api/combo-types");
+console.log("  /api/manager");
 
 app.use("/api/auth", auth);
 app.use("/api/menu-items", menu);
 app.use("/api/order", order);
 app.use("/api/combo-types", comboTypes);
+app.use("/api/manager", manager);
 
 // 404 handler
 app.use((req, res) => {
