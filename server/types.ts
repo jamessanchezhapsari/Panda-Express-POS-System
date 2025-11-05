@@ -9,9 +9,20 @@ export interface MenuItem {
 }
 
 export interface Order {
+    id: number;
     employee_id: number;
     order_type: number;
     total_price: number;
     order_status: string;
     order_timestamp: Date;
+}
+
+export interface InventoryItem {
+    id: number;
+    name: string;
+    quantity: number;
+    category: string;
+    unit: string;
+    reorder_threshold: number;
+    availability: boolean;
 }
