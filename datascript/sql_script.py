@@ -15,44 +15,40 @@ END_DATE = datetime.date.today()
 # Panda Express Menu
 MENU_ITEM_PRICES = [
     # Entrees
-    ("Orange Chicken", 7.50, "entree"),
-    ("Beijing Beef", 7.75, "entree"),
-    ("Kung Pao Chicken", 7.25, "entree"),
-    ("Mushroom Chicken", 7.25, "entree"),
-    ("Broccoli Beef", 7.50, "entree"),
-    ("SweetFire Chicken Breast", 7.25, "entree"),
-    ("Grilled Teriyaki Chicken", 7.75, "entree"),
-    ("Honey Walnut Shrimp", 8.95, "entree"),
+    ("Orange Chicken", 5.40, "entree"),
+    ("Beijing Beef", 5.40, "entree"),
+    ("Kung Pao Chicken", 5,40, "entree"),
+    ("Mushroom Chicken", 5.40, "entree"),
+    ("Broccoli Beef", 5.40, "entree"),
+    ("Honey Sesame Chicken Breast", 5.40, "entree"),
+    ("Grilled Teriyaki Chicken", 5.40, "entree"),
+    ("Honey Walnut Shrimp", 6.90, "entree"),
 
     # Sides
-    ("Fried Rice", 3.50, "side"),
-    ("Chow Mein", 3.50, "side"),
-    ("White Steamed Rice", 2.75, "side"),
-    ("Brown Steamed Rice", 2.75, "side"),
-    ("Super Greens", 3.25, "side"),
+    ("Fried Rice", 4.60, "side"),
+    ("Chow Mein", 4.60, "side"),
+    ("White Steamed Rice", 4.60, "side"),
+    ("Super Greens", 4.60, "side"),
 
     # Appetizers
-    ("Chicken Egg Roll", 2.25, "appetizer"),
-    ("Veggie Spring Roll", 2.25, "appetizer"),
-    ("Cream Cheese Rangoon", 2.25, "appetizer"),
+    ("Chicken Egg Roll", 2.10, "appetizer"),
+    ("Veggie Spring Roll", 2.10, "appetizer"),
+    ("Cream Cheese Rangoon", 2.10, "appetizer"),
     # Seasonal item
     ("Pumpkin Spice Spring Roll", 2.95, "appetizer", True),
 
     # Drinks
     ("Fountain Drink", 1.99, "drink"),
     ("Bottled Water", 1.50, "drink"),
-
-    # Dessert
-    ("Fortune Cookie", 0.50, "dessert"),
 ]
 
 
 # Combo definitions (similar to Panda Express)
 COMBO_TYPES = {
-    1: {"name": "Bowl", "entrees": 1, "sides": 1, "base_price": 7.50},
-    2: {"name": "Plate", "entrees": 2, "sides": 1, "base_price": 9.50},
-    3: {"name": "Bigger Plate", "entrees": 3, "sides": 1, "base_price": 11.50},
-    4: {"name": "Family Meal", "entrees": 3, "sides": 2, "base_price": 29.00}
+    1: {"name": "Bowl", "entrees": 1, "sides": 1, "base_price": 8.50},
+    2: {"name": "Plate", "entrees": 2, "sides": 1, "base_price": 10.10},
+    3: {"name": "Bigger Plate", "entrees": 3, "sides": 1, "base_price": 11.70},
+    4: {"name": "Family Meal", "entrees": 3, "sides": 2, "base_price": 44.00}
 }
 
 PAYMENT_TYPES = ["cash", "card", "mobile"]
@@ -673,7 +669,7 @@ CREATE TABLE app_user (
         f.write(create_table_statements["payments.sql"] + "\n" + "\n".join(payments))
     with open("menu_item_ingredient.sql", "w") as f:
         f.write(create_table_statements["menu_item_ingredient.sql"] + "\n" + "\n".join(menu_item_ingredients))
-    with open("menu_item_ingredient.sql", "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager 
+    with open("menu_item_ingredient.sql", "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager
         f.write("\nSELECT setval(pg_get_serial_sequence('menu_item_ingredient', 'id'), COALESCE(MAX(id), 1)) FROM menu_item_ingredient;\n")
     with open("current_employee.sql", "w") as f:
         f.write(create_table_statements["current_employee.sql"] + "\n" + "\n".join(current_employee))

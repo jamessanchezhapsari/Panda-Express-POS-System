@@ -13,8 +13,8 @@ export const menuImageMap: { [key: string]: string } = {
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_MushroomChicken.png",
   "Broccoli Beef":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BroccoliBeef.png",
-  "SweetFire Chicken Breast":
-    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_SweetFireChickenBreast.png",
+  "Honey Sesame Chicken Breast":
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/ChickenBreast_HoneySesameChickenBreast.png",
   "Grilled Teriyaki Chicken":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_GrilledTeriyakiChicken.png",
   "Honey Walnut Shrimp":
@@ -41,8 +41,6 @@ export const menuImageMap: { [key: string]: string } = {
     "https://olo-images-live.imgix.net/18/183834b8a35a4737a73a28421f68b4f0.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=0d4be7c417ec1998251da41d5bfe13fb",
   "Cream Cheese Rangoon":
     "https://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8",
-  "Apple Pie Roll":
-    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Appetizer_ApplePieRoll.png",
 
   // Drinks
   "Fountain Drink":
@@ -53,7 +51,7 @@ export const menuImageMap: { [key: string]: string } = {
     "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172",
   "Coca Cola":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_CocaCola.png",
-  Sprite:
+  "Sprite":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_Sprite.png",
 
   // Add more items as needed
