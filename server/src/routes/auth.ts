@@ -135,9 +135,17 @@ r.get("/me", (req, res) => {
     console.log(`  [OK] Token verified`);
     console.log(`  User ID: ${p.sub}`);
     console.log(`  Email: ${p.email}`);
+    console.log(`  Name: ${p.name}`);
     console.log(`  Role: ${p.role}`);
 
-    res.json({ user: { user_id: p.sub, email: p.email, role: p.role } });
+    res.json({
+      user: {
+        user_id: p.sub,
+        email: p.email,
+        full_name: p.name,
+        role: p.role,
+      },
+    });
   } catch (error) {
     console.log(`  [FAIL] Token verification failed`);
     console.log(`  Error:`, error instanceof Error ? error.message : error);
