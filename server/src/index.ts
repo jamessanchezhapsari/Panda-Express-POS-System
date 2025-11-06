@@ -65,6 +65,19 @@ app.use("/api/order", order);
 app.use("/api/combo-types", comboTypes);
 app.use("/api/manager", manager);
 
+// Health check endpoint for UptimeRobot and other monitoring services
+app.head("/", (req, res) => {
+  res.status(200).end();
+});
+
+app.get("/", (req, res) => {
+  res.status(200).json({ 
+    status: "ok", 
+    message: "Panda Express API Server",
+    timestamp: new Date().toISOString()
+  });
+});
+
 // 404 handler
 app.use((req, res) => {
   console.log(`[404] Route not found: ${req.method} ${req.path}`);
