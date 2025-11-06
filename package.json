@@ -3,19 +3,16 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-    "scripts": {
+  "scripts": {
     "dev:client": "vite",
     "build:client": "vite build",
     "preview": "vite preview",
-
     "dev:server": "npm run dev --prefix server",
     "build:server": "npm run build --prefix server",
     "start:server": "npm run start --prefix server",
-
     "dev": "concurrently -n client,server -c green,magenta \"npm run dev:client\" \"npm run dev:server\"",
     "build": "npm run build:client && npm run build:server"
   },
-
   "dependencies": {
     "@radix-ui/react-accordion": "^1.1.2",
     "@radix-ui/react-alert-dialog": "^1.0.5",
@@ -60,6 +57,7 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.65.0",
     "react-resizable-panels": "^2.0.11",
+    "react-router-dom": "^7.9.5",
     "recharts": "^2.12.0",
     "sonner": "^1.4.0",
     "tailwind-merge": "^2.2.1",
