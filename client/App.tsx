@@ -1,82 +1,98 @@
-import { useState } from "react";
-import { toast } from "sonner";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
 import { DemoGatewayPage } from "./pages/DemoGatewayPage";
 import { KioskFlowManager } from "./pages/KioskFlowManager";
 import { LoginPage } from "./pages/LoginPage";
 import { CashierPage } from "./pages/CashierPage";
 import { ManagerPage } from "./pages/ManagerPage";
-import { Order, User } from "./types";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { OrderProvider, useOrders } from "./contexts/OrderContext";
 
-type Page = "gateway" | "kiosk" | "login" | "cashier" | "manager";
+// Gateway page with navigation
+function GatewayRoute() {
+  const navigate = useNavigate();
+  return (
+    <DemoGatewayPage
+      onSelectKiosk={() => navigate("/kiosk")}
+      onSelectCashier={() => navigate("/login")}
+    />
+  );
+}
 
-export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>("gateway");
-  const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
+// Kiosk page with navigation
+function KioskRoute() {
+  const navigate = useNavigate();
+  return <KioskFlowManager onBackToGateway={() => navigate("/")} />;
+}
 
-  const handleLogin = (user: User) => {
-    setLoggedInUser(user);
-    setCurrentPage("cashier");
-    const first = (user.full_name || "").split(" ")[0] || "Welcome";
-    toast.success(`Welcome, ${first}!`);
-  };
+// Login page with auth
+function LoginRoute() {
+  const { login, user } = useAuth();
 
-  const handleLogout = () => {
-    setLoggedInUser(null);
-    setCurrentPage("login");
-    toast.success("Logged out successfully");
-  };
+  // Redirect to cashier if already logged in
+  if (user) {
+    return <Navigate to="/cashier" replace />;
+  }
 
-  const handleOpenManager = () => setCurrentPage("manager");
-  const handleCloseManager = () => setCurrentPage("cashier");
+  return <LoginPage onLogin={login} />;
+}
 
-  const handleOrderComplete = (order: Order) => {
-    setOrders(prev => [order, ...prev]);
-  };
+// Cashier page with auth and orders
+function CashierRoute() {
+  const { user, logout } = useAuth();
+  const { addOrder } = useOrders();
+  const navigate = useNavigate();
 
-  const handleResetDailySales = () => {
-    const today = new Date().toISOString().split("T")[0];
-    setOrders(prev =>
-      prev.filter(o => o.timestamp.toISOString().split("T")[0] !== today)
-    );
-  };
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   return (
-    <>
-      {currentPage === "gateway" && (
-        <DemoGatewayPage
-          onSelectKiosk={() => setCurrentPage("kiosk")}
-          onSelectCashier={() => setCurrentPage("login")}
-        />
-      )}
+    <CashierPage
+      user={user}
+      onLogout={logout}
+      onOpenManager={() => navigate("/manager")}
+      onOrderComplete={addOrder}
+    />
+  );
+}
 
-      {currentPage === "kiosk" && (
-        <KioskFlowManager onBackToGateway={() => setCurrentPage("gateway")} />
-      )}
+// Manager page with auth and orders
+function ManagerRoute() {
+  const { user, logout } = useAuth();
+  const { orders, resetOrders } = useOrders();
+  const navigate = useNavigate();
 
-      {currentPage === "login" && <LoginPage onLogin={handleLogin} />}
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
-      {currentPage === "cashier" && loggedInUser && (
-        <CashierPage
-          user={loggedInUser}
-          onLogout={handleLogout}
-          onOpenManager={handleOpenManager}
-          onOrderComplete={handleOrderComplete}
-        />
-      )}
+  return (
+    <ManagerPage
+      user={user}
+      orders={orders}
+      onClose={() => navigate("/cashier")}
+      onResetDailySales={resetOrders}
+      onLogout={logout}
+    />
+  );
+}
 
-      {currentPage === "manager" && loggedInUser && (
-        <ManagerPage
-          user={loggedInUser}
-          orders={orders}
-          onClose={handleCloseManager}
-          onResetDailySales={handleResetDailySales}
-          onLogout={handleLogout}
-        />
-      )}
-
-      <Toaster />
-    </>
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <OrderProvider>
+          <Routes>
+            <Route path="/" element={<GatewayRoute />} />
+            <Route path="/kiosk" element={<KioskRoute />} />
+            <Route path="/login" element={<LoginRoute />} />
+            <Route path="/cashier" element={<CashierRoute />} />
+            <Route path="/manager" element={<ManagerRoute />} />
+          </Routes>
+          <Toaster />
+        </OrderProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
