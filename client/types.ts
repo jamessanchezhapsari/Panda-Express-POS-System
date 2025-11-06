@@ -53,4 +53,17 @@ export interface Employee {
   role: string;
 }
 
+export interface SalesByDay {
+  day: string;
+  revenue: string;
+  orders: number;
+}
+
+export interface SalesByItem {
+  item_id: number;
+  item_name: string;
+  category: string;
+  qty_sold: number;
+}
+
 export type { Product, ComboSelection, OrderDetails };

@@ -28,7 +28,7 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem } from "../types";
 import { API_ENDPOINTS } from "../config";
 
 interface CartItem {
@@ -70,16 +70,19 @@ export function ManagerDashboard({
 }: ManagerDashboardProps) {
   const [dateFrom, setDateFrom] = useState("2025-09-20");
   const [dateTo, setDateTo] = useState("2025-10-20");
-  const [showXReport, setShowXReport] = useState(false);
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [showRestockHistory, setShowRestockHistory] = useState(false);
+  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'salesbyday' | 'salesbyitem' | 'restockreport' | 'restockhistory'>('orders');
+  const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
 
   // API Data States
   const [xReportData, setXReportData] = useState<XReport[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
+  const [restockReport, setRestockReport] = useState<Inventory[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [salesByDay, setSalesByDay] = useState<SalesByDay[]>([]);
+  const [salesByItem, setSalesByItem] = useState<SalesByItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -138,6 +141,7 @@ export function ManagerDashboard({
       const data = await response.json();
       console.log('[ManagerDashboard] X-Report data:', data);
       setXReportData(data);
+      setActiveReport('xreport');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch X-Report');
       console.error('[ManagerDashboard] Error fetching X-Report:', err);
@@ -184,7 +188,7 @@ export function ManagerDashboard({
       const data = await response.json();
       console.log('[ManagerDashboard] Restock history data:', data.length, 'items');
       setRestockHistory(data);
-      setShowRestockHistory(true);
+      setShowRestockHistoryInInventory(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch restock history');
       console.error('[ManagerDashboard] Error fetching restock history:', err);
@@ -211,6 +215,78 @@ export function ManagerDashboard({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const fetchSalesByDay = async () => {
+    console.log('[ManagerDashboard] Fetching sales by day...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_DAY(dateFrom, dateTo), {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch sales by day');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Sales by day data:', data.length, 'days');
+      setSalesByDay(data);
+      setActiveReport('salesbyday');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch sales by day');
+      console.error('[ManagerDashboard] Error fetching sales by day:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchSalesByItem = async () => {
+    console.log('[ManagerDashboard] Fetching sales by item...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      // Convert date strings to timestamps for the API
+      const startTime = `${dateFrom}T00:00:00`;
+      const endTime = `${dateTo}T23:59:59`;
+
+      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(startTime, endTime), {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch sales by item');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Sales by item data:', data.length, 'items');
+      setSalesByItem(data);
+      setActiveReport('salesbyitem');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch sales by item');
+      console.error('[ManagerDashboard] Error fetching sales by item:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };  const fetchRestockReport = async () => {
+    console.log('[ManagerDashboard] Fetching restock report...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.RESTOCK_REPORT, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch restock report');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Restock report data:', data.length, 'items');
+      setRestockReport(data);
+      setActiveReport('restockreport');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch restock report');
+      console.error('[ManagerDashboard] Error fetching restock report:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const formatHour = (hour: number): string => {
+    if (hour === 0) return '12:00 AM';
+    if (hour < 12) return `${hour}:00 AM`;
+    if (hour === 12) return '12:00 PM';
+    return `${hour - 12}:00 PM`;
   };
 
   const toggleInventoryAvailability = async (id: string) => {
@@ -339,7 +415,6 @@ export function ManagerDashboard({
 
   const handleXReportOpen = async () => {
     await fetchXReport();
-    setShowXReport(true);
   };
 
   return (
@@ -442,10 +517,34 @@ export function ManagerDashboard({
                   <Label htmlFor="dateTo" className="text-sm">To:</Label>
                   <Input id="dateTo" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-36 h-9 text-sm" />
                 </div>
-                <Button variant="outline" className="h-9 px-3 text-sm">Sales by Day</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Sales by Item</Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
+                  onClick={fetchSalesByDay}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                  Sales by Day
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
+                  onClick={fetchSalesByItem}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                  Sales by Item
+                </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Product Use</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Restock Report</Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
+                  onClick={fetchRestockReport}
+                  disabled={isLoading}
+                >
+                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                  Restock Report
+                </Button>
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
@@ -460,52 +559,350 @@ export function ManagerDashboard({
 
               <Separator />
 
+              {/* Dynamic Report Content */}
               <div>
-                <h3 className="mb-4">Recent Orders</h3>
-                <ScrollArea className="h-[500px]">
-                  {orders.length === 0 ? (
-                    <div className="flex items-center justify-center h-40 text-muted-foreground">
-                      No orders yet
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {orders.map((order) => (
-                        <div key={order.id} className="border rounded-lg p-4 space-y-4">
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <h4>Order #{order.id}</h4>
-                              <p className="text-muted-foreground">{order.timestamp.toLocaleString()}</p>
-                            </div>
-                            <Badge>{order.orderDetails.deliveryMethod}</Badge>
-                          </div>
-
-                          <Separator />
-
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <p className="text-muted-foreground">Customer</p>
-                              <p>{order.orderDetails.name}</p>
-                              <p className="text-sm">{order.orderDetails.phone}</p>
-                            </div>
-                            <div>
-                              <p className="text-muted-foreground">Items</p>
-                              {order.items.map((item) => (
-                                <p key={item.product.id} className="text-sm">
-                                  {item.product.name} x{item.quantity}
-                                </p>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="flex justify-between border-t pt-2">
-                            <span>Total</span>
-                            <span>${order.total.toFixed(2)}</span>
-                          </div>
+                {activeReport === 'orders' && (
+                  <>
+                    <h3 className="mb-4">Recent Orders</h3>
+                    <ScrollArea className="h-[calc(100vh-300px)]">
+                      {orders.length === 0 ? (
+                        <div className="flex items-center justify-center h-40 text-muted-foreground">
+                          No orders yet
                         </div>
-                      ))}
+                      ) : (
+                        <div className="space-y-4">
+                          {orders.map((order) => (
+                            <div key={order.id} className="border rounded-lg p-4 space-y-4">
+                              <div className="flex justify-between items-start">
+                                <div>
+                                  <h4>Order #{order.id}</h4>
+                                  <p className="text-muted-foreground">{order.timestamp.toLocaleString()}</p>
+                                </div>
+                                <Badge>{order.orderDetails.deliveryMethod}</Badge>
+                              </div>
+
+                              <Separator />
+
+                              <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                  <p className="text-muted-foreground">Customer</p>
+                                  <p>{order.orderDetails.name}</p>
+                                  <p className="text-sm">{order.orderDetails.phone}</p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground">Items</p>
+                                  {order.items.map((item) => (
+                                    <p key={item.product.id} className="text-sm">
+                                      {item.product.name} x{item.quantity}
+                                    </p>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="flex justify-between border-t pt-2">
+                                <span>Total</span>
+                                <span>${order.total.toFixed(2)}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
+                {activeReport === 'xreport' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>X-Report - Hourly Sales (Today)</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Back to Orders
+                      </Button>
                     </div>
-                  )}
-                </ScrollArea>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Current day sales report up to {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Hour</TableHead>
+                              <TableHead className="text-right">Orders</TableHead>
+                              <TableHead className="text-right">Revenue</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {xReportData.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={3} className="text-center text-muted-foreground">
+                                  No sales data for today
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              <>
+                                {xReportData.map((data) => (
+                                  <TableRow key={data.hour}>
+                                    <TableCell>{formatHour(Number(data.hour))}</TableCell>
+                                    <TableCell className="text-right">{data.orders}</TableCell>
+                                    <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
+                                  </TableRow>
+                                ))}
+                                <TableRow className="border-t-2 font-semibold">
+                                  <TableCell>Total</TableCell>
+                                  <TableCell className="text-right">
+                                    {xReportData.reduce((sum, h) => sum + Number(h.orders), 0)}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    ${xReportData.reduce((sum, h) => sum + Number(h.revenue), 0).toFixed(2)}
+                                  </TableCell>
+                                </TableRow>
+                              </>
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
+                {activeReport === 'salesbyday' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Sales by Day Report</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Back to Orders
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Daily sales breakdown from {dateFrom} to {dateTo}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Date</TableHead>
+                              <TableHead className="text-right">Orders</TableHead>
+                              <TableHead className="text-right">Revenue</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {salesByDay.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={3} className="text-center text-muted-foreground">
+                                  No sales data for this period
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              <>
+                                {salesByDay.map((data) => (
+                                  <TableRow key={data.day}>
+                                    <TableCell>{new Date(data.day).toLocaleDateString()}</TableCell>
+                                    <TableCell className="text-right">{data.orders}</TableCell>
+                                    <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
+                                  </TableRow>
+                                ))}
+                                <TableRow className="border-t-2 font-semibold">
+                                  <TableCell>Total</TableCell>
+                                  <TableCell className="text-right">
+                                    {salesByDay.reduce((sum, d) => sum + Number(d.orders), 0)}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    ${salesByDay.reduce((sum, d) => sum + Number(d.revenue), 0).toFixed(2)}
+                                  </TableCell>
+                                </TableRow>
+                              </>
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
+                {activeReport === 'salesbyitem' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Sales by Item Report</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Back to Orders
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Item sales breakdown from {dateFrom} to {dateTo}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Item ID</TableHead>
+                              <TableHead>Item Name</TableHead>
+                              <TableHead>Category</TableHead>
+                              <TableHead className="text-right">Quantity Sold</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {salesByItem.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={4} className="text-center text-muted-foreground">
+                                  No sales data for this period
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              <>
+                                {salesByItem.map((item) => (
+                                  <TableRow key={item.item_id}>
+                                    <TableCell>{item.item_id}</TableCell>
+                                    <TableCell>{item.item_name}</TableCell>
+                                    <TableCell className="capitalize">{item.category}</TableCell>
+                                    <TableCell className="text-right">{item.qty_sold}</TableCell>
+                                  </TableRow>
+                                ))}
+                                <TableRow className="border-t-2 font-semibold">
+                                  <TableCell colSpan={3}>Total Items Sold</TableCell>
+                                  <TableCell className="text-right">
+                                    {salesByItem.reduce((sum, item) => sum + Number(item.qty_sold), 0)}
+                                  </TableCell>
+                                </TableRow>
+                              </>
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
+                {activeReport === 'restockreport' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Restock Report</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Back to Orders
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Items at or below reorder threshold
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>ID</TableHead>
+                              <TableHead>Name</TableHead>
+                              <TableHead className="text-right">Current Quantity</TableHead>
+                              <TableHead>Unit</TableHead>
+                              <TableHead className="text-right">Reorder Threshold</TableHead>
+                              <TableHead className="text-right">Deficit</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {restockReport.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                                  All inventory levels are adequate
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              restockReport.map((item) => {
+                                const deficit = item.reorder_threshold - item.quantity;
+                                return (
+                                  <TableRow key={item.id}>
+                                    <TableCell>{item.id}</TableCell>
+                                    <TableCell>{item.name}</TableCell>
+                                    <TableCell className="text-right">
+                                      <Badge variant={item.quantity === 0 ? "destructive" : "secondary"}>
+                                        {item.quantity}
+                                      </Badge>
+                                    </TableCell>
+                                    <TableCell>{item.unit}</TableCell>
+                                    <TableCell className="text-right">{item.reorder_threshold}</TableCell>
+                                    <TableCell className="text-right">
+                                      <Badge variant="outline" className="text-orange-600 border-orange-600">
+                                        {deficit > 0 ? `+${deficit}` : deficit}
+                                      </Badge>
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
+                {activeReport === 'restockhistory' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Restock History</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Back to Orders
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Complete history of inventory restocks
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Inventory ID</TableHead>
+                              <TableHead>Name</TableHead>
+                              <TableHead>Quantity</TableHead>
+                              <TableHead>Unit</TableHead>
+                              <TableHead>Timestamp</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {restockHistory.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                                  No restock history available
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              restockHistory.map((item, index) => (
+                                <TableRow key={index}>
+                                  <TableCell>{item.inventory_id}</TableCell>
+                                  <TableCell>{item.name}</TableCell>
+                                  <TableCell>{item.quantity}</TableCell>
+                                  <TableCell>{item.unit}</TableCell>
+                                  <TableCell>{new Date(item.restock_timestamp).toLocaleString()}</TableCell>
+                                </TableRow>
+                              ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
               </div>
             </div>
           </TabsContent>
@@ -519,7 +916,7 @@ export function ManagerDashboard({
                 <Button variant="outline">Edit Ingredients</Button>
               </div>
 
-              <ScrollArea className="h-[600px]">
+              <ScrollArea className="h-[calc(100vh-280px)]">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -560,76 +957,137 @@ export function ManagerDashboard({
 
           <TabsContent value="inventory" className="mt-0">
             <div className="space-y-4">
-              <div className="flex gap-2">
-                <Button variant="outline">Add Item</Button>
-                <Button variant="outline">Update Quantity</Button>
-                <Button variant="outline">Delete Item</Button>
-                <Button
-                  variant="outline"
-                  onClick={fetchRestockHistory}
-                  disabled={isLoading}
-                >
-                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
-                  Restock History
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={fetchInventory}
-                  disabled={isLoading}
-                >
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Refresh
-                </Button>
-              </div>
+              {!showRestockHistoryInInventory ? (
+                <>
+                  <div className="flex gap-2">
+                    <Button variant="outline">Add Item</Button>
+                    <Button variant="outline">Update Quantity</Button>
+                    <Button variant="outline">Delete Item</Button>
+                    <Button
+                      variant="outline"
+                      onClick={fetchRestockHistory}
+                      disabled={isLoading}
+                    >
+                      {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                      Restock History
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={fetchInventory}
+                      disabled={isLoading}
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Refresh
+                    </Button>
+                  </div>
 
-              {error && (
-                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
-                  {error}
-                </div>
-              )}
+                  {error && (
+                    <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                      {error}
+                    </div>
+                  )}
 
-              <ScrollArea className="h-[600px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Quantity</TableHead>
-                      <TableHead>Unit</TableHead>
-                      <TableHead>Reorder Threshold</TableHead>
-                      <TableHead>Availability</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {inventory.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center text-muted-foreground">
-                          {isLoading ? "Loading..." : "No inventory data"}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      inventory
-                        .slice()
-                        .sort((a, b) => a.id - b.id)
-                        .map((item) => (
-                          <TableRow key={item.id}>
-                            <TableCell>{item.id}</TableCell>
-                            <TableCell>{item.name}</TableCell>
-                            <TableCell>{item.quantity}</TableCell>
-                            <TableCell>{item.unit}</TableCell>
-                            <TableCell>{item.reorder_threshold}</TableCell>
-                            <TableCell>
-                              <SmallCheckbox
-                                checked={inventoryAvailability[item.id]}
-                                onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
-                              />
+                  <ScrollArea className="h-[calc(100vh-280px)]">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Quantity</TableHead>
+                          <TableHead>Unit</TableHead>
+                          <TableHead>Reorder Threshold</TableHead>
+                          <TableHead>Availability</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {inventory.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={6} className="text-center text-muted-foreground">
+                              {isLoading ? "Loading..." : "No inventory data"}
                             </TableCell>
                           </TableRow>
-                        ))
+                        ) : (
+                          inventory
+                            .slice()
+                            .sort((a, b) => a.id - b.id)
+                            .map((item) => (
+                              <TableRow key={item.id}>
+                                <TableCell>{item.id}</TableCell>
+                                <TableCell>{item.name}</TableCell>
+                                <TableCell>{item.quantity}</TableCell>
+                                <TableCell>{item.unit}</TableCell>
+                                <TableCell>{item.reorder_threshold}</TableCell>
+                                <TableCell>
+                                  <SmallCheckbox
+                                    checked={inventoryAvailability[item.id]}
+                                    onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
+                                  />
+                                </TableCell>
+                              </TableRow>
+                            ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </ScrollArea>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3>Restock History</h3>
+                    <Button variant="outline" size="sm" onClick={() => setShowRestockHistoryInInventory(false)}>
+                      Back to Inventory
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Complete history of inventory restocks
+                  </p>
+                  <ScrollArea className="h-[calc(100vh-280px)]">
+                    {isLoading ? (
+                      <div className="flex items-center justify-center p-8">
+                        <RefreshCw className="w-8 h-8 animate-spin" />
+                      </div>
+                    ) : restockHistory.length === 0 ? (
+                      <div className="flex items-center justify-center p-8 text-muted-foreground">
+                        No restock history available
+                      </div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Inventory ID</TableHead>
+                            <TableHead>Inventory Item</TableHead>
+                            <TableHead>Quantity</TableHead>
+                            <TableHead>Unit</TableHead>
+                            <TableHead>Timestamp</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {restockHistory
+                            .slice()
+                            .sort((a, b) => new Date(b.restock_timestamp).getTime() - new Date(a.restock_timestamp).getTime())
+                            .map((item, index) => (
+                              <TableRow key={`${item.inventory_id}-${index}`}>
+                                <TableCell>{item.inventory_id}</TableCell>
+                                <TableCell>{item.name}</TableCell>
+                                <TableCell>{item.quantity}</TableCell>
+                                <TableCell>{item.unit}</TableCell>
+                                <TableCell>
+                                  {new Date(item.restock_timestamp).toLocaleString('en-US', {
+                                    year: 'numeric',
+                                    month: '2-digit',
+                                    day: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                        </TableBody>
+                      </Table>
                     )}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
+                  </ScrollArea>
+                </>
+              )}
             </div>
           </TabsContent>
 
@@ -655,7 +1113,7 @@ export function ManagerDashboard({
                 </div>
               )}
 
-              <ScrollArea className="h-[600px]">
+              <ScrollArea className="h-[calc(100vh-280px)]">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -690,72 +1148,6 @@ export function ManagerDashboard({
         </div>
       </Tabs>
 
-      {/* X-Report Dialog */}
-      <Dialog open={showXReport} onOpenChange={setShowXReport}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          <div className="px-6 pt-6 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-2xl">X-Report - Hourly Sales (Today)</DialogTitle>
-              <DialogDescription className="text-base">
-                Current day sales report up to {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}. This report does not reset totals and can be run multiple times.
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-6 min-h-0">
-            <div className="py-4">
-              {isLoading ? (
-                <div className="flex items-center justify-center p-8">
-                  <RefreshCw className="w-8 h-8 animate-spin" />
-                </div>
-              ) : error ? (
-                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
-                  {error}
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Hour</TableHead>
-                      <TableHead className="text-right">Orders</TableHead>
-                      <TableHead className="text-right">Revenue</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {xReportData.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={3} className="text-center text-muted-foreground">
-                          No sales data for today
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      <>
-                        {xReportData.map((data) => (
-                          <TableRow key={data.hour}>
-                            <TableCell>{data.hour}:00</TableCell>
-                            <TableCell className="text-right">{data.orders}</TableCell>
-                            <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
-                          </TableRow>
-                        ))}
-                        <TableRow className="border-t-2 font-semibold">
-                          <TableCell>Total</TableCell>
-                          <TableCell className="text-right">
-                            {xReportData.reduce((sum, h) => sum + Number(h.orders), 0)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            ${xReportData.reduce((sum, h) => sum + Number(h.revenue), 0).toFixed(2)}
-                          </TableCell>
-                        </TableRow>
-                      </>
-                    )}
-                  </TableBody>
-                </Table>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Z-Report Confirmation */}
       <AlertDialog open={showZConfirm} onOpenChange={setShowZConfirm}>
         <AlertDialogContent className="max-w-lg">
@@ -771,65 +1163,6 @@ export function ManagerDashboard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Restock History Dialog */}
-      <Dialog open={showRestockHistory} onOpenChange={setShowRestockHistory}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          <div className="px-6 pt-6 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-2xl">Restock History</DialogTitle>
-              <DialogDescription className="text-base">
-                Complete history of inventory restocks
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-6 min-h-0">
-            <div className="py-4">
-              {isLoading ? (
-                <div className="flex items-center justify-center p-8">
-                  <RefreshCw className="w-8 h-8 animate-spin" />
-                </div>
-              ) : error ? (
-                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
-                  {error}
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Inventory ID</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Quantity</TableHead>
-                      <TableHead>Unit</TableHead>
-                      <TableHead>Timestamp</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {restockHistory.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground">
-                          No restock history available
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      restockHistory.map((item, index) => (
-                        <TableRow key={index}>
-                          <TableCell>{item.inventory_id}</TableCell>
-                          <TableCell>{item.name}</TableCell>
-                          <TableCell>{item.quantity}</TableCell>
-                          <TableCell>{item.unit}</TableCell>
-                          <TableCell>{new Date(item.restock_timestamp).toLocaleString()}</TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Z-Report Dialog */}
       <Dialog open={showZReport} onOpenChange={handleZReportClose}>

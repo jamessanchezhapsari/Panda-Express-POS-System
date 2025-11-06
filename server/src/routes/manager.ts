@@ -6,6 +6,8 @@ import {
   RestockHistory,
   Employee,
   MenuItem,
+  SalesByDay,
+  SalesByItem,
 } from "../types.js";
 
 const router = express.Router();
@@ -19,13 +21,13 @@ router.get("/xreport/", async (req, res) => {
     console.log(`  Querying hourly sales for current day...`);
     const result = await pool.query<XReport>(
       `SELECT
-         EXTRACT(HOUR FROM order_timestamp) AS hour,
+         EXTRACT(HOUR FROM order_timestamp AT TIME ZONE 'America/Chicago') AS hour,
          COUNT(*) AS orders,
          COALESCE(SUM(total_price), 0) AS revenue
        FROM "order"
-       WHERE DATE(order_timestamp) = CURRENT_DATE
+       WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
          AND order_timestamp <= CURRENT_TIMESTAMP
-       GROUP BY EXTRACT(HOUR FROM order_timestamp)
+       GROUP BY EXTRACT(HOUR FROM order_timestamp AT TIME ZONE 'America/Chicago')
        ORDER BY hour`
     );
 
@@ -125,6 +127,58 @@ router.get("/employees/", async (req, res) => {
     console.error(`  [ERROR] Error fetching employee list:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch employee list" });
+  }
+});
+
+// Get sales by day
+router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
+  try {
+    const result = await pool.query<SalesByDay>(
+      `
+                SELECT
+                    DATE(order_timestamp AT TIME ZONE 'America/Chicago') AS day,
+                    SUM(total_price) AS revenue,
+                    COUNT(*) AS orders
+                FROM "order"
+                WHERE order_timestamp AT TIME ZONE 'America/Chicago' >= $1::date
+                    AND order_timestamp AT TIME ZONE 'America/Chicago' < ($2::date + INTERVAL '1 day')
+                GROUP BY DATE(order_timestamp AT TIME ZONE 'America/Chicago')
+                ORDER BY day
+            `,
+      [req.params.startDate, req.params.endDate]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error fetching sales by day:", err);
+    res.status(500).json({ error: "Failed to fetch sales by day" });
+  }
+});
+
+// Get sales by item
+router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
+  try {
+    const result = await pool.query<SalesByItem>(
+      `
+                SELECT
+                mi.id        AS item_id,
+                mi.name      AS item_name,
+                mi.category  AS category,
+                COUNT(*)     AS qty_sold
+                FROM payment       p
+                JOIN order_combo   oc  ON oc.order_id  = p.order_id
+                JOIN combo_item    ci  ON ci.combo_id  = oc.id
+                JOIN menu_item     mi  ON mi.id        = ci.menu_item_id
+                WHERE p.timestamp AT TIME ZONE 'America/Chicago' >= $1::timestamp
+                AND p.timestamp AT TIME ZONE 'America/Chicago' <  ($2::timestamp)
+                GROUP BY mi.id, mi.name, mi.category
+                ORDER BY qty_sold DESC, item_name ASC
+            `,
+      [req.params.startTime, req.params.endTime]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error fetching sales by item:", err);
+    res.status(500).json({ error: "Failed to fetch sales by item" });
   }
 });
 

@@ -26,6 +26,10 @@ export const API_ENDPOINTS = {
     RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
     RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
     EMPLOYEES: `${API_BASE_URL}/api/manager/employees`,
+    SALES_BY_DAY: (startDate: string, endDate: string) =>
+      `${API_BASE_URL}/api/manager/sales/day/${startDate}/${endDate}`,
+    SALES_BY_ITEM: (startTime: string, endTime: string) =>
+      `${API_BASE_URL}/api/manager/sales/item/${startTime}/${endTime}`,
     UPDATE_INVENTORY_AVAILABILITY: (id: string | number) =>
       `${API_BASE_URL}/api/manager/inventory/${id}/availability`,
     UPDATE_MENU_AVAILABILITY: (id: string | number) =>

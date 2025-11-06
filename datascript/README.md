@@ -40,3 +40,5 @@ python -m datascript.generate_tables
 ## Notes
 - psycopg2 and Faker are required. Use `psycopg2-binary` for local development.
 - Ensure you run from repo root to resolve `datascript` imports.
+- **Timestamps are generated in Central Time (America/Chicago)** to match the restaurant's operating hours (10 AM - 9 PM CST).
+- If you regenerate data, all order and restock timestamps will be timezone-aware and correctly display in manager reports.

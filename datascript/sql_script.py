@@ -4,6 +4,7 @@ import argparse
 import psycopg2
 import os
 from faker import Faker
+from zoneinfo import ZoneInfo
 
 # -------------------------
 # CONFIG
@@ -77,7 +78,7 @@ def get_base_order_count(day: datetime.date) -> int:
     return int(base)
 
 def get_order_time(day: datetime.date) -> datetime.datetime:
-    """Generate realistic order times (lunch/dinner peaks)."""
+    """Generate realistic order times (lunch/dinner peaks) in Central Time."""
     roll = random.random()
     if roll < 0.5:  # Lunch peak
         hour = random.randint(11, 13)
@@ -85,7 +86,10 @@ def get_order_time(day: datetime.date) -> datetime.datetime:
         hour = random.randint(18, 20)
     else:  # Off-peak
         hour = random.choice([10, 14, 15, 16, 17, 21])
-    return datetime.datetime.combine(day, datetime.time(hour, random.randint(0, 59), random.randint(0, 59)))
+
+    # Create timezone-aware datetime in Central Time
+    naive_dt = datetime.datetime.combine(day, datetime.time(hour, random.randint(0, 59), random.randint(0, 59)))
+    return naive_dt.replace(tzinfo=ZoneInfo("America/Chicago"))
 
 def generate_sql_files():
     fake = Faker()
@@ -247,11 +251,11 @@ def generate_sql_files():
             restock_qty = random.randint(int(threshold * 2), int(threshold * 5))
             current_qty += restock_qty
 
-            # Add restock record
+            # Add restock record with timezone-aware timestamp
             restock_time = datetime.datetime.combine(
                 restock_date,
                 datetime.time(random.randint(6, 10), random.randint(0, 59))
-            )
+            ).replace(tzinfo=ZoneInfo("America/Chicago"))
             inventory_restocks.append(
                 f"INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp) "
                 f"VALUES ({iid}, {restock_qty}, '{restock_time}');"
@@ -535,7 +539,7 @@ CREATE TABLE IF NOT EXISTS inventory_restock (
     id BIGSERIAL PRIMARY KEY,
     inventory_id BIGINT REFERENCES inventory(id),
     quantity NUMERIC(10,2) NOT NULL,
-    restock_timestamp TIMESTAMP NOT NULL
+    restock_timestamp TIMESTAMPTZ NOT NULL
 );
 """,
         "combo_types.sql": """DROP TABLE IF EXISTS combo_type CASCADE;
@@ -552,9 +556,9 @@ CREATE TABLE IF NOT EXISTS "order" (
     id BIGSERIAL PRIMARY KEY,
     employee_id BIGINT REFERENCES employee(id),
     order_type INT,
-    total_price DECIMAL(10,2),
+    total_price NUMERIC(6, 2),
     order_status VARCHAR(20),
-    order_timestamp TIMESTAMP
+    order_timestamp TIMESTAMPTZ
 );
 """,
         "order_combos.sql": """DROP TABLE IF EXISTS order_combo CASCADE;

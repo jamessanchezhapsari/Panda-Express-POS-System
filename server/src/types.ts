@@ -45,3 +45,17 @@ export interface Employee {
   name: string;
   role: string;
 }
+
+export interface SalesByItem{
+    id: number;
+    name: string;
+    category: string;
+    sold: number;
+}
+
+
+export interface SalesByDay{
+    day: Date;
+    revenue: string;
+    orders: number;
+}
