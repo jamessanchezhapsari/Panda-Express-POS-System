@@ -89,7 +89,27 @@ def get_order_time(day: datetime.date) -> datetime.datetime:
 
     # Create timezone-aware datetime in Central Time
     naive_dt = datetime.datetime.combine(day, datetime.time(hour, random.randint(0, 59), random.randint(0, 59)))
-    return naive_dt.replace(tzinfo=ZoneInfo("America/Chicago"))
+    order_time = naive_dt.replace(tzinfo=ZoneInfo("America/Chicago"))
+    
+    # If this is today, ensure the order time is not in the future
+    now = datetime.datetime.now(ZoneInfo("America/Chicago"))
+    if day == datetime.date.today() and order_time > now:
+        # Generate a time earlier today instead
+        max_hour = now.hour
+        if max_hour < 10:  # If it's too early, skip this order
+            return None
+        
+        # Generate a time between 10 AM and current hour
+        hour = random.randint(10, max_hour)
+        if hour == max_hour:
+            minute = random.randint(0, now.minute)
+        else:
+            minute = random.randint(0, 59)
+        
+        naive_dt = datetime.datetime.combine(day, datetime.time(hour, minute, random.randint(0, 59)))
+        order_time = naive_dt.replace(tzinfo=ZoneInfo("America/Chicago"))
+    
+    return order_time
 
 def generate_sql_files():
     fake = Faker()
@@ -252,10 +272,25 @@ def generate_sql_files():
             current_qty += restock_qty
 
             # Add restock record with timezone-aware timestamp
+            restock_hour = random.randint(6, 10)
+            restock_minute = random.randint(0, 59)
+            
+            # Check if this is today and ensure time is not in the future
+            if restock_date == datetime.date.today():
+                now = datetime.datetime.now(ZoneInfo("America/Chicago"))
+                # If the random time would be in the future, use an earlier time today
+                if restock_hour > now.hour or (restock_hour == now.hour and restock_minute > now.minute):
+                    if now.hour < 6:  # If current time is before 6 AM, skip this restock
+                        continue
+                    restock_hour = random.randint(6, min(now.hour, 10))
+                    if restock_hour == now.hour:
+                        restock_minute = random.randint(0, now.minute)
+            
             restock_time = datetime.datetime.combine(
                 restock_date,
-                datetime.time(random.randint(6, 10), random.randint(0, 59))
+                datetime.time(restock_hour, restock_minute)
             ).replace(tzinfo=ZoneInfo("America/Chicago"))
+            
             inventory_restocks.append(
                 f"INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp) "
                 f"VALUES ({iid}, {restock_qty}, '{restock_time}');"
@@ -454,6 +489,10 @@ def generate_sql_files():
         for _ in range(scaled_orders):
             eid = random.choice(all_employee_ids)
             ts = get_order_time(day)
+            
+            # Skip this order if time is None (happens when it's too early in the day)
+            if ts is None:
+                continue
 
             combo_id = random.choice(list(COMBO_TYPES.keys()))
             combo = COMBO_TYPES[combo_id]
