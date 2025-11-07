@@ -20,6 +20,22 @@ export const API_ENDPOINTS = {
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
   },
+  MENU_ITEMS: {
+    ALL: `${API_BASE_URL}/api/menu-items`,
+    BY_ID: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
+    CREATE: `${API_BASE_URL}/api/menu-items`,
+    UPDATE_PRICE: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}/price`,
+    DELETE: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
+    UPDATE_INGREDIENTS: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}/ingredients`,
+  },
+  INVENTORY: {
+    ALL: `${API_BASE_URL}/api/inventory`,
+    BY_ID: (id: string | number) => `${API_BASE_URL}/api/inventory/${id}`,
+    CREATE: `${API_BASE_URL}/api/inventory`,
+    UPDATE_QUANTITY: (id: string | number) => `${API_BASE_URL}/api/inventory/${id}/quantity`,
+    DELETE: (id: string | number) => `${API_BASE_URL}/api/inventory/${id}`,
+    RESTOCK_HISTORY: (limit: number) => `${API_BASE_URL}/api/inventory/restock-history/${limit}`,
+  },
   MANAGER: {
     XREPORT: `${API_BASE_URL}/api/manager/xreport`,
     INVENTORY: `${API_BASE_URL}/api/manager/inventory`,

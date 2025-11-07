@@ -242,16 +242,50 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
     try {
-      // Prepare combo items data
-      const comboItems = cart
-        .filter(item => item.product.category === "combos" && item.comboSelections)
-        .map(item => ({
-          comboTypeId: parseInt(item.product.id.replace("combo", "")), // Extract numeric ID from "combo1", "combo2", etc.
-          price: item.product.price,
-          quantity: item.quantity,
-        }));
+      // Transform cart items into the new API format
+      const orderItems = cart.map(item => {
+        // Extract combo type ID from product ID (e.g., "combo1" -> 1)
+        const comboTypeId = item.product.category === "combos" 
+          ? parseInt(item.product.id.replace("combo", ""))
+          : 5; // A la carte combo type ID
 
-      // Create order in the database
+        // Build combo_items array
+        const comboItems: { menu_item_id: number; quantity: number }[] = [];
+
+        if (item.product.category === "combos" && item.comboSelections) {
+          // Add side if selected
+          if (item.comboSelections.side) {
+            const sideId = parseInt(item.comboSelections.side.id.replace(/[^0-9]/g, ""));
+            comboItems.push({
+              menu_item_id: sideId,
+              quantity: 1
+            });
+          }
+
+          // Add entrees
+          item.comboSelections.entrees.forEach(entree => {
+            const entreeId = parseInt(entree.id.replace(/[^0-9]/g, ""));
+            comboItems.push({
+              menu_item_id: entreeId,
+              quantity: 1
+            });
+          });
+        } else {
+          // For a la carte items (non-combo)
+          const itemId = parseInt(item.product.id.replace(/[^0-9]/g, ""));
+          comboItems.push({
+            menu_item_id: itemId,
+            quantity: item.quantity
+          });
+        }
+
+        return {
+          combo_type_id: comboTypeId,
+          combo_items: comboItems
+        };
+      });
+
+      // Create order in the database with new API format
       const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
         method: "POST",
         headers: {
@@ -259,23 +293,26 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         },
         credentials: "include",
         body: JSON.stringify({
-          employeeId: user.user_id,
-          orderType: orderDetails.deliveryMethod === "dine-in" ? 1 : orderDetails.deliveryMethod === "takeout" ? 2 : 3,
-          totalPrice: totalPrice,
-          orderStatus: "completed",
-          combos: comboItems, // Include combo data
+          employee_id: user.user_id,
+          order: {
+            items: orderItems,
+            payment: {
+              method: orderDetails.deliveryMethod === "dine-in" ? "cash" : "card"
+            }
+          }
         }),
       });
 
       if (!response.ok) {
-        throw new Error("Failed to create order");
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to create order");
       }
 
-      const apiOrder = await response.json();
+      const apiResponse = await response.json();
 
       // Create order object for local state
       const newOrder: Order = {
-        id: String(apiOrder.id || Date.now()),
+        id: String(apiResponse.order_id || Date.now()),
         items: [...cart],
         orderDetails,
         timestamp: new Date(),
@@ -287,7 +324,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       setCheckoutOpen(false);
     } catch (err) {
       console.error("Error creating order:", err);
-      alert("Failed to create order. Please try again.");
+      alert(`Failed to create order: ${err instanceof Error ? err.message : "Please try again."}`);
     }
   };
 

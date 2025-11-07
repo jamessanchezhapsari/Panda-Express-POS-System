@@ -28,8 +28,9 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { InventoryManagement } from "./InventoryManagement";
 
 interface CartItem {
   product: Product;
@@ -155,7 +156,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.INVENTORY, {
+      const response = await fetch(API_ENDPOINTS.INVENTORY.ALL, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch inventory');
@@ -181,7 +182,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.RESTOCK_HISTORY, {
+      const response = await fetch(API_ENDPOINTS.INVENTORY.RESTOCK_HISTORY(100), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch restock history');
@@ -960,9 +961,6 @@ export function ManagerDashboard({
               {!showRestockHistoryInInventory ? (
                 <>
                   <div className="flex gap-2">
-                    <Button variant="outline">Add Item</Button>
-                    <Button variant="outline">Update Quantity</Button>
-                    <Button variant="outline">Delete Item</Button>
                     <Button
                       variant="outline"
                       onClick={fetchRestockHistory}
@@ -980,6 +978,19 @@ export function ManagerDashboard({
                       Refresh
                     </Button>
                   </div>
+
+                  <InventoryManagement
+                    inventory={inventory as InventoryItem[]}
+                    onRefresh={fetchInventory}
+                    onError={setError}
+                    onSuccess={setSuccessMessage}
+                  />
+
+                  {successMessage && (
+                    <div className="bg-green-500/15 text-green-600 px-4 py-2 rounded-md mb-4">
+                      {successMessage}
+                    </div>
+                  )}
 
                   {error && (
                     <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
