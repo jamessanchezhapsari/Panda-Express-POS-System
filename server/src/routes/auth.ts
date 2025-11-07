@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { pool } from "../db.js";
-import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { ENV } from "../env.js";
 
@@ -31,31 +30,33 @@ r.post("/login", async (req, res) => {
 
     console.log(`  Querying database for employee ID: ${id}`);
     const q = await pool.query(
-      `SELECT user_id, employee_id, email, full_name, role, is_active, password_hash
-       FROM app_user2
-       WHERE employee_id = $1::int
+      `SELECT id, name, role, password, active
+       FROM employee
+       WHERE id = $1
        LIMIT 1`,
-      [String(employee_id)]
+      [id]
     );
 
     console.log(`  Query returned ${q.rows.length} rows`);
 
     const u = q.rows[0];
     if (!u) {
-      console.log(`  User not found`);
+      console.log(`  Employee not found`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    console.log(`  User found: ${u.full_name} (${u.email})`);
+    console.log(`  Employee found: ${u.name}`);
     console.log(`  Role: ${u.role}`);
-    console.log(`  Active: ${u.is_active}`);
+    console.log(`  Active: ${u.active}`);
 
-    if (!u.is_active) {
-      console.log(`  [FAIL] User account is not active`);
+    if (!u.active) {
+      console.log(`  [FAIL] Employee account is not active`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
+    
     console.log(`  Verifying password...`);
-    const ok = await bcrypt.compare(String(password), u.password_hash);
+    // Direct password comparison (no bcrypt) since the SQL script stores plain text passwords
+    const ok = String(password) === String(u.password);
 
     if (!ok) {
       console.log(`  [FAIL] Password verification failed`);
@@ -66,7 +67,7 @@ r.post("/login", async (req, res) => {
     console.log(`  Generating JWT token...`);
 
     const token = jwt.sign(
-      { sub: u.user_id, email: u.email, name: u.full_name, role: u.role },
+      { sub: u.id, email: `employee${u.id}@example.com`, name: u.name, role: u.role },
       ENV.AUTH_SECRET,
       { expiresIn: "7d" }
     );
@@ -74,7 +75,7 @@ r.post("/login", async (req, res) => {
     console.log(`  [OK] Token generated`);
     console.log(`  Setting cookie: ${ENV_COOKIE_NAME}`);
     console.log(`  Cookie secure: ${ENV.COOKIE_SECURE}`);
-    console.log(`  Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`  Environment: ${process.env.NODE_ENV || "development"}`);
 
     // Cookie settings for cross-origin requests (Render deployment)
     // sameSite: "none" required for cross-origin, must be secure in production
@@ -85,14 +86,14 @@ r.post("/login", async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    console.log(`  [SUCCESS] Login successful for user: ${u.full_name}`);
+    console.log(`  [SUCCESS] Login successful for employee: ${u.name}`);
 
     res.json({
       user: {
-        user_id: u.user_id,
-        employee_id: u.employee_id,
-        email: u.email,
-        full_name: u.full_name,
+        user_id: u.id,
+        employee_id: u.id,
+        email: `employee${u.id}@example.com`,
+        full_name: u.name,
         role: u.role,
       },
     });

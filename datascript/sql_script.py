@@ -121,6 +121,10 @@ def generate_sql_files():
     inventory_restocks = []
 
     # Generate employees with limited roles (now includes passwords)
+    # Add the special admin employee FIRST - will get ID 1
+    employees.append(f"INSERT INTO employee (name, role, password) "
+                     f"VALUES ('admin', 'admin', 'admin');")
+    
     roles = ["cashier", "cook", "manager"]
     for i in range(NUM_EMPLOYEES):
         role = random.choice(roles)
@@ -129,10 +133,6 @@ def generate_sql_files():
         employees.append(
             f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password}');"
         )
-
-    # Add the special admin employee - will get the next sequential ID
-    employees.append(f"INSERT INTO employee (name, role, password) "
-                     f"VALUES ('admin', 'admin', 'admin');")
 
     # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
@@ -482,8 +482,8 @@ def generate_sql_files():
     scale = TARGET_REVENUE / est_revenue
 
     # Second pass: generate actual SQL
-    # Employee IDs will be 1 through NUM_EMPLOYEES+1 (admin will be the last one)
-    all_employee_ids = list(range(1, NUM_EMPLOYEES + 2))  # Include all employees including admin
+    # Employee IDs: admin is 1, then 2 through NUM_EMPLOYEES+1 for other employees
+    all_employee_ids = list(range(1, NUM_EMPLOYEES + 2))  # Include all employees including admin (ID 1)
     for (day, base_orders) in days_data:
         scaled_orders = int(base_orders * scale)  # scaled to target $1M
         for _ in range(scaled_orders):
