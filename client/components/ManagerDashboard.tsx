@@ -120,7 +120,8 @@ export function ManagerDashboard({
     const loadInitialData = async () => {
       console.log('[ManagerDashboard] Loading initial data...');
       try {
-        await Promise.all([fetchInventory(), fetchEmployees()]);
+        // Only fetch employees on mount, inventory will be fetched when needed
+        await fetchEmployees();
         console.log('[ManagerDashboard] Initial data loaded successfully');
       } catch (err) {
         console.error('[ManagerDashboard] Error loading initial data:', err);
@@ -159,7 +160,20 @@ export function ManagerDashboard({
       const response = await fetch(API_ENDPOINTS.INVENTORY.ALL, {
         credentials: 'include',
       });
-      if (!response.ok) throw new Error('Failed to fetch inventory');
+      
+      if (!response.ok) {
+        // Try to get error message from response
+        let errorMessage = 'Failed to fetch inventory';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          // If JSON parsing fails, use status text
+          errorMessage = `${errorMessage} (${response.status} ${response.statusText})`;
+        }
+        throw new Error(errorMessage);
+      }
+      
       const data = await response.json();
       console.log('[ManagerDashboard] Inventory data:', data.length, 'items');
       setInventory(data);
@@ -448,7 +462,16 @@ export function ManagerDashboard({
         </div>
       </header>
 
-      <Tabs defaultValue="reports" className="w-full">
+      <Tabs 
+        defaultValue="reports" 
+        className="w-full"
+        onValueChange={(value) => {
+          // Fetch inventory data when switching to inventory tab
+          if (value === "inventory" && inventory.length === 0) {
+            fetchInventory();
+          }
+        }}
+      >
         <div>
           <div className="container mx-auto px-4 flex justify-center">
             <TabsList className="h-12 bg-muted gap-2 p-1 rounded-xl">
