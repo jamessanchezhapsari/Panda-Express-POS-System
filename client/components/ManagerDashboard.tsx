@@ -115,19 +115,11 @@ export function ManagerDashboard({
     setMenuAvailability(availabilityState);
   }, [products]);
 
-  // Fetch inventory on mount
+  // Don't fetch any data on mount - let tabs load their own data when clicked
   useEffect(() => {
-    const loadInitialData = async () => {
-      console.log('[ManagerDashboard] Loading initial data...');
-      try {
-        // Only fetch employees on mount, inventory will be fetched when needed
-        await fetchEmployees();
-        console.log('[ManagerDashboard] Initial data loaded successfully');
-      } catch (err) {
-        console.error('[ManagerDashboard] Error loading initial data:', err);
-      }
-    };
-    loadInitialData();
+    console.log('[ManagerDashboard] Manager Dashboard mounted');
+    // No initial data loading - prevents auth errors on mount
+    // Each tab will fetch its own data when accessed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -160,7 +152,7 @@ export function ManagerDashboard({
       const response = await fetch(API_ENDPOINTS.INVENTORY.ALL, {
         credentials: 'include',
       });
-      
+
       if (!response.ok) {
         // Try to get error message from response
         let errorMessage = 'Failed to fetch inventory';
@@ -173,7 +165,7 @@ export function ManagerDashboard({
         }
         throw new Error(errorMessage);
       }
-      
+
       const data = await response.json();
       console.log('[ManagerDashboard] Inventory data:', data.length, 'items');
       setInventory(data);
@@ -220,7 +212,20 @@ export function ManagerDashboard({
       const response = await fetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
         credentials: 'include',
       });
-      if (!response.ok) throw new Error('Failed to fetch employees');
+      
+      if (!response.ok) {
+        // Try to get error message from response
+        let errorMessage = 'Failed to fetch employees';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          // If JSON parsing fails, use status text
+          errorMessage = `${errorMessage} (${response.status} ${response.statusText})`;
+        }
+        throw new Error(errorMessage);
+      }
+      
       const data = await response.json();
       console.log('[ManagerDashboard] Employees data:', data.length, 'employees');
       setEmployees(data);
@@ -462,13 +467,16 @@ export function ManagerDashboard({
         </div>
       </header>
 
-      <Tabs 
-        defaultValue="reports" 
+      <Tabs
+        defaultValue="reports"
         className="w-full"
         onValueChange={(value) => {
-          // Fetch inventory data when switching to inventory tab
+          // Lazy load data when switching tabs
           if (value === "inventory" && inventory.length === 0) {
             fetchInventory();
+          }
+          if (value === "employees" && employees.length === 0) {
+            fetchEmployees();
           }
         }}
       >
