@@ -5,8 +5,8 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Get all menu items
-router.get("/", requireAuth(), async (req, res) => {
+// Get all menu items (public - no auth required)
+router.get("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Get all menu items`);
 
@@ -24,8 +24,8 @@ router.get("/", requireAuth(), async (req, res) => {
   }
 });
 
-// Get menu item by ID
-router.get("/:id", requireAuth(), async (req, res) => {
+// Get menu item by ID (public - no auth required)
+router.get("/:id", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Get menu item by ID`);
 
@@ -159,7 +159,7 @@ router.patch(
         if (quantity === 0) {
           // inventoryId &&    maybe
           await pool.query(
-            `DELETE FROM menu_item_ingredient 
+            `DELETE FROM menu_item_ingredient
              WHERE menu_item_id = $1 AND inventory_id = $2`,
             [menuItemId, inventoryId]
           );
@@ -172,12 +172,7 @@ router.patch(
             `INSERT INTO inventory (name, quantity, category, unit, reorder_threshold)
              VALUES ($1, 0, $2, $3, $4)
              RETURNING id`,
-            [
-              name,
-              category ?? "Misc",
-              unit ?? "Unit",
-              reorder_threshold ?? 0,
-            ] // ?? for defaults in case not provided
+            [name, category ?? "Misc", unit ?? "Unit", reorder_threshold ?? 0] // ?? for defaults in case not provided
           );
           inventoryId = insertInv.rows[0].id;
         }
