@@ -74,11 +74,13 @@ r.post("/login", async (req, res) => {
     console.log(`  [OK] Token generated`);
     console.log(`  Setting cookie: ${ENV_COOKIE_NAME}`);
     console.log(`  Cookie secure: ${ENV.COOKIE_SECURE}`);
+    console.log(`  Environment: ${process.env.NODE_ENV || 'development'}`);
 
-    // Cookie will be sent with every request to server
+    // Cookie settings for cross-origin requests (Render deployment)
+    // sameSite: "none" required for cross-origin, must be secure in production
     res.cookie(ENV_COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: "lax",
+      sameSite: ENV.COOKIE_SECURE ? "none" : "lax", // "none" for cross-origin in production
       secure: ENV.COOKIE_SECURE,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
@@ -107,7 +109,7 @@ r.post("/logout", (_req, res) => {
 
   res.clearCookie(ENV_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: ENV.COOKIE_SECURE ? "none" : "lax",
     secure: ENV.COOKIE_SECURE,
   });
 
