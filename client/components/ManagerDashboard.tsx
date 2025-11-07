@@ -75,6 +75,7 @@ export function ManagerDashboard({
   const [showZConfirm, setShowZConfirm] = useState(false);
   const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'salesbyday' | 'salesbyitem' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
+  const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
   // API Data States
   const [xReportData, setXReportData] = useState<XReport[]>([]);
@@ -293,7 +294,7 @@ export function ManagerDashboard({
       const data = await response.json();
       console.log('[ManagerDashboard] Restock report data:', data.length, 'items');
       setRestockReport(data);
-      setActiveReport('restockreport');
+      setShowRestockReportInInventory(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch restock report');
       console.error('[ManagerDashboard] Error fetching restock report:', err);
@@ -568,15 +569,6 @@ export function ManagerDashboard({
                   Sales by Item
                 </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Product Use</Button>
-                <Button
-                  variant="outline"
-                  className="h-9 px-3 text-sm"
-                  onClick={fetchRestockReport}
-                  disabled={isLoading}
-                >
-                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
-                  Restock Report
-                </Button>
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
@@ -989,9 +981,76 @@ export function ManagerDashboard({
 
           <TabsContent value="inventory" className="mt-0">
             <div className="space-y-4">
-              {!showRestockHistoryInInventory ? (
+              {showRestockReportInInventory ? (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3>Restock Report</h3>
+                    <Button variant="outline" size="sm" onClick={() => setShowRestockReportInInventory(false)}>
+                      Back to Inventory
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Items at or below reorder threshold
+                  </p>
+                  <ScrollArea className="h-[calc(100vh-280px)]">
+                    {isLoading ? (
+                      <div className="flex items-center justify-center p-8">
+                        <RefreshCw className="w-8 h-8 animate-spin" />
+                      </div>
+                    ) : restockReport.length === 0 ? (
+                      <div className="flex items-center justify-center p-8 text-muted-foreground">
+                        All inventory levels are adequate
+                      </div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead className="text-right">Current Quantity</TableHead>
+                            <TableHead>Unit</TableHead>
+                            <TableHead className="text-right">Reorder Threshold</TableHead>
+                            <TableHead className="text-right">Deficit</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {restockReport.map((item) => {
+                            const deficit = item.reorder_threshold - item.quantity;
+                            return (
+                              <TableRow key={item.id}>
+                                <TableCell>{item.id}</TableCell>
+                                <TableCell>{item.name}</TableCell>
+                                <TableCell className="text-right">
+                                  <Badge variant={item.quantity === 0 ? "destructive" : "secondary"}>
+                                    {item.quantity}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>{item.unit}</TableCell>
+                                <TableCell className="text-right">{item.reorder_threshold}</TableCell>
+                                <TableCell className="text-right">
+                                  <Badge variant="outline" className="text-orange-600 border-orange-600">
+                                    {deficit > 0 ? `+${deficit}` : deficit}
+                                  </Badge>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </ScrollArea>
+                </>
+              ) : !showRestockHistoryInInventory ? (
                 <>
                   <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={fetchRestockReport}
+                      disabled={isLoading}
+                    >
+                      {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
+                      Restock Report
+                    </Button>
                     <Button
                       variant="outline"
                       onClick={fetchRestockHistory}
