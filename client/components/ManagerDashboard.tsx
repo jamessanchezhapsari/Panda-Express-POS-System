@@ -312,29 +312,43 @@ export function ManagerDashboard({
       const response = await fetch(API_ENDPOINTS.ORDER.RECENT(100), {
         credentials: 'include',
       });
-      if (!response.ok) throw new Error('Failed to fetch recent orders');
+      
+      console.log('[ManagerDashboard] Response status:', response.status);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('[ManagerDashboard] Error response:', errorData);
+        throw new Error(errorData.error || 'Failed to fetch recent orders');
+      }
+      
       const data = await response.json();
-      console.log('[ManagerDashboard] Recent orders data:', data.length, 'orders');
+      console.log('[ManagerDashboard] Recent orders data:', data);
+      console.log('[ManagerDashboard] Number of orders:', data.length);
       
       // Transform the data to match the Order interface
-      const transformedOrders = data.map((order: any) => ({
-        id: order.id,
-        items: [], // Items are in separate table, we'll just show summary
-        orderDetails: {
-          name: `Employee #${order.employee_id}`,
-          email: '',
-          phone: '',
-          address: '',
-          deliveryMethod: order.order_type === 1 ? 'dine-in' : order.order_type === 2 ? 'to-go' : 'online',
-          notes: order.order_status || '',
-        },
-        timestamp: new Date(order.order_timestamp),
-        total: parseFloat(order.total_price) || 0,
-      }));
+      const transformedOrders = data.map((order: any) => {
+        console.log('[ManagerDashboard] Processing order:', order);
+        return {
+          id: order.id,
+          items: [], // Items are in separate table, we'll just show summary
+          orderDetails: {
+            name: `Employee #${order.employee_id}`,
+            email: '',
+            phone: '',
+            address: '',
+            deliveryMethod: order.order_type === 1 ? 'dine-in' : order.order_type === 2 ? 'to-go' : 'online',
+            notes: order.order_status || '',
+          },
+          timestamp: new Date(order.order_timestamp),
+          total: parseFloat(order.total_price) || 0,
+        };
+      });
       
+      console.log('[ManagerDashboard] Transformed orders:', transformedOrders);
       setRecentOrders(transformedOrders);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch recent orders');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch recent orders';
+      setError(errorMessage);
       console.error('[ManagerDashboard] Error fetching recent orders:', err);
     } finally {
       setIsLoading(false);
