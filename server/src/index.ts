@@ -8,6 +8,7 @@ import menu from "./routes/menu-items.js";
 import order from "./routes/order.js";
 import comboTypes from "./routes/combo-types.js";
 import manager from "./routes/manager.js";
+import inventory from "./routes/inventory.js";
 
 const app = express();
 
@@ -58,12 +59,14 @@ console.log("  /api/menu-items");
 console.log("  /api/order");
 console.log("  /api/combo-types");
 console.log("  /api/manager");
+console.log("  /api/inventory");
 
 app.use("/api/auth", auth);
 app.use("/api/menu-items", menu);
 app.use("/api/order", order);
 app.use("/api/combo-types", comboTypes);
 app.use("/api/manager", manager);
+app.use("/api/inventory", inventory);
 
 // Health check endpoint for UptimeRobot and other monitoring services
 app.head("/", (req, res) => {
@@ -71,10 +74,10 @@ app.head("/", (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  res.status(200).json({ 
-    status: "ok", 
+  res.status(200).json({
+    status: "ok",
     message: "Panda Express API Server",
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 

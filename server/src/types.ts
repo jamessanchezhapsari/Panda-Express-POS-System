@@ -32,11 +32,28 @@ export interface Inventory {
   availability: boolean;
 }
 
+export interface InventoryItem {
+  id: number;
+  name: string;
+  quantity: number;
+  category: string;
+  unit: string;
+  reorder_threshold: number;
+  availability: boolean;
+}
+
 export interface RestockHistory {
   inventory_id: number;
   name: string;
   quantity: number;
   unit: string;
+  restock_timestamp: Date;
+}
+
+export interface InventoryRestock {
+  id: number;
+  inventory_id: number;
+  quantity: number;
   restock_timestamp: Date;
 }
 

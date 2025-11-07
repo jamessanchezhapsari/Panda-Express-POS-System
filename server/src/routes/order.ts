@@ -1,11 +1,12 @@
 import express from "express";
 import pool from "../db.js";
 import { Order } from "../types.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Create a new order
-router.post("/", async (req, res) => {
+router.post("/", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Create new order`);
 
@@ -13,29 +14,19 @@ router.post("/", async (req, res) => {
   console.log(`  [OK] Database client acquired`);
 
   try {
-    const { employeeId, orderType, totalPrice, orderStatus, combos } = req.body;
+    const { employee_id, order } = req.body;
 
     console.log(`  Order details:`);
-    console.log(`    Employee ID: ${employeeId}`);
-    console.log(`    Order Type: ${orderType}`);
-    console.log(`    Total Price: $${totalPrice}`);
-    console.log(`    Status: ${orderStatus}`);
-    console.log(`    Combos: ${combos ? combos.length : 0} items`);
+    console.log(`    Employee ID: ${employee_id}`);
 
-    if (combos && combos.length > 0) {
-      console.log(`  Combo details:`);
-      combos.forEach((combo: any, idx: number) => {
-        console.log(
-          `    [${idx + 1}] Type ID: ${combo.comboTypeId}, Price: $${
-            combo.price
-          }, Qty: ${combo.quantity}`
-        );
-      });
-    }
-
-    if (!orderType || !totalPrice || !orderStatus) {
+    if (!employee_id || !order || !order.items || !order.payment) {
       console.log(`  [FAIL] Missing required fields`);
-      return res.status(400).json({ error: "Missing required fields" });
+      return res
+        .status(400)
+        .json({
+          error:
+            "Missing required fields: employee_id, order.items, or order.payment",
+        });
     }
 
     // Start transaction
@@ -43,36 +34,134 @@ router.post("/", async (req, res) => {
     await client.query("BEGIN");
     console.log(`  [OK] Transaction started`);
 
-    // Insert order
+    let totalPrice = 0;
+
+    // 1. Create the order
     console.log(`  Inserting order record...`);
-    const orderResult = await client.query<Order>(
+    const orderRes = await client.query(
       `INSERT INTO "order" (employee_id, order_type, total_price, order_status, order_timestamp)
        VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
-       RETURNING *`,
-      [employeeId, orderType, totalPrice, orderStatus]
+       RETURNING id`,
+      [employee_id, 1, 0, "pending"] // mark as pending until everything goes thru
     );
-
-    const orderId = orderResult.rows[0].id;
+    const orderId = orderRes.rows[0].id;
     console.log(`  [OK] Order created with ID: ${orderId}`);
 
-    // Insert combo items if any exist
-    if (combos && Array.isArray(combos) && combos.length > 0) {
-      console.log(`  Inserting combo items...`);
-      let comboCount = 0;
+    // 2. Loop through combos / a la carte items
+    console.log(`  Processing order items...`);
+    for (const combo of order.items) {
+      const { combo_type_id, combo_items } = combo;
+      if (!combo_items || combo_items.length === 0) {
+        throw new Error("Combo has no items");
+      }
 
-      for (const combo of combos) {
-        // Insert each combo (considering quantity)
-        for (let i = 0; i < combo.quantity; i++) {
-          await client.query(
-            `INSERT INTO order_combo (order_id, combo_type_id, price)
-             VALUES ($1, $2, $3)`,
-            [orderId, combo.comboTypeId, combo.price]
+      let comboPrice = 0;
+
+      // For normal combos, start with base price
+      if (combo_type_id !== 5) {
+        const comboTypeRes = await client.query(
+          `SELECT base_price FROM combo_type WHERE id = $1`,
+          [combo_type_id]
+        );
+        comboPrice = parseFloat(comboTypeRes.rows[0]?.base_price ?? 0);
+      } else {
+        // For a la carte, sum up each item's menu_item.price * quantity
+        for (const item of combo_items) {
+          const priceRes = await client.query(
+            `SELECT price FROM menu_item WHERE id = $1`,
+            [item.menu_item_id]
           );
-          comboCount++;
+          const price = parseFloat(priceRes.rows[0]?.price ?? 0);
+          comboPrice += price * (item.quantity ?? 1);
         }
       }
-      console.log(`  [OK] Inserted ${comboCount} combo records`);
+
+      totalPrice += comboPrice;
+
+      // 3. Insert into order_combo
+      const comboInsert = await client.query(
+        `INSERT INTO order_combo (order_id, combo_type_id, price)
+         VALUES ($1, $2, $3)
+         RETURNING id`,
+        [orderId, combo_type_id, comboPrice]
+      );
+      const comboId = comboInsert.rows[0].id;
+
+      // 4. Insert combo items + update inventory
+      for (const item of combo_items) {
+        const { menu_item_id, quantity } = item;
+
+        // Fetch category for this menu item
+        const menuItemRes = await client.query(
+          `SELECT category FROM menu_item WHERE id = $1`,
+          [menu_item_id]
+        );
+        const itemType = menuItemRes.rows[0]?.category ?? "item";
+
+        // Insert combo item with correct category
+        for (let i = 0; i < quantity; i++) {
+          await client.query(
+            `INSERT INTO combo_item (id, combo_id, menu_item_id, item_type)
+            VALUES (DEFAULT, $1, $2, $3)`,
+            [comboId, menu_item_id, itemType]
+          );
+        }
+
+        // Get ingredient list for this menu item
+        const ingredients = await client.query(
+          `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+          [menu_item_id]
+        );
+
+        // 5. Validate stock availability
+        // Error if insufficient ingredients
+        for (const ing of ingredients.rows) {
+          const inv = await client.query(
+            `SELECT quantity FROM inventory WHERE id = $1`,
+            [ing.inventory_id]
+          );
+          const availableQty = parseFloat(inv.rows[0].quantity);
+          const requiredQty = parseFloat(ing.quantity) * quantity;
+
+          if (availableQty < requiredQty) {
+            throw new Error(
+              `Insufficient stock for inventory_id ${ing.inventory_id} (needed ${requiredQty}, have ${availableQty})`
+            );
+          }
+
+          // Subtract inventory
+          await client.query(
+            `UPDATE inventory
+             SET quantity = quantity - $1
+             WHERE id = $2`,
+            [requiredQty, ing.inventory_id]
+          );
+        }
+      }
     }
+
+    // 6. Update order with total price
+    await client.query(
+      `UPDATE "order"
+         SET total_price = $1
+         WHERE id = $2`,
+      [totalPrice, orderId]
+    );
+
+    // 7. Insert payment record
+    await client.query(
+      `INSERT INTO payment (id, order_id, payment_type, amount, timestamp)
+       VALUES (DEFAULT, $1, $2, $3, CURRENT_TIMESTAMP(0))`,
+      [orderId, order.payment.method, totalPrice]
+    );
+
+    // 8. Mark order as completed
+    await client.query(
+      `UPDATE "order"
+       SET order_status = 'completed'
+       WHERE id = $1`,
+      [orderId]
+    );
 
     // Commit transaction
     console.log(`  Committing transaction...`);
@@ -80,15 +169,17 @@ router.post("/", async (req, res) => {
     console.log(`  [OK] Transaction committed`);
     console.log(`  [SUCCESS] Order creation successful`);
 
-    res.status(201).json(orderResult.rows[0]);
-  } catch (error) {
+    res.status(201).json({ success: true, order_id: orderId });
+  } catch (error: any) {
     // Rollback on error
     console.log(`  [WARN] Error occurred, rolling back transaction...`);
     await client.query("ROLLBACK");
     console.log(`  [OK] Transaction rolled back`);
     console.error(`  [ERROR] Error creating order:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
-    res.status(500).json({ error: "Failed to create order" });
+    res
+      .status(500)
+      .json({ error: error.message || "Failed to create order" });
   } finally {
     client.release();
     console.log(`  [OK] Database client released`);
@@ -96,7 +187,7 @@ router.post("/", async (req, res) => {
 });
 
 // Get order by ID
-router.get("/:id", async (req, res) => {
+router.get("/:id", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get order by ID`);
 
@@ -133,7 +224,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // Get X most recent orders
-router.get("/recent/:limit", async (req, res) => {
+router.get("/recent/:limit", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get recent orders`);
 
