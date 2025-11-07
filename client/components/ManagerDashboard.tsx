@@ -85,6 +85,7 @@ export function ManagerDashboard({
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [salesByDay, setSalesByDay] = useState<SalesByDay[]>([]);
   const [salesByItem, setSalesByItem] = useState<SalesByItem[]>([]);
+  const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -119,8 +120,8 @@ export function ManagerDashboard({
   // Don't fetch any data on mount - let tabs load their own data when clicked
   useEffect(() => {
     console.log('[ManagerDashboard] Manager Dashboard mounted');
-    // No initial data loading - prevents auth errors on mount
-    // Each tab will fetch its own data when accessed
+    // Fetch recent orders since reports tab is default
+    fetchRecentOrders();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -213,7 +214,7 @@ export function ManagerDashboard({
       const response = await fetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
         credentials: 'include',
       });
-      
+
       if (!response.ok) {
         // Try to get error message from response
         let errorMessage = 'Failed to fetch employees';
@@ -226,7 +227,7 @@ export function ManagerDashboard({
         }
         throw new Error(errorMessage);
       }
-      
+
       const data = await response.json();
       console.log('[ManagerDashboard] Employees data:', data.length, 'employees');
       setEmployees(data);
@@ -298,6 +299,43 @@ export function ManagerDashboard({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch restock report');
       console.error('[ManagerDashboard] Error fetching restock report:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchRecentOrders = async () => {
+    console.log('[ManagerDashboard] Fetching recent orders...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.ORDER.RECENT(100), {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch recent orders');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Recent orders data:', data.length, 'orders');
+      
+      // Transform the data to match the Order interface
+      const transformedOrders = data.map((order: any) => ({
+        id: order.id,
+        items: [], // Items are in separate table, we'll just show summary
+        orderDetails: {
+          name: `Employee #${order.employee_id}`,
+          email: '',
+          phone: '',
+          address: '',
+          deliveryMethod: order.order_type === 1 ? 'dine-in' : order.order_type === 2 ? 'to-go' : 'online',
+          notes: order.order_status || '',
+        },
+        timestamp: new Date(order.order_timestamp),
+        total: parseFloat(order.total_price) || 0,
+      }));
+      
+      setRecentOrders(transformedOrders);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch recent orders');
+      console.error('[ManagerDashboard] Error fetching recent orders:', err);
     } finally {
       setIsLoading(false);
     }
@@ -473,6 +511,9 @@ export function ManagerDashboard({
         className="w-full"
         onValueChange={(value) => {
           // Lazy load data when switching tabs
+          if (value === "reports" && recentOrders.length === 0) {
+            fetchRecentOrders();
+          }
           if (value === "inventory" && inventory.length === 0) {
             fetchInventory();
           }
@@ -587,15 +628,25 @@ export function ManagerDashboard({
               <div>
                 {activeReport === 'orders' && (
                   <>
-                    <h3 className="mb-4">Recent Orders</h3>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Recent Orders (Last 100)</h3>
+                      <Button variant="outline" size="sm" onClick={fetchRecentOrders} disabled={isLoading}>
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Refresh
+                      </Button>
+                    </div>
                     <ScrollArea className="h-[calc(100vh-300px)]">
-                      {orders.length === 0 ? (
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : recentOrders.length === 0 ? (
                         <div className="flex items-center justify-center h-40 text-muted-foreground">
                           No orders yet
                         </div>
                       ) : (
                         <div className="space-y-4">
-                          {orders.map((order) => (
+                          {recentOrders.map((order) => (
                             <div key={order.id} className="border rounded-lg p-4 space-y-4">
                               <div className="flex justify-between items-start">
                                 <div>
@@ -609,23 +660,18 @@ export function ManagerDashboard({
 
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                  <p className="text-muted-foreground">Customer</p>
+                                  <p className="text-muted-foreground">Placed By</p>
                                   <p>{order.orderDetails.name}</p>
-                                  <p className="text-sm">{order.orderDetails.phone}</p>
                                 </div>
                                 <div>
-                                  <p className="text-muted-foreground">Items</p>
-                                  {order.items.map((item) => (
-                                    <p key={item.product.id} className="text-sm">
-                                      {item.product.name} x{item.quantity}
-                                    </p>
-                                  ))}
+                                  <p className="text-muted-foreground">Status</p>
+                                  <p className="capitalize">{order.orderDetails.notes}</p>
                                 </div>
                               </div>
 
                               <div className="flex justify-between border-t pt-2">
-                                <span>Total</span>
-                                <span>${order.total.toFixed(2)}</span>
+                                <span className="font-semibold">Total</span>
+                                <span className="font-semibold">${order.total.toFixed(2)}</span>
                               </div>
                             </div>
                           ))}
