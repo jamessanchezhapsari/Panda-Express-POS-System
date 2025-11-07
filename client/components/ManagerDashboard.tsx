@@ -934,10 +934,10 @@ export function ManagerDashboard({
           <TabsContent value="menu" className="mt-0">
             <div className="space-y-4">
               <div className="flex gap-2">
-                <Button variant="outline">Add Item</Button>
-                <Button variant="outline">Update Price</Button>
-                <Button variant="outline">Delete Item</Button>
-                <Button variant="outline">Edit Ingredients</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Add Item</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Update Price</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Delete Item</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Edit Ingredients</Button>
               </div>
 
               <ScrollArea className="h-[calc(100vh-280px)]">
@@ -1045,6 +1045,7 @@ export function ManagerDashboard({
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
+                      className="h-9 px-3 text-sm"
                       onClick={fetchRestockReport}
                       disabled={isLoading}
                     >
@@ -1053,6 +1054,7 @@ export function ManagerDashboard({
                     </Button>
                     <Button
                       variant="outline"
+                      className="h-9 px-3 text-sm"
                       onClick={fetchRestockHistory}
                       disabled={isLoading}
                     >
@@ -1061,6 +1063,7 @@ export function ManagerDashboard({
                     </Button>
                     <Button
                       variant="outline"
+                      className="h-9 px-3 text-sm"
                       onClick={fetchInventory}
                       disabled={isLoading}
                     >
@@ -1195,11 +1198,12 @@ export function ManagerDashboard({
           <TabsContent value="employees" className="mt-0">
             <div className="space-y-4">
               <div className="flex gap-2">
-                <Button variant="outline">Add Employee</Button>
-                <Button variant="outline">Update Role</Button>
-                <Button variant="outline">Delete Employee</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Add Employee</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Update Role</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm">Delete Employee</Button>
                 <Button
                   variant="outline"
+                  className="h-9 px-3 text-sm"
                   onClick={fetchEmployees}
                   disabled={isLoading}
                 >
