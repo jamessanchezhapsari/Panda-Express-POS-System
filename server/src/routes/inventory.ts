@@ -1,23 +1,29 @@
 import express from "express";
 import pool from "../db.js";
 import { InventoryItem, InventoryRestock } from "../types.js";
-import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Get all menu items
-router.get("/", requireAuth(["manager", "admin"]), async (req, res) => {
+// Get all inventory items
+router.get("/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [INVENTORY] Get all inventory items`);
+  
   try {
+    console.log(`  Querying database...`);
     const result = await pool.query<InventoryItem>("SELECT * FROM inventory");
+    console.log(`  [OK] Query successful`);
+    console.log(`  Items found: ${result.rows.length}`);
     res.json(result.rows);
   } catch (err) {
-    console.error("Error fetching inventory items:", err);
+    console.error(`  [ERROR] Error fetching inventory items:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch inventory items" });
   }
 });
 
-// Get menu item by ID
-router.get("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+// Get inventory item by ID
+router.get("/:id", async (req, res) => {
   try {
     const { id } = req.params;
     const result = await pool.query<InventoryItem>(
@@ -37,7 +43,7 @@ router.get("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
 });
 
 // add item
-router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
+router.post("/", async (req, res) => {
   const { name, quantity, category, unit, reorder_threshold, availability } =
     req.body;
 
@@ -67,11 +73,8 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
 });
 
 // update quantity. This also updates the inventory_restock table
-router.patch(
-  "/:id/quantity",
-  requireAuth(["manager", "admin"]),
-  async (req, res) => {
-    const id = req.params.id;
+router.patch("/:id/quantity", async (req, res) => {
+  const id = req.params.id;
     const { quantity } = req.body;
 
     if (quantity === undefined) {
@@ -122,7 +125,7 @@ router.patch(
 );
 
 // delete item
-router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+router.delete("/:id", async (req, res) => {
   const id = req.params.id;
 
   try {
@@ -143,26 +146,22 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
 });
 
 // Get restock history, show :limit latest
-router.get(
-  "/restock-history/:limit",
-  requireAuth(["manager", "admin"]),
-  async (req, res) => {
-    try {
-      const limit = parseInt(req.params.limit);
+router.get("/restock-history/:limit", async (req, res) => {
+  try {
+    const limit = parseInt(req.params.limit);
 
-      const result = await pool.query<InventoryRestock>(
-        `SELECT * FROM inventory_restock
-             ORDER BY restock_timestamp DESC
-             LIMIT $1`,
-        [limit]
-      );
+    const result = await pool.query<InventoryRestock>(
+      `SELECT * FROM inventory_restock
+         ORDER BY restock_timestamp DESC
+         LIMIT $1`,
+      [limit]
+    );
 
-      res.json(result.rows);
-    } catch (error) {
-      console.error("Error fetching restock history", error);
-      res.status(500).json({ error: "Failed to fetch restock history" });
-    }
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error fetching restock history", error);
+    res.status(500).json({ error: "Failed to fetch restock history" });
   }
-);
+});
 
 export default router;
