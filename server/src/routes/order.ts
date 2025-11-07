@@ -21,12 +21,10 @@ router.post("/", requireAuth(), async (req, res) => {
 
     if (!employee_id || !order || !order.items || !order.payment) {
       console.log(`  [FAIL] Missing required fields`);
-      return res
-        .status(400)
-        .json({
-          error:
-            "Missing required fields: employee_id, order.items, or order.payment",
-        });
+      return res.status(400).json({
+        error:
+          "Missing required fields: employee_id, order.items, or order.payment",
+      });
     }
 
     // Start transaction
@@ -177,9 +175,7 @@ router.post("/", requireAuth(), async (req, res) => {
     console.log(`  [OK] Transaction rolled back`);
     console.error(`  [ERROR] Error creating order:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
-    res
-      .status(500)
-      .json({ error: error.message || "Failed to create order" });
+    res.status(500).json({ error: error.message || "Failed to create order" });
   } finally {
     client.release();
     console.log(`  [OK] Database client released`);
@@ -224,7 +220,7 @@ router.get("/:id", requireAuth(), async (req, res) => {
 });
 
 // Get X most recent orders
-router.get("/recent/:limit", requireAuth(), async (req, res) => {
+router.get("/recent/:limit", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get recent orders`);
 
