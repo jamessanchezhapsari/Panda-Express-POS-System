@@ -2,7 +2,7 @@
 // across many routes.  (multipurpose)
 
 import jwt from "jsonwebtoken";
-import { ENV } from "../src/env.js";
+import { ENV } from "../env.js";
 import { Request, Response, NextFunction } from "express";
 
 // requireAuth can take one, multiple, or 0 arguments
