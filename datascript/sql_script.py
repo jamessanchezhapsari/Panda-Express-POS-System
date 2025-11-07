@@ -3,6 +3,7 @@ import datetime
 import argparse
 import psycopg2
 import os
+import bcrypt
 from faker import Faker
 from zoneinfo import ZoneInfo
 
@@ -90,7 +91,7 @@ def get_order_time(day: datetime.date) -> datetime.datetime:
     # Create timezone-aware datetime in Central Time
     naive_dt = datetime.datetime.combine(day, datetime.time(hour, random.randint(0, 59), random.randint(0, 59)))
     order_time = naive_dt.replace(tzinfo=ZoneInfo("America/Chicago"))
-    
+
     # If this is today, ensure the order time is not in the future
     now = datetime.datetime.now(ZoneInfo("America/Chicago"))
     if day == datetime.date.today() and order_time > now:
@@ -98,17 +99,17 @@ def get_order_time(day: datetime.date) -> datetime.datetime:
         max_hour = now.hour
         if max_hour < 10:  # If it's too early, skip this order
             return None
-        
+
         # Generate a time between 10 AM and current hour
         hour = random.randint(10, max_hour)
         if hour == max_hour:
             minute = random.randint(0, now.minute)
         else:
             minute = random.randint(0, 59)
-        
+
         naive_dt = datetime.datetime.combine(day, datetime.time(hour, minute, random.randint(0, 59)))
         order_time = naive_dt.replace(tzinfo=ZoneInfo("America/Chicago"))
-    
+
     return order_time
 
 def generate_sql_files():
@@ -122,19 +123,20 @@ def generate_sql_files():
 
     # Generate employees with limited roles (now includes passwords)
     # Add the special admin employee FIRST - will get ID 1
+    admin_password = "admin"
+    admin_password_hash = bcrypt.hashpw(admin_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
     employees.append(f"INSERT INTO employee (name, role, password) "
-                     f"VALUES ('admin', 'admin', 'admin');")
+                     f"VALUES ('admin', 'admin', '{admin_password_hash}');")
     
     roles = ["cashier", "cook", "manager"]
     for i in range(NUM_EMPLOYEES):
         role = random.choice(roles)
         name = fake.name().replace("'", "''")  # Escape quotes for SQL
         password = f"pass{i+1}"  # Password based on sequential ID
+        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         employees.append(
-            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password}');"
-        )
-
-    # Menu Items - Sequential IDs starting from 1
+            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
+        )    # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
 
     for i, item in enumerate(MENU_ITEM_PRICES, start=1):
@@ -274,7 +276,7 @@ def generate_sql_files():
             # Add restock record with timezone-aware timestamp
             restock_hour = random.randint(6, 10)
             restock_minute = random.randint(0, 59)
-            
+
             # Check if this is today and ensure time is not in the future
             if restock_date == datetime.date.today():
                 now = datetime.datetime.now(ZoneInfo("America/Chicago"))
@@ -285,12 +287,12 @@ def generate_sql_files():
                     restock_hour = random.randint(6, min(now.hour, 10))
                     if restock_hour == now.hour:
                         restock_minute = random.randint(0, now.minute)
-            
+
             restock_time = datetime.datetime.combine(
                 restock_date,
                 datetime.time(restock_hour, restock_minute)
             ).replace(tzinfo=ZoneInfo("America/Chicago"))
-            
+
             inventory_restocks.append(
                 f"INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp) "
                 f"VALUES ({iid}, {restock_qty}, '{restock_time}');"
@@ -489,7 +491,7 @@ def generate_sql_files():
         for _ in range(scaled_orders):
             eid = random.choice(all_employee_ids)
             ts = get_order_time(day)
-            
+
             # Skip this order if time is None (happens when it's too early in the day)
             if ts is None:
                 continue

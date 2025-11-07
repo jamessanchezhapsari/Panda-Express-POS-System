@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db.js";
+import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { ENV } from "../env.js";
 
@@ -55,19 +56,22 @@ r.post("/login", async (req, res) => {
     }
     
     console.log(`  Verifying password...`);
-    // Direct password comparison (no bcrypt) since the SQL script stores plain text passwords
-    const ok = String(password) === String(u.password);
+    // Use bcrypt to compare the password with the hashed password in the database
+    const ok = await bcrypt.compare(String(password), u.password);
 
     if (!ok) {
       console.log(`  [FAIL] Password verification failed`);
       return res.status(401).json({ error: "Invalid credentials" });
-    }
-
-    console.log(`  [OK] Password verified`);
+    }    console.log(`  [OK] Password verified`);
     console.log(`  Generating JWT token...`);
 
     const token = jwt.sign(
-      { sub: u.id, email: `employee${u.id}@example.com`, name: u.name, role: u.role },
+      {
+        sub: u.id,
+        email: `employee${u.id}@example.com`,
+        name: u.name,
+        role: u.role,
+      },
       ENV.AUTH_SECRET,
       { expiresIn: "7d" }
     );
