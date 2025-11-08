@@ -80,9 +80,10 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
     }
 
     const parts: string[] = [];
-    if (item.comboSelections.side) {
-      parts.push(item.comboSelections.side.name);
-    }
+    // Handle multiple sides (or fallback to single side for backwards compatibility)
+    const sidesToAdd = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
+    sidesToAdd.forEach(side => parts.push(side.name));
+
     if (item.comboSelections.entrees.length > 0) {
       const entreeCounts = new Map<string, number>();
       item.comboSelections.entrees.forEach(entree => {

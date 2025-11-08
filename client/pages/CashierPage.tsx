@@ -259,14 +259,15 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         const comboItems: { menu_item_id: number; quantity: number }[] = [];
 
         if (item.product.category === "combos" && item.comboSelections) {
-          // Add side if selected
-          if (item.comboSelections.side) {
-            const sideId = parseInt(item.comboSelections.side.id.replace(/[^0-9]/g, ""));
+          // Add sides (support multiple sides)
+          const sidesToAdd = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
+          sidesToAdd.forEach(side => {
+            const sideId = parseInt(side.id.replace(/[^0-9]/g, ""));
             comboItems.push({
               menu_item_id: sideId,
               quantity: 1
             });
-          }
+          });
 
           // Add entrees
           item.comboSelections.entrees.forEach(entree => {

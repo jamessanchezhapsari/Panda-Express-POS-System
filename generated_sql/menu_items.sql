@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS menu_item (
 
 INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Orange Chicken', 'entree', 5.4, TRUE, '2000-01-01', '9999-12-31');
 INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Beijing Beef', 'entree', 5.4, TRUE, '2000-01-01', '9999-12-31');
-INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Kung Pao Chicken', '40', 5, TRUE, '2000-01-01', '9999-12-31');
+INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Kung Pao Chicken', 'entree', 5.4, TRUE, '2000-01-01', '9999-12-31');
 INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Mushroom Chicken', 'entree', 5.4, TRUE, '2000-01-01', '9999-12-31');
 INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Broccoli Beef', 'entree', 5.4, TRUE, '2000-01-01', '9999-12-31');
 INSERT INTO menu_item (name, category, price, availability, start_date, end_date) VALUES ('Honey Sesame Chicken Breast', 'entree', 5.4, TRUE, '2000-01-01', '9999-12-31');
