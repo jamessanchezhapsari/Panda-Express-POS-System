@@ -65,3 +65,6 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# Personal Docs
+docs/

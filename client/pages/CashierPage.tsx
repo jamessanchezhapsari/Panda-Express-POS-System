@@ -245,9 +245,15 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       // Transform cart items into the new API format
       const orderItems = cart.map(item => {
         // Extract combo type ID from product ID (e.g., "combo1" -> 1)
-        const comboTypeId = item.product.category === "combos" 
-          ? parseInt(item.product.id.replace("combo", ""))
-          : 5; // A la carte combo type ID
+        let comboTypeId: number;
+        if (item.product.category === "combos") {
+          // Extract the number from combo ID
+          const idMatch = item.product.id.match(/\d+/);
+          comboTypeId = idMatch ? parseInt(idMatch[0]) : 1;
+          console.log(`Combo: ${item.product.name}, ID: ${item.product.id}, combo_type_id: ${comboTypeId}`);
+        } else {
+          comboTypeId = 5; // A la carte combo type ID
+        }
 
         // Build combo_items array
         const comboItems: { menu_item_id: number; quantity: number }[] = [];

@@ -54,7 +54,7 @@ r.post("/login", async (req, res) => {
       console.log(`  [FAIL] Employee account is not active`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
-    
+
     console.log(`  Verifying password...`);
     // Use bcrypt to compare the password with the hashed password in the database
     const ok = await bcrypt.compare(String(password), u.password);
@@ -62,7 +62,8 @@ r.post("/login", async (req, res) => {
     if (!ok) {
       console.log(`  [FAIL] Password verification failed`);
       return res.status(401).json({ error: "Invalid credentials" });
-    }    console.log(`  [OK] Password verified`);
+    }
+    console.log(`  [OK] Password verified`);
     console.log(`  Generating JWT token...`);
 
     const token = jwt.sign(

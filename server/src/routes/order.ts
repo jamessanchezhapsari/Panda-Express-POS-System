@@ -49,11 +49,24 @@ router.post("/", requireAuth(), async (req, res) => {
     console.log(`  Processing order items...`);
     for (const combo of order.items) {
       const { combo_type_id, combo_items } = combo;
+      
+      console.log(`  Processing combo with combo_type_id: ${combo_type_id}`);
+      
       if (!combo_items || combo_items.length === 0) {
         throw new Error("Combo has no items");
       }
 
       let comboPrice = 0;
+
+      // Verify combo_type_id exists
+      const comboTypeCheck = await client.query(
+        `SELECT id FROM combo_type WHERE id = $1`,
+        [combo_type_id]
+      );
+      
+      if (comboTypeCheck.rows.length === 0) {
+        throw new Error(`Invalid combo_type_id: ${combo_type_id}. This combo type does not exist in the database.`);
+      }
 
       // For normal combos, start with base price
       if (combo_type_id !== 5) {

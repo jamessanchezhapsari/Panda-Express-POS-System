@@ -80,6 +80,11 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
   const addEntree = (entree: Product) => {
     if (selectedEntrees.length < maxEntrees) {
       setSelectedEntrees([...selectedEntrees, entree]);
+    } else {
+      // If at max capacity, replace the last selected entree
+      const newEntrees = [...selectedEntrees];
+      newEntrees[newEntrees.length - 1] = entree;
+      setSelectedEntrees(newEntrees);
     }
   };
 
@@ -155,20 +160,21 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
               <h3 className="mb-4 text-lg">
                 Choose Your Entrees ({selectedEntrees.length}/{maxEntrees})
               </h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Click an entree to add it. Click the number badge to remove.
+              </p>
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {entrees.map((entree) => {
                   const isPremium = isPremiumEntree(entree, entrees);
                   const count = getEntreeCount(entree);
-                  const isDisabled = count === 0 && selectedEntrees.length >= maxEntrees;
 
                   return (
                     <button
                       key={entree.id}
                       onClick={() => addEntree(entree)}
-                      disabled={isDisabled}
                       className={`relative border-2 rounded-lg p-4 active:scale-95 transition-all min-h-[180px] ${
                         count > 0 ? 'border-primary bg-primary/10' : 'border-border'
-                      } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      }`}
                     >
                       {count > 0 && (
                         <button
