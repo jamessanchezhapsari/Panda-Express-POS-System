@@ -63,12 +63,15 @@ interface ManagerDashboardProps {
 
 export function ManagerDashboard({
   orders,
-  products,
+  products: initialProducts,
   onClose,
   onResetDailySales,
   onLogout,
   currentUser,
 }: ManagerDashboardProps) {
+  // to make item table/lists reactive and update after every dialog
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+
   const [dateFrom, setDateFrom] = useState("2025-09-20");
   const [dateTo, setDateTo] = useState("2025-10-20");
   const [showZReport, setShowZReport] = useState(false);
@@ -104,10 +107,20 @@ export function ManagerDashboard({
 ]);
   const [tempId, setTempId] = useState<number | null>(null); // for ingredient editor menu item ID
 
+  const [inventoryItems, setInventoryItems] = useState<
+    { id: number; name: string; unit: string; category: string; reorder_threshold: number }[]
+  >([]);
+
+  const [customNameIndices, setCustomNameIndices] = useState<number[]>([]);
+  const [deletedIngredients, setDeletedIngredients] = useState<Ingredient[]>([]);
+
 
 
   const addIngredient = () => setIngredients([...ingredients, { name: "", quantity: 0 }]);
-  const removeIngredient = (i: number) => setIngredients(ingredients.filter((_, idx) => idx !== i));
+  const removeIngredient = (i: number) => {
+    setDeletedIngredients(prev => [...prev, ingredients[i]]); // track it
+    setIngredients(ingredients.filter((_, idx) => idx !== i));
+  };
   const handleIngredientChange = (i: number, key: keyof Ingredient, value: string | number) => {
     setIngredients(prev => {
       const updated = [...prev]
@@ -406,9 +419,33 @@ export function ManagerDashboard({
     if (showIngredientsDialog.open && showIngredientsDialog.id) {
       fetchIngredients();
     }
-  }, [showIngredientsDialog]);
+  }, [showIngredientsDialog.open, showIngredientsDialog.id]);
+
+  // fetch all inventory items when Edit Ingredient dialog opens
+  useEffect(() => {
+    if (showIngredientsDialog.open) {
+      fetch("/api/inventory") // adjust endpoint if needed
+        .then((res) => res.json())
+        .then((data) => setInventoryItems(data))
+        .catch((err) => console.error("Failed to fetch inventory items:", err));
+    }
+  }, [showIngredientsDialog.open]);
 
 
+  const fetchMenuItems = async () => {
+    try {
+      const res = await fetch("/api/menu-items");
+      if (!res.ok) throw new Error("Failed to fetch menu items");
+      const data = await res.json();
+      setProducts(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchMenuItems(); // Refresh on mount
+  }, []);
 
   const formatHour = (hour: number): string => {
     if (hour === 0) return '12:00 AM';
@@ -1517,6 +1554,8 @@ export function ManagerDashboard({
 
                   setShowAddDialog(false);
 
+                  await fetchMenuItems();
+
                   // Automatically open ingredient editor for new item
                   setShowIngredientsDialog({ open: true, id: data.id });
                 } catch (err) {
@@ -1573,6 +1612,7 @@ export function ManagerDashboard({
                   );
                   if (!res.ok) throw new Error("Failed to update price");
                   alert("Price updated successfully!");
+                  await fetchMenuItems();
                   setShowPriceDialog({ open: false, id: null });
                 } catch (err) {
                   console.error(err);
@@ -1623,6 +1663,7 @@ export function ManagerDashboard({
                     });
                     if (!res.ok) throw new Error("Failed to delete");
                     alert("Item deleted successfully");
+                    await fetchMenuItems();
                     setShowDeleteDialog({ open: false, id: null });
                   } catch (err) {
                     console.error(err);
@@ -1644,6 +1685,7 @@ export function ManagerDashboard({
           if (!open) {
             setShowIngredientsDialog({ open: false, id: null });
             setIngredients([{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]);
+            setDeletedIngredients([]);
           } else {
             setShowIngredientsDialog({ ...showIngredientsDialog, open });
           }
@@ -1687,14 +1729,64 @@ export function ManagerDashboard({
                   {/* Name */}
                   <div className="flex flex-col">
                     <Label>Name</Label>
-                    <Input
-                      placeholder="Name"
-                      value={ing.name}
-                      onChange={(e) =>
-                        handleIngredientChange(index, "name", e.target.value)
-                      }
-                    />
+
+                    {/* If in New Item mode, show regular input */}
+                    {customNameIndices.includes(index) ? (
+                      <div className="relative">
+                        <Input
+                          placeholder="Enter new item name"
+                          value={ing.name}
+                          onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
+                          className="pr-8" // add space for the button
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomNameIndices(customNameIndices.filter((i) => i !== index))
+                          }
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          title="Switch to existing item"
+                        >
+                          🔁
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        className="border rounded-md p-2"
+                        value={ing.name || ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+
+                          if (value === "new") {
+                            // Switch to custom name input mode
+                            setCustomNameIndices([...customNameIndices, index]);
+                            handleIngredientChange(index, "name", "");
+                            handleIngredientChange(index, "unit", "");
+                            handleIngredientChange(index, "category", "");
+                            handleIngredientChange(index, "reorder_threshold", 0);
+                          } else {
+                            // Find the selected item and auto-fill its fields
+                            const selected = inventoryItems.find((item) => item.name === value);
+                            if (selected) {
+                              handleIngredientChange(index, "name", selected.name);
+                              handleIngredientChange(index, "unit", selected.unit);
+                              handleIngredientChange(index, "category", selected.category);
+                              handleIngredientChange(index, "reorder_threshold", selected.reorder_threshold);
+                            }
+                          }
+                        }}
+                      >
+                        <option value="">Select item...</option>
+                        {inventoryItems.map((item) => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                        <option value="new">➕ New item...</option>
+                      </select>
+                    )}
                   </div>
+
 
                   {/* Quantity */}
                   <div className="flex flex-col">
@@ -1736,8 +1828,9 @@ export function ManagerDashboard({
                   {/* Reorder Threshold + Remove */}
                   <div className="flex flex-col">
                     <Label>Reorder Thresh.</Label>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 items-center">
                       <Input
+                        className="flex-1 min-w-[80px]" 
                         type="number"
                         placeholder="Threshold"
                         value={ing.reorder_threshold || ""}
@@ -1757,6 +1850,7 @@ export function ManagerDashboard({
                         ✕
                       </Button>
                     </div>
+
                   </div>
                 </div>
               ))}
@@ -1793,17 +1887,27 @@ export function ManagerDashboard({
               <Button
                 onClick={async () => {
                   try {
+                    // Combine existing and deleted ingredients (deleted ones set to quantity 0)
+                    const finalIngredients = [
+                      ...ingredients,
+                      ...deletedIngredients.map(ing => ({ ...ing, quantity: 0 }))
+                    ];
+
                     const res = await fetch(
                       `/api/menu-items/${showIngredientsDialog.id}/ingredients`,
                       {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ ingredients }),
+                        body: JSON.stringify({ ingredients: finalIngredients }),
                       }
                     );
+
                     if (!res.ok) throw new Error("Failed to save ingredients");
+
                     alert("Ingredients updated!");
+                    await fetchMenuItems();
                     setShowIngredientsDialog({ open: false, id: null });
+                    setDeletedIngredients([]); // clear after save
                   } catch (err) {
                     console.error(err);
                     alert("Error saving ingredients");
