@@ -20,7 +20,7 @@ MENU_ITEM_PRICES = [
     # Entrees
     ("Orange Chicken", 5.40, "entree"),
     ("Beijing Beef", 5.40, "entree"),
-    ("Kung Pao Chicken", 5,40, "entree"),
+    ("Kung Pao Chicken", 5.40, "entree"),
     ("Mushroom Chicken", 5.40, "entree"),
     ("Broccoli Beef", 5.40, "entree"),
     ("Honey Sesame Chicken Breast", 5.40, "entree"),
