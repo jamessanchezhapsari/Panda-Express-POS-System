@@ -114,7 +114,12 @@ export function ManagerDashboard({
   const [customNameIndices, setCustomNameIndices] = useState<number[]>([]);
   const [deletedIngredients, setDeletedIngredients] = useState<Ingredient[]>([]);
 
+  // Inventory Dialog Management
+  const [showUpdateQtyDialog, setShowUpdateQtyDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showDeleteInventoryDialog, setShowDeleteInventoryDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
 
+  // For quantity input field
+  const [newQuantity, setNewQuantity] = useState<number | "">("");
 
   const addIngredient = () => setIngredients([...ingredients, { name: "", quantity: 0 }]);
   const removeIngredient = (i: number) => {
@@ -1213,6 +1218,23 @@ export function ManagerDashboard({
                       {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
                       Restock History
                     </Button>
+                    
+                    <Button
+                      variant="outline"
+                      className="h-9 px-3 text-sm"
+                      onClick={() => setShowUpdateQtyDialog({ open: true, id: null })}
+                    >
+                      Update Quantity
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      className="h-9 px-3 text-sm"
+                      onClick={() => setShowDeleteInventoryDialog({ open: true, id: null })}
+                    >
+                      Delete Item
+                    </Button>
+                    
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
@@ -1921,8 +1943,143 @@ export function ManagerDashboard({
         </DialogContent>
       </Dialog>
 
+      {/* More Inventory Dialogs */}
+      {/* Update quantity dialog */}
+      <Dialog open={showUpdateQtyDialog.open} onOpenChange={(o) => setShowUpdateQtyDialog({ open: o, id: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Inventory Quantity</DialogTitle>
+            <DialogDescription>Enter the inventory item ID and new quantity.</DialogDescription>
+          </DialogHeader>
 
-         
+          <div className="space-y-3">
+            <Label>Inventory Item ID</Label>
+            <Input
+              type="number"
+              placeholder="e.g. 5"
+              value={showUpdateQtyDialog.id || ""}
+              onChange={(e) =>
+                setShowUpdateQtyDialog({ ...showUpdateQtyDialog, id: Number(e.target.value) })
+              }
+            />
+
+            <Label>New Quantity</Label>
+            <Input
+              type="number"
+              placeholder="e.g. 120"
+              value={newQuantity}
+              onChange={(e) => setNewQuantity(Number(e.target.value))}
+            />
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowUpdateQtyDialog({ open: false, id: null });
+                  setNewQuantity("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    if (!showUpdateQtyDialog.id || newQuantity === "") {
+                      alert("Please provide both ID and new quantity.");
+                      return;
+                    }
+
+                    const res = await fetch(
+                      `/api/inventory/${showUpdateQtyDialog.id}/quantity`,
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ quantity: newQuantity }),
+                      }
+                    );
+
+                    if (!res.ok) throw new Error("Failed to update quantity");
+
+                    alert("Quantity updated successfully!");
+                    await fetchInventory(); // refresh the table
+
+                    setShowUpdateQtyDialog({ open: false, id: null });
+                    setNewQuantity("");
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error updating quantity");
+                  }
+                }}
+              >
+                Save
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+                {/* Delete inventory item dialog */}
+      <Dialog open={showDeleteInventoryDialog.open} onOpenChange={(o) => setShowDeleteInventoryDialog({ open: o, id: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Inventory Item</DialogTitle>
+            <DialogDescription>Enter the inventory item ID to delete it.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Label>Inventory Item ID</Label>
+            <Input
+              type="number"
+              placeholder="e.g. 5"
+              value={showDeleteInventoryDialog.id || ""}
+              onChange={(e) =>
+                setShowDeleteInventoryDialog({
+                  ...showDeleteInventoryDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteInventoryDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  try {
+                    if (!showDeleteInventoryDialog.id) {
+                      alert("Please enter an ID");
+                      return;
+                    }
+
+                    const res = await fetch(`/api/inventory/${showDeleteInventoryDialog.id}`, {
+                      method: "DELETE",
+                    });
+
+                    if (!res.ok) throw new Error("Failed to delete item");
+
+                    alert("Inventory item deleted successfully!");
+                    await fetchInventory(); // refresh the table
+
+                    setShowDeleteInventoryDialog({ open: false, id: null });
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error deleting inventory item");
+                  }
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+                
 
     </div>
   );
