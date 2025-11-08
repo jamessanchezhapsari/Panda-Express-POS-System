@@ -189,8 +189,9 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
                         className="w-full h-20 object-contain mb-3"
                       />
                       <p className="text-center leading-tight">{side.name}</p>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
