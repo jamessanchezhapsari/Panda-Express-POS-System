@@ -28,7 +28,7 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement } from "./InventoryManagement";
 
@@ -93,107 +93,29 @@ export function ManagerDashboard({
   //////// Menu Item buttons API integration ////////
   // Menu Item dialog management
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [showPriceDialog, setShowPriceDialog] = useState({ open: false, id: null });
-  const [showDeleteDialog, setShowDeleteDialog] = useState({ open: false, id: null });
-  const [showIngredientsDialog, setShowIngredientsDialog] = useState({ open: false, id: null });
+  const [showPriceDialog, setShowPriceDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showDeleteDialog, setShowDeleteDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showIngredientsDialog, setShowIngredientsDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   // Form fields
   const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true});
   const [newPrice, setNewPrice] = useState("");
-  const [ingredientForm, setIngredientForm] = useState({
-    name: "",
-    quantity: "",
-    unit: "",
-    category: "",
-    reorder_threshold: "",
-  });
-  // Button handlers
-  // Add Item
-  const handleAddItem = async () => {
-    try {
-      const res = await fetch("/api/menu-items/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newItem.name,
-          category: newItem.category,
-          price: parseFloat(newItem.price),
-          availability: newItem.availability,
-        }),
-      });
+  const [ingredients, setIngredients] = useState<Ingredient[]>([
+  { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
+]);
+  const [tempId, setTempId] = useState<number | null>(null); // for ingredient editor menu item ID
 
-      if (!res.ok) throw new Error("Failed to add item");
-      const data = await res.json();
-      setSuccessMessage(`Item "${data.name}" added successfully`);
-      setShowAddDialog(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add item");
-    }
+
+
+  const addIngredient = () => setIngredients([...ingredients, { name: "", quantity: 0 }]);
+  const removeIngredient = (i: number) => setIngredients(ingredients.filter((_, idx) => idx !== i));
+  const handleIngredientChange = (i: number, key: keyof Ingredient, value: string | number) => {
+    setIngredients(prev => {
+      const updated = [...prev]
+      updated[i] = { ...updated[i], [key]: value }
+      return updated
+    })
   };
 
-  // Update Price
-  const handleUpdatePrice = async () => {
-    if (!showPriceDialog.id) return;
-    try {
-      const res = await fetch(`/api/menu-items/${showPriceDialog.id}/price`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ price: parseFloat(newPrice) }),
-      });
-
-      if (!res.ok) throw new Error("Failed to update price");
-      const data = await res.json();
-      setSuccessMessage(`Price for "${data.name}" updated`);
-      setShowPriceDialog({ open: false, id:null });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update price");
-    }
-  };
-
-  // Delete Item
-  const handleDeleteItem = async () => {
-    if (!showDeleteDialog.id) return;
-    try {
-      const res = await fetch(`/api/menu-items/${showDeleteDialog.id}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) throw new Error("Failed to delete item");
-      setSuccessMessage(`Item deleted`);
-      setShowDeleteDialog({ open: false, id:null });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete item");
-    }
-  };
-
-  // Edit Ingredients
-  const handleEditIngredients = async () => {
-    if (!showIngredientsDialog.id) return;
-    try {
-      const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}/ingredients`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ingredients: [
-            {
-              name: ingredientForm.name,
-              quantity: parseFloat(ingredientForm.quantity),
-              ...(ingredientForm.unit && { unit: ingredientForm.unit }),
-              ...(ingredientForm.category && { category: ingredientForm.category }),
-              ...(ingredientForm.reorder_threshold && {
-                reorder_threshold: parseFloat(ingredientForm.reorder_threshold),
-              }),
-            },
-          ],
-        }),
-      });
-
-      if (!res.ok) throw new Error("Failed to update ingredients");
-      setSuccessMessage("Ingredients updated successfully");
-      setShowIngredientsDialog({ open: false, id:null });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update ingredients");
-    }
-  };
 
 
   // Clear messages after 5 seconds
@@ -460,6 +382,31 @@ export function ManagerDashboard({
       setIsLoading(false);
     }
   };
+
+  // useEffect for fetching ingredients in ingredient editor
+  useEffect(() => {
+    if (!showIngredientsDialog.open || !showIngredientsDialog.id) return;
+
+    const fetchIngredients = async () => {
+      try {
+        const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}`);
+        const data = await res.json();
+        setIngredients(
+          data.ingredients?.map((ing: any) => ({
+            name: ing.name ?? "",
+            quantity: ing.quantity ?? 0,
+            unit: ing.unit ?? "",
+            category: ing.category ?? "",
+            reorder_threshold: ing.reorder_threshold ?? 0,
+          })) ?? []
+        );
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    fetchIngredients();
+  }, [showIngredientsDialog.open, showIngredientsDialog.id]);
 
   const formatHour = (hour: number): string => {
     if (hour === 0) return '12:00 AM';
@@ -1519,7 +1466,7 @@ export function ManagerDashboard({
       </Dialog>
 
       {/* Menu item Dialogs */}
-      {/* Add item */}
+      {/* ---------------- Add Item ---------------- */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent>
           <DialogHeader>
@@ -1527,80 +1474,340 @@ export function ManagerDashboard({
           </DialogHeader>
           <div className="space-y-3">
             <Label>Name</Label>
-            <Input value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} />
+            <Input
+              value={newItem.name}
+              onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+            />
 
             <Label>Category</Label>
-            <Input value={newItem.category} onChange={e => setNewItem({ ...newItem, category: e.target.value })} />
+            <Input
+              value={newItem.category}
+              onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
+            />
 
             <Label>Price</Label>
-            <Input type="number" value={newItem.price} onChange={e => setNewItem({ ...newItem, price: e.target.value })} />
+            <Input
+              type="number"
+              value={newItem.price}
+              onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
+            />
 
             <div className="flex items-center gap-2">
               <SmallCheckbox
                 checked={newItem.availability}
-                onCheckedChange={() => setNewItem({ ...newItem, availability: !newItem.availability })}
+                onCheckedChange={() =>
+                  setNewItem({ ...newItem, availability: !newItem.availability })
+                }
               />
               <Label>Available</Label>
             </div>
 
-            <Button onClick={handleAddItem}>Add Item</Button>
+            <Button
+              onClick={async () => {
+                try {
+                  const res = await fetch("/api/menu-items/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(newItem),
+                  });
+                  if (!res.ok) throw new Error("Failed to add item");
+                  const data = await res.json();
+
+                  setShowAddDialog(false);
+
+                  // Automatically open ingredient editor for new item
+                  setShowIngredientsDialog({ open: true, id: data.id });
+                } catch (err) {
+                  console.error(err);
+                  alert("Error adding item");
+                }
+              }}
+            >
+              Add Item
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Update price */}              
-      <Dialog open={showPriceDialog.open} onOpenChange={o => setShowPriceDialog({ open: o, id:null })}>
+      {/* ---------------- Update Price ---------------- */}
+      <Dialog
+        open={showPriceDialog.open}
+        onOpenChange={(o) => setShowPriceDialog({ open: o, id: null })}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Update Price</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
+            <Label>Menu Item ID</Label>
+            <Input
+              type="number"
+              value={showPriceDialog.id || ""}
+              onChange={(e) =>
+                setShowPriceDialog({
+                  ...showPriceDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
             <Label>New Price</Label>
             <Input
               type="number"
               value={newPrice}
-              onChange={e => setNewPrice(e.target.value)}
+              onChange={(e) => setNewPrice(e.target.value)}
             />
-            <Button onClick={handleUpdatePrice}>Update</Button>
+
+            <Button
+              onClick={async () => {
+                try {
+                  const res = await fetch(
+                    `/api/menu-items/${showPriceDialog.id}/price`,
+                    {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ price: parseFloat(newPrice) }),
+                    }
+                  );
+                  if (!res.ok) throw new Error("Failed to update price");
+                  alert("Price updated successfully!");
+                  setShowPriceDialog({ open: false, id: null });
+                } catch (err) {
+                  console.error(err);
+                  alert("Error updating price");
+                }
+              }}
+            >
+              Update
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Delete item */}
-      <AlertDialog open={showDeleteDialog.open} onOpenChange={o => setShowDeleteDialog({ open: o, id:null })}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Menu Item</AlertDialogTitle>
-            <AlertDialogDescription>Are you sure you want to delete this item?</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteItem}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
-
-      {/* Edit ingredients */}    
-      <Dialog open={showIngredientsDialog.open} onOpenChange={o => setShowIngredientsDialog({ open: o, id:null })}>
+      {/* ---------------- Delete Item ---------------- */}
+      <Dialog open={showDeleteDialog.open} onOpenChange={(o) => setShowDeleteDialog({ open: o, id: null })}>
         <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Menu Item</DialogTitle>
+            <DialogDescription>Enter the menu item ID you want to delete.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Label>Menu Item ID</Label>
+            <Input
+              type="number"
+              value={showDeleteDialog.id || ""}
+              onChange={(e) =>
+                setShowDeleteDialog({
+                  ...showDeleteDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  try {
+                    const res = await fetch(`/api/menu-items/${showDeleteDialog.id}`, {
+                      method: "DELETE",
+                    });
+                    if (!res.ok) throw new Error("Failed to delete");
+                    alert("Item deleted successfully");
+                    setShowDeleteDialog({ open: false, id: null });
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error deleting item");
+                  }
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------------- Edit Ingredients ---------------- */}
+      <Dialog
+        open={showIngredientsDialog.open}
+        onOpenChange={(o) => setShowIngredientsDialog({ open: o, id: null })}
+      >
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit Ingredients</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <Label>Name</Label>
-            <Input value={ingredientForm.name} onChange={e => setIngredientForm({ ...ingredientForm, name: e.target.value })} />
-            <Label>Quantity</Label>
-            <Input type="number" value={ingredientForm.quantity} onChange={e => setIngredientForm({ ...ingredientForm, quantity: e.target.value })} />
-            <Label>Unit</Label>
-            <Input value={ingredientForm.unit} onChange={e => setIngredientForm({ ...ingredientForm, unit: e.target.value })} />
-            <Label>Category</Label>
-            <Input value={ingredientForm.category} onChange={e => setIngredientForm({ ...ingredientForm, category: e.target.value })} />
-            <Label>Reorder Threshold</Label>
-            <Input type="number" value={ingredientForm.reorder_threshold} onChange={e => setIngredientForm({ ...ingredientForm, reorder_threshold: e.target.value })} />
-            <Button onClick={handleEditIngredients}>Save Changes</Button>
-          </div>
+
+          {/* Menu Item ID Input */}
+          {!showIngredientsDialog.id && (
+            <div className="space-y-3">
+              <Label>Menu Item ID</Label>
+              <Input
+                type="number"
+                placeholder="Enter menu item ID"
+                value={tempId || ""}
+                onChange={(e) => setTempId(Number(e.target.value))}
+              />
+              <Button
+                onClick={() =>
+                  setShowIngredientsDialog({ ...showIngredientsDialog, id: tempId })
+                }
+                disabled={!tempId}
+              >
+                Load Ingredients
+              </Button>
+            </div>
+          )}
+
+          {/* Ingredient List */}
+          {showIngredientsDialog.id && (
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto mt-3 pr-2">
+              {ingredients.map((ing, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-5 gap-2 items-center border p-2 rounded-lg"
+                >
+                  {/* Name */}
+                  <div className="flex flex-col">
+                    <Label>Name</Label>
+                    <Input
+                      placeholder="Name"
+                      value={ing.name}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "name", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  {/* Quantity */}
+                  <div className="flex flex-col">
+                    <Label>Quantity</Label>
+                    <Input
+                      placeholder="Quantity"
+                      type="number"
+                      value={ing.quantity}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "quantity", Number(e.target.value))
+                      }
+                    />
+                  </div>
+
+                  {/* Unit */}
+                  <div className="flex flex-col">
+                    <Label>Unit</Label>
+                    <Input
+                      placeholder="e.g. lbs, pcs"
+                      value={ing.unit || ""}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "unit", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  {/* Category */}
+                  <div className="flex flex-col">
+                    <Label>Category</Label>
+                    <Input
+                      placeholder="e.g. protein"
+                      value={ing.category || ""}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "category", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  {/* Reorder Threshold + Remove */}
+                  <div className="flex flex-col">
+                    <Label>Reorder Thresh.</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="number"
+                        placeholder="Threshold"
+                        value={ing.reorder_threshold || ""}
+                        onChange={(e) =>
+                          handleIngredientChange(
+                            index,
+                            "reorder_threshold",
+                            Number(e.target.value)
+                          )
+                        }
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeIngredient(index)}
+                      >
+                        ✕
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setIngredients([
+                    ...ingredients,
+                    {
+                      name: "",
+                      quantity: 0,
+                      unit: "",
+                      category: "",
+                      reorder_threshold: 0,
+                    },
+                  ])
+                }
+              >
+                + Add Ingredient
+              </Button>
+            </div>
+          )}
+
+          {/* Save / Cancel */}
+          {showIngredientsDialog.id && (
+            <div className="flex justify-end gap-2 mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowIngredientsDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    const res = await fetch(
+                      `/api/menu-items/${showIngredientsDialog.id}/ingredients`,
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ingredients }),
+                      }
+                    );
+                    if (!res.ok) throw new Error("Failed to save ingredients");
+                    alert("Ingredients updated!");
+                    setShowIngredientsDialog({ open: false, id: null });
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error saving ingredients");
+                  }
+                }}
+              >
+                Save
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
+
+
          
 
     </div>
