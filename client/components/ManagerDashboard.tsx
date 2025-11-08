@@ -385,28 +385,30 @@ export function ManagerDashboard({
 
   // useEffect for fetching ingredients in ingredient editor
   useEffect(() => {
-    if (!showIngredientsDialog.open || !showIngredientsDialog.id) return;
-
     const fetchIngredients = async () => {
+      if (!showIngredientsDialog.id) return;
+
       try {
-        const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}`);
+        const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}/ingredients`);
+        if (!res.ok) throw new Error("Failed to fetch ingredients");
         const data = await res.json();
         setIngredients(
-          data.ingredients?.map((ing: any) => ({
-            name: ing.name ?? "",
-            quantity: ing.quantity ?? 0,
-            unit: ing.unit ?? "",
-            category: ing.category ?? "",
-            reorder_threshold: ing.reorder_threshold ?? 0,
-          })) ?? []
+          data.length > 0
+            ? data
+            : [{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]
         );
       } catch (err) {
         console.error(err);
+        setIngredients([{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]);
       }
     };
 
-    fetchIngredients();
-  }, [showIngredientsDialog.open, showIngredientsDialog.id]);
+    if (showIngredientsDialog.open && showIngredientsDialog.id) {
+      fetchIngredients();
+    }
+  }, [showIngredientsDialog]);
+
+
 
   const formatHour = (hour: number): string => {
     if (hour === 0) return '12:00 AM';
@@ -1638,7 +1640,15 @@ export function ManagerDashboard({
       {/* ---------------- Edit Ingredients ---------------- */}
       <Dialog
         open={showIngredientsDialog.open}
-        onOpenChange={(o) => setShowIngredientsDialog({ open: o, id: null })}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowIngredientsDialog({ open: false, id: null });
+            setIngredients([{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]);
+          } else {
+            setShowIngredientsDialog({ ...showIngredientsDialog, open });
+          }
+        }}
+
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
