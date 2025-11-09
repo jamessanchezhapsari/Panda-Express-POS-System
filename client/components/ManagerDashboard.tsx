@@ -28,7 +28,7 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
@@ -64,12 +64,17 @@ interface ManagerDashboardProps {
 
 export function ManagerDashboard({
   orders,
-  products,
+  products: initialProducts,
   onClose,
   onResetDailySales,
   onLogout,
   currentUser,
 }: ManagerDashboardProps) {
+  // to make item table/lists reactive and update after every dialog
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+
+  const [dateFrom, setDateFrom] = useState("2025-09-20");
+  const [dateTo, setDateTo] = useState("2025-10-20");
   // Calculate default dates: one month ago to today
   const today = new Date();
   const oneMonthAgo = new Date(today);
@@ -103,6 +108,49 @@ export function ManagerDashboard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  //////// Menu Item buttons API integration ////////
+  // Menu Item dialog management
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showPriceDialog, setShowPriceDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showDeleteDialog, setShowDeleteDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showIngredientsDialog, setShowIngredientsDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  // Form fields
+  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true});
+  const [newPrice, setNewPrice] = useState("");
+  const [ingredients, setIngredients] = useState<Ingredient[]>([
+  { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
+]);
+  const [tempId, setTempId] = useState<number | null>(null); // for ingredient editor menu item ID
+
+  const [inventoryItems, setInventoryItems] = useState<
+    { id: number; name: string; unit: string; category: string; reorder_threshold: number }[]
+  >([]);
+
+  const [customNameIndices, setCustomNameIndices] = useState<number[]>([]);
+  const [deletedIngredients, setDeletedIngredients] = useState<Ingredient[]>([]);
+
+  // Inventory Dialog Management
+  const [showUpdateQtyDialog, setShowUpdateQtyDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showDeleteInventoryDialog, setShowDeleteInventoryDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+
+  // For quantity input field
+  const [newQuantity, setNewQuantity] = useState<number | "">("");
+
+  const addIngredient = () => setIngredients([...ingredients, { name: "", quantity: 0 }]);
+  const removeIngredient = (i: number) => {
+    setDeletedIngredients(prev => [...prev, ingredients[i]]); // track it
+    setIngredients(ingredients.filter((_, idx) => idx !== i));
+  };
+  const handleIngredientChange = (i: number, key: keyof Ingredient, value: string | number) => {
+    setIngredients(prev => {
+      const updated = [...prev]
+      updated[i] = { ...updated[i], [key]: value }
+      return updated
+    })
+  };
+
+
 
   // Clear messages after 5 seconds
   useEffect(() => {
@@ -368,6 +416,57 @@ export function ManagerDashboard({
       setIsLoading(false);
     }
   };
+
+  // useEffect for fetching ingredients in ingredient editor
+  useEffect(() => {
+    const fetchIngredients = async () => {
+      if (!showIngredientsDialog.id) return;
+
+      try {
+        const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}/ingredients`);
+        if (!res.ok) throw new Error("Failed to fetch ingredients");
+        const data = await res.json();
+        setIngredients(
+          data.length > 0
+            ? data
+            : [{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]
+        );
+      } catch (err) {
+        console.error(err);
+        setIngredients([{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]);
+      }
+    };
+
+    if (showIngredientsDialog.open && showIngredientsDialog.id) {
+      fetchIngredients();
+    }
+  }, [showIngredientsDialog.open, showIngredientsDialog.id]);
+
+  // fetch all inventory items when Edit Ingredient dialog opens
+  useEffect(() => {
+    if (showIngredientsDialog.open) {
+      fetch("/api/inventory") // adjust endpoint if needed
+        .then((res) => res.json())
+        .then((data) => setInventoryItems(data))
+        .catch((err) => console.error("Failed to fetch inventory items:", err));
+    }
+  }, [showIngredientsDialog.open]);
+
+
+  const fetchMenuItems = async () => {
+    try {
+      const res = await fetch("/api/menu-items");
+      if (!res.ok) throw new Error("Failed to fetch menu items");
+      const data = await res.json();
+      setProducts(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchMenuItems(); // Refresh on mount
+  }, []);
 
   const formatHour = (hour: number): string => {
     if (hour === 0) return '12:00 AM';
@@ -1012,10 +1111,10 @@ export function ManagerDashboard({
           <TabsContent value="menu" className="mt-0">
             <div className="space-y-4">
               <div className="flex gap-2">
-                <Button variant="outline" className="h-9 px-3 text-sm">Add Item</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Update Price</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Delete Item</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Edit Ingredients</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowAddDialog(true)}>Add Item</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowPriceDialog({open: true, id: null})}>Update Price</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteDialog({open: true, id: null})}>Delete Item</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowIngredientsDialog({open: true, id: null})}>Edit Ingredients</Button>
               </div>
 
               <ScrollArea className="h-[calc(100vh-280px)]">
@@ -1145,6 +1244,23 @@ export function ManagerDashboard({
                     >
                       Restock History
                     </Button>
+                    
+                    <Button
+                      variant="outline"
+                      className="h-9 px-3 text-sm"
+                      onClick={() => setShowUpdateQtyDialog({ open: true, id: null })}
+                    >
+                      Update Quantity
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      className="h-9 px-3 text-sm"
+                      onClick={() => setShowDeleteInventoryDialog({ open: true, id: null })}
+                    >
+                      Delete Item
+                    </Button>
+                    
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
@@ -1436,6 +1552,562 @@ export function ManagerDashboard({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Menu item Dialogs */}
+      {/* ---------------- Add Item ---------------- */}
+      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Menu Item</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label>Name</Label>
+            <Input
+              value={newItem.name}
+              onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+            />
+
+            <Label>Category</Label>
+            <Input
+              value={newItem.category}
+              onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
+            />
+
+            <Label>Price</Label>
+            <Input
+              type="number"
+              value={newItem.price}
+              onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
+            />
+
+            <div className="flex items-center gap-2">
+              <SmallCheckbox
+                checked={newItem.availability}
+                onCheckedChange={() =>
+                  setNewItem({ ...newItem, availability: !newItem.availability })
+                }
+              />
+              <Label>Available</Label>
+            </div>
+
+            <Button
+              onClick={async () => {
+                try {
+                  const res = await fetch("/api/menu-items/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(newItem),
+                  });
+                  if (!res.ok) throw new Error("Failed to add item");
+                  const data = await res.json();
+
+                  setShowAddDialog(false);
+
+                  await fetchMenuItems();
+
+                  // Automatically open ingredient editor for new item
+                  setShowIngredientsDialog({ open: true, id: data.id });
+                } catch (err) {
+                  console.error(err);
+                  alert("Error adding item");
+                }
+              }}
+            >
+              Add Item
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------------- Update Price ---------------- */}
+      <Dialog
+        open={showPriceDialog.open}
+        onOpenChange={(o) => setShowPriceDialog({ open: o, id: null })}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Price</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label>Menu Item ID</Label>
+            <Input
+              type="number"
+              value={showPriceDialog.id || ""}
+              onChange={(e) =>
+                setShowPriceDialog({
+                  ...showPriceDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <Label>New Price</Label>
+            <Input
+              type="number"
+              value={newPrice}
+              onChange={(e) => setNewPrice(e.target.value)}
+            />
+
+            <Button
+              onClick={async () => {
+                try {
+                  const res = await fetch(
+                    `/api/menu-items/${showPriceDialog.id}/price`,
+                    {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ price: parseFloat(newPrice) }),
+                    }
+                  );
+                  if (!res.ok) throw new Error("Failed to update price");
+                  alert("Price updated successfully!");
+                  await fetchMenuItems();
+                  setShowPriceDialog({ open: false, id: null });
+                } catch (err) {
+                  console.error(err);
+                  alert("Error updating price");
+                }
+              }}
+            >
+              Update
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------------- Delete Item ---------------- */}
+      <Dialog open={showDeleteDialog.open} onOpenChange={(o) => setShowDeleteDialog({ open: o, id: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Menu Item</DialogTitle>
+            <DialogDescription>Enter the menu item ID you want to delete.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Label>Menu Item ID</Label>
+            <Input
+              type="number"
+              value={showDeleteDialog.id || ""}
+              onChange={(e) =>
+                setShowDeleteDialog({
+                  ...showDeleteDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  try {
+                    const res = await fetch(`/api/menu-items/${showDeleteDialog.id}`, {
+                      method: "DELETE",
+                    });
+                    if (!res.ok) throw new Error("Failed to delete");
+                    alert("Item deleted successfully");
+                    await fetchMenuItems();
+                    setShowDeleteDialog({ open: false, id: null });
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error deleting item");
+                  }
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ---------------- Edit Ingredients ---------------- */}
+      <Dialog
+        open={showIngredientsDialog.open}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowIngredientsDialog({ open: false, id: null });
+            setIngredients([{ name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 }]);
+            setDeletedIngredients([]);
+          } else {
+            setShowIngredientsDialog({ ...showIngredientsDialog, open });
+          }
+        }}
+
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Ingredients</DialogTitle>
+          </DialogHeader>
+
+          {/* Menu Item ID Input */}
+          {!showIngredientsDialog.id && (
+            <div className="space-y-3">
+              <Label>Menu Item ID</Label>
+              <Input
+                type="number"
+                placeholder="Enter menu item ID"
+                value={tempId || ""}
+                onChange={(e) => setTempId(Number(e.target.value))}
+              />
+              <Button
+                onClick={() =>
+                  setShowIngredientsDialog({ ...showIngredientsDialog, id: tempId })
+                }
+                disabled={!tempId}
+              >
+                Load Ingredients
+              </Button>
+            </div>
+          )}
+
+          {/* Ingredient List */}
+          {showIngredientsDialog.id && (
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto mt-3 pr-2">
+              {ingredients.map((ing, index) => (
+                <div
+                  key={index}
+                  className="grid grid-cols-5 gap-2 items-center border p-2 rounded-lg"
+                >
+                  {/* Name */}
+                  <div className="flex flex-col">
+                    <Label>Name</Label>
+
+                    {/* If in New Item mode, show regular input */}
+                    {customNameIndices.includes(index) ? (
+                      <div className="relative">
+                        <Input
+                          placeholder="Enter new item name"
+                          value={ing.name}
+                          onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
+                          className="pr-8" // add space for the button
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomNameIndices(customNameIndices.filter((i) => i !== index))
+                          }
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          title="Switch to existing item"
+                        >
+                          🔁
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        className="border rounded-md p-2"
+                        value={ing.name || ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+
+                          if (value === "new") {
+                            // Switch to custom name input mode
+                            setCustomNameIndices([...customNameIndices, index]);
+                            handleIngredientChange(index, "name", "");
+                            handleIngredientChange(index, "unit", "");
+                            handleIngredientChange(index, "category", "");
+                            handleIngredientChange(index, "reorder_threshold", 0);
+                          } else {
+                            // Find the selected item and auto-fill its fields
+                            const selected = inventoryItems.find((item) => item.name === value);
+                            if (selected) {
+                              handleIngredientChange(index, "name", selected.name);
+                              handleIngredientChange(index, "unit", selected.unit);
+                              handleIngredientChange(index, "category", selected.category);
+                              handleIngredientChange(index, "reorder_threshold", selected.reorder_threshold);
+                            }
+                          }
+                        }}
+                      >
+                        <option value="">Select item...</option>
+                        {inventoryItems.map((item) => (
+                          <option key={item.id} value={item.name}>
+                            {item.name}
+                          </option>
+                        ))}
+                        <option value="new">➕ New item...</option>
+                      </select>
+                    )}
+                  </div>
+
+
+                  {/* Quantity */}
+                  <div className="flex flex-col">
+                    <Label>Quantity</Label>
+                    <Input
+                      placeholder="Quantity"
+                      type="number"
+                      value={ing.quantity}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "quantity", Number(e.target.value))
+                      }
+                    />
+                  </div>
+
+                  {/* Unit */}
+                  <div className="flex flex-col">
+                    <Label>Unit</Label>
+                    <Input
+                      placeholder="e.g. lbs, pcs"
+                      value={ing.unit || ""}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "unit", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  {/* Category */}
+                  <div className="flex flex-col">
+                    <Label>Category</Label>
+                    <Input
+                      placeholder="e.g. protein"
+                      value={ing.category || ""}
+                      onChange={(e) =>
+                        handleIngredientChange(index, "category", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  {/* Reorder Threshold + Remove */}
+                  <div className="flex flex-col">
+                    <Label>Reorder Thresh.</Label>
+                    <div className="flex gap-2 items-center">
+                      <Input
+                        className="flex-1 min-w-[80px]" 
+                        type="number"
+                        placeholder="Threshold"
+                        value={ing.reorder_threshold || ""}
+                        onChange={(e) =>
+                          handleIngredientChange(
+                            index,
+                            "reorder_threshold",
+                            Number(e.target.value)
+                          )
+                        }
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeIngredient(index)}
+                      >
+                        ✕
+                      </Button>
+                    </div>
+
+                  </div>
+                </div>
+              ))}
+
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setIngredients([
+                    ...ingredients,
+                    {
+                      name: "",
+                      quantity: 0,
+                      unit: "",
+                      category: "",
+                      reorder_threshold: 0,
+                    },
+                  ])
+                }
+              >
+                + Add Ingredient
+              </Button>
+            </div>
+          )}
+
+          {/* Save / Cancel */}
+          {showIngredientsDialog.id && (
+            <div className="flex justify-end gap-2 mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowIngredientsDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    // Combine existing and deleted ingredients (deleted ones set to quantity 0)
+                    const finalIngredients = [
+                      ...ingredients,
+                      ...deletedIngredients.map(ing => ({ ...ing, quantity: 0 }))
+                    ];
+
+                    const res = await fetch(
+                      `/api/menu-items/${showIngredientsDialog.id}/ingredients`,
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ingredients: finalIngredients }),
+                      }
+                    );
+
+                    if (!res.ok) throw new Error("Failed to save ingredients");
+
+                    alert("Ingredients updated!");
+                    await fetchMenuItems();
+                    setShowIngredientsDialog({ open: false, id: null });
+                    setDeletedIngredients([]); // clear after save
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error saving ingredients");
+                  }
+                }}
+              >
+                Save
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* More Inventory Dialogs */}
+      {/* Update quantity dialog */}
+      <Dialog open={showUpdateQtyDialog.open} onOpenChange={(o) => setShowUpdateQtyDialog({ open: o, id: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Inventory Quantity</DialogTitle>
+            <DialogDescription>Enter the inventory item ID and new quantity.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Label>Inventory Item ID</Label>
+            <Input
+              type="number"
+              placeholder="e.g. 5"
+              value={showUpdateQtyDialog.id || ""}
+              onChange={(e) =>
+                setShowUpdateQtyDialog({ ...showUpdateQtyDialog, id: Number(e.target.value) })
+              }
+            />
+
+            <Label>New Quantity</Label>
+            <Input
+              type="number"
+              placeholder="e.g. 120"
+              value={newQuantity}
+              onChange={(e) => setNewQuantity(Number(e.target.value))}
+            />
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowUpdateQtyDialog({ open: false, id: null });
+                  setNewQuantity("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    if (!showUpdateQtyDialog.id || newQuantity === "") {
+                      alert("Please provide both ID and new quantity.");
+                      return;
+                    }
+
+                    const res = await fetch(
+                      `/api/inventory/${showUpdateQtyDialog.id}/quantity`,
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ quantity: newQuantity }),
+                      }
+                    );
+
+                    if (!res.ok) throw new Error("Failed to update quantity");
+
+                    alert("Quantity updated successfully!");
+                    await fetchInventory(); // refresh the table
+
+                    setShowUpdateQtyDialog({ open: false, id: null });
+                    setNewQuantity("");
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error updating quantity");
+                  }
+                }}
+              >
+                Save
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+                {/* Delete inventory item dialog */}
+      <Dialog open={showDeleteInventoryDialog.open} onOpenChange={(o) => setShowDeleteInventoryDialog({ open: o, id: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Inventory Item</DialogTitle>
+            <DialogDescription>Enter the inventory item ID to delete it.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <Label>Inventory Item ID</Label>
+            <Input
+              type="number"
+              placeholder="e.g. 5"
+              value={showDeleteInventoryDialog.id || ""}
+              onChange={(e) =>
+                setShowDeleteInventoryDialog({
+                  ...showDeleteInventoryDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteInventoryDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  try {
+                    if (!showDeleteInventoryDialog.id) {
+                      alert("Please enter an ID");
+                      return;
+                    }
+
+                    const res = await fetch(`/api/inventory/${showDeleteInventoryDialog.id}`, {
+                      method: "DELETE",
+                    });
+
+                    if (!res.ok) throw new Error("Failed to delete item");
+
+                    alert("Inventory item deleted successfully!");
+                    await fetchInventory(); // refresh the table
+
+                    setShowDeleteInventoryDialog({ open: false, id: null });
+                  } catch (err) {
+                    console.error(err);
+                    alert("Error deleting inventory item");
+                  }
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+                
+
     </div>
   );
 }

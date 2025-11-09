@@ -217,4 +217,31 @@ router.patch(
   }
 );
 
+// Get ingredients for a specific menu item
+router.get("/:id/ingredients", async (req, res) => {
+  const menuItemId = req.params.id;
+
+  try {
+    const result = await pool.query(
+      `
+      SELECT 
+        i.name,
+        i.category,
+        i.unit,
+        i.reorder_threshold,
+        mii.quantity
+      FROM menu_item_ingredient mii
+      JOIN inventory i ON mii.inventory_id = i.id
+      WHERE mii.menu_item_id = $1
+      `,
+      [menuItemId]
+    );
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error fetching ingredients:", err);
+    res.status(500).json({ error: "Failed to fetch ingredients" });
+  }
+});
+
 export default router;
