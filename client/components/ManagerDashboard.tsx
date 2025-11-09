@@ -73,8 +73,6 @@ export function ManagerDashboard({
   // to make item table/lists reactive and update after every dialog
   const [products, setProducts] = useState<Product[]>(initialProducts);
 
-  const [dateFrom, setDateFrom] = useState("2025-09-20");
-  const [dateTo, setDateTo] = useState("2025-10-20");
   // Calculate default dates: one month ago to today
   const today = new Date();
   const oneMonthAgo = new Date(today);
