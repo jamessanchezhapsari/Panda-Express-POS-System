@@ -84,7 +84,11 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
                           <h4 className="line-clamp-2 text-base">{item.product.name}</h4>
                           {item.comboSelections && (
                             <div className="text-sm text-muted-foreground mt-2">
-                              <p>• {item.comboSelections.side?.name}</p>
+                              {/* Display sides (support multiple) */}
+                              {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map((side, i) => (
+                                <p key={`side-${i}`}>• {side.name}</p>
+                              ))}
+                              {/* Display entrees */}
                               {item.comboSelections.entrees.map((entree, i) => (
                                 <p key={i}>
                                   • {entree.name}

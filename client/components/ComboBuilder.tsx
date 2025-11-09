@@ -19,7 +19,8 @@ interface ComboBuilderProps {
 }
 
 export interface ComboSelection {
-  side: Product | null;
+  side: Product | null;  // For backwards compatibility with single-side combos
+  sides: Product[];      // For multi-side combos
   entrees: Product[];
 }
 
@@ -41,7 +42,9 @@ const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
 };
 
 export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
-  const [selectedSide, setSelectedSide] = useState<Product | null>(initialSelections?.side || null);
+  const [selectedSides, setSelectedSides] = useState<Product[]>(
+    initialSelections?.sides || (initialSelections?.side ? [initialSelections.side] : [])
+  );
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>(initialSelections?.entrees || []);
 
   // Determine how many entrees and sides this combo needs from comboConfig
@@ -50,29 +53,31 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
   const maxSides = combo.comboConfig?.num_sides || 1;
 
   const handleClose = () => {
-    setSelectedSide(null);
+    setSelectedSides([]);
     setSelectedEntrees([]);
     onClose();
   };
 
   const handleAddToCart = () => {
-    if (!selectedSide || selectedEntrees.length !== maxEntrees) {
+    if (selectedSides.length !== maxSides || selectedEntrees.length !== maxEntrees) {
       return;
     }
 
     if (editMode && onUpdateCart) {
       onUpdateCart({
-        side: selectedSide,
+        side: selectedSides[0] || null,  // For backwards compatibility
+        sides: selectedSides,
         entrees: selectedEntrees
       });
     } else {
       onAddToCart(combo, {
-        side: selectedSide,
+        side: selectedSides[0] || null,  // For backwards compatibility
+        sides: selectedSides,
         entrees: selectedEntrees
       });
     }
 
-    setSelectedSide(null);
+    setSelectedSides([]);
     setSelectedEntrees([]);
     onClose();
   };
@@ -80,6 +85,11 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
   const addEntree = (entree: Product) => {
     if (selectedEntrees.length < maxEntrees) {
       setSelectedEntrees([...selectedEntrees, entree]);
+    } else {
+      // If at max capacity, replace the last selected entree
+      const newEntrees = [...selectedEntrees];
+      newEntrees[newEntrees.length - 1] = entree;
+      setSelectedEntrees(newEntrees);
     }
   };
 
@@ -93,6 +103,31 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
     }
   };
 
+  const addSide = (side: Product) => {
+    if (selectedSides.length < maxSides) {
+      setSelectedSides([...selectedSides, side]);
+    } else {
+      // If at max capacity, replace the last selected side
+      const newSides = [...selectedSides];
+      newSides[newSides.length - 1] = side;
+      setSelectedSides(newSides);
+    }
+  };
+
+  const removeSide = (side: Product, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const indexToRemove = selectedSides.findIndex(s => s.id === side.id);
+    if (indexToRemove !== -1) {
+      const newSides = [...selectedSides];
+      newSides.splice(indexToRemove, 1);
+      setSelectedSides(newSides);
+    }
+  };
+
+  const getSideCount = (side: Product) => {
+    return selectedSides.filter(s => s.id === side.id).length;
+  };
+
   const getEntreeCount = (entree: Product) => {
     return selectedEntrees.filter(e => e.id === entree.id).length;
   };
@@ -104,7 +139,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
     return total;
   };
 
-  const canAddToCart = selectedSide !== null && selectedEntrees.length === maxEntrees;
+  const canAddToCart = selectedSides.length === maxSides && selectedEntrees.length === maxEntrees;
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -122,29 +157,41 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
           <div className="space-y-8 py-4">
             {/* Side Selection */}
             <div>
-              <h3 className="mb-4 text-lg">Choose Your Side (1)</h3>
+              <h3 className="mb-4 text-lg">
+                Choose Your Side{maxSides > 1 ? 's' : ''} ({selectedSides.length}/{maxSides})
+              </h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Click a side to add it. Click the number badge to remove.
+              </p>
               <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3">
-                {sides.map((side) => (
-                  <button
-                    key={side.id}
-                    onClick={() => setSelectedSide(side)}
-                    className={`relative border-2 rounded-lg p-4 active:scale-95 transition-all min-h-[140px] ${
-                      selectedSide?.id === side.id ? 'border-primary bg-primary/10' : 'border-border'
-                    }`}
-                  >
-                    {selectedSide?.id === side.id && (
-                      <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
-                        <Check className="w-5 h-5" />
-                      </div>
-                    )}
-                    <img
-                      src={side.image}
-                      alt={side.name}
-                      className="w-full h-20 object-contain mb-3"
-                    />
-                    <p className="text-center leading-tight">{side.name}</p>
-                  </button>
-                ))}
+                {sides.map((side) => {
+                  const count = getSideCount(side);
+
+                  return (
+                    <button
+                      key={side.id}
+                      onClick={() => addSide(side)}
+                      className={`relative border-2 rounded-lg p-4 active:scale-95 transition-all min-h-[140px] ${
+                        count > 0 ? 'border-primary bg-primary/10' : 'border-border'
+                      }`}
+                    >
+                      {count > 0 && (
+                        <button
+                          onClick={(e) => removeSide(side, e)}
+                          className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center hover:bg-primary/90 active:scale-90 transition-all z-10"
+                        >
+                          <span className="text-sm">{count}</span>
+                        </button>
+                      )}
+                      <img
+                        src={side.image}
+                        alt={side.name}
+                        className="w-full h-20 object-contain mb-3"
+                      />
+                      <p className="text-center leading-tight">{side.name}</p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -155,20 +202,21 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
               <h3 className="mb-4 text-lg">
                 Choose Your Entrees ({selectedEntrees.length}/{maxEntrees})
               </h3>
+              <p className="text-sm text-muted-foreground mb-3">
+                Click an entree to add it. Click the number badge to remove.
+              </p>
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {entrees.map((entree) => {
                   const isPremium = isPremiumEntree(entree, entrees);
                   const count = getEntreeCount(entree);
-                  const isDisabled = count === 0 && selectedEntrees.length >= maxEntrees;
 
                   return (
                     <button
                       key={entree.id}
                       onClick={() => addEntree(entree)}
-                      disabled={isDisabled}
                       className={`relative border-2 rounded-lg p-4 active:scale-95 transition-all min-h-[180px] ${
                         count > 0 ? 'border-primary bg-primary/10' : 'border-border'
-                      } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      }`}
                     >
                       {count > 0 && (
                         <button

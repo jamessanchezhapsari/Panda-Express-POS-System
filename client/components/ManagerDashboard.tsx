@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Input } from "./ui/input";
@@ -30,7 +30,8 @@ import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient } from "../types";
 import { API_ENDPOINTS } from "../config";
-import { InventoryManagement } from "./InventoryManagement";
+import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
+import { Plus } from "lucide-react";
 
 interface CartItem {
   product: Product;
@@ -74,12 +75,27 @@ export function ManagerDashboard({
 
   const [dateFrom, setDateFrom] = useState("2025-09-20");
   const [dateTo, setDateTo] = useState("2025-10-20");
+  // Calculate default dates: one month ago to today
+  const today = new Date();
+  const oneMonthAgo = new Date(today);
+  oneMonthAgo.setMonth(today.getMonth() - 1);
+
+  const formatDate = (date: Date) => {
+    return date.toISOString().split('T')[0];
+  };
+
+  const [dateFrom, setDateFrom] = useState(formatDate(oneMonthAgo));
+  const [dateTo, setDateTo] = useState(formatDate(today));
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
   const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'salesbyday' | 'salesbyitem' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
   const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
+  // Ref for inventory management
+  const inventoryManagementRef = useRef<InventoryManagementHandle>(null);
+
+  // API Data States
   // API Data States
   const [xReportData, setXReportData] = useState<XReport[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
@@ -358,19 +374,19 @@ export function ManagerDashboard({
       const response = await fetch(API_ENDPOINTS.ORDER.RECENT(100), {
         credentials: 'include',
       });
-      
+
       console.log('[ManagerDashboard] Response status:', response.status);
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('[ManagerDashboard] Error response:', errorData);
         throw new Error(errorData.error || 'Failed to fetch recent orders');
       }
-      
+
       const data = await response.json();
       console.log('[ManagerDashboard] Recent orders data:', data);
       console.log('[ManagerDashboard] Number of orders:', data.length);
-      
+
       // Transform the data to match the Order interface
       const transformedOrders = data.map((order: any) => {
         console.log('[ManagerDashboard] Processing order:', order);
@@ -389,7 +405,7 @@ export function ManagerDashboard({
           total: parseFloat(order.total_price) || 0,
         };
       });
-      
+
       console.log('[ManagerDashboard] Transformed orders:', transformedOrders);
       setRecentOrders(transformedOrders);
     } catch (err) {
@@ -618,12 +634,15 @@ export function ManagerDashboard({
       </header>
 
       <Tabs
-        defaultValue="reports"
+        defaultValue="orders"
         className="w-full"
         onValueChange={(value) => {
           // Lazy load data when switching tabs
-          if (value === "reports" && recentOrders.length === 0) {
+          if (value === "orders" && recentOrders.length === 0) {
             fetchRecentOrders();
+          }
+          if (value === "reports" && activeReport === 'orders') {
+            setActiveReport('xreport');
           }
           if (value === "inventory" && inventory.length === 0) {
             fetchInventory();
@@ -636,6 +655,10 @@ export function ManagerDashboard({
         <div>
           <div className="container mx-auto px-4 flex justify-center">
             <TabsList className="h-12 bg-muted gap-2 p-1 rounded-xl">
+              <TabsTrigger value="orders" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <FileText className="w-4 h-4" />
+                Orders
+              </TabsTrigger>
               <TabsTrigger value="reports" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <FileText className="w-4 h-4" />
                 Reports
@@ -685,6 +708,61 @@ export function ManagerDashboard({
             </div>
           )}
 
+          <TabsContent value="orders" className="mt-0">
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3>Recent Orders (Last 100)</h3>
+                <Button variant="outline" size="sm" onClick={fetchRecentOrders} disabled={isLoading}>
+                  <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </Button>
+              </div>
+              <ScrollArea className="h-[calc(100vh-260px)]">
+                {isLoading ? (
+                  <div className="flex items-center justify-center p-8">
+                    <RefreshCw className="w-8 h-8 animate-spin" />
+                  </div>
+                ) : recentOrders.length === 0 ? (
+                  <div className="flex items-center justify-center h-40 text-muted-foreground">
+                    No orders yet
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {recentOrders.map((order) => (
+                      <div key={order.id} className="border rounded-lg p-4 space-y-4">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h4>Order #{order.id}</h4>
+                            <p className="text-muted-foreground">{order.timestamp.toLocaleString()}</p>
+                          </div>
+                          <Badge>{order.orderDetails.deliveryMethod}</Badge>
+                        </div>
+
+                        <Separator />
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-muted-foreground">Placed By</p>
+                            <p>{order.orderDetails.name}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Status</p>
+                            <p className="capitalize">{order.orderDetails.notes}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-between border-t pt-2">
+                          <span className="font-semibold">Total</span>
+                          <span className="font-semibold">${order.total.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </div>
+          </TabsContent>
+
           <TabsContent value="reports" className="mt-0">
             <div className="space-y-6">
               <div className="flex items-center gap-3 flex-wrap">
@@ -708,7 +786,6 @@ export function ManagerDashboard({
                   onClick={fetchSalesByDay}
                   disabled={isLoading}
                 >
-                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
                   Sales by Day
                 </Button>
                 <Button
@@ -717,7 +794,6 @@ export function ManagerDashboard({
                   onClick={fetchSalesByItem}
                   disabled={isLoading}
                 >
-                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
                   Sales by Item
                 </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm">Product Use</Button>
@@ -727,7 +803,6 @@ export function ManagerDashboard({
                   onClick={handleXReportOpen}
                   disabled={isLoading}
                 >
-                  {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
                   X-Report
                 </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>Z-Report</Button>
@@ -737,67 +812,12 @@ export function ManagerDashboard({
 
               {/* Dynamic Report Content */}
               <div>
-                {activeReport === 'orders' && (
-                  <>
-                    <div className="flex justify-between items-center mb-4">
-                      <h3>Recent Orders (Last 100)</h3>
-                      <Button variant="outline" size="sm" onClick={fetchRecentOrders} disabled={isLoading}>
-                        <RefreshCw className="w-4 h-4 mr-2" />
-                        Refresh
-                      </Button>
-                    </div>
-                    <ScrollArea className="h-[calc(100vh-300px)]">
-                      {isLoading ? (
-                        <div className="flex items-center justify-center p-8">
-                          <RefreshCw className="w-8 h-8 animate-spin" />
-                        </div>
-                      ) : recentOrders.length === 0 ? (
-                        <div className="flex items-center justify-center h-40 text-muted-foreground">
-                          No orders yet
-                        </div>
-                      ) : (
-                        <div className="space-y-4">
-                          {recentOrders.map((order) => (
-                            <div key={order.id} className="border rounded-lg p-4 space-y-4">
-                              <div className="flex justify-between items-start">
-                                <div>
-                                  <h4>Order #{order.id}</h4>
-                                  <p className="text-muted-foreground">{order.timestamp.toLocaleString()}</p>
-                                </div>
-                                <Badge>{order.orderDetails.deliveryMethod}</Badge>
-                              </div>
-
-                              <Separator />
-
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <p className="text-muted-foreground">Placed By</p>
-                                  <p>{order.orderDetails.name}</p>
-                                </div>
-                                <div>
-                                  <p className="text-muted-foreground">Status</p>
-                                  <p className="capitalize">{order.orderDetails.notes}</p>
-                                </div>
-                              </div>
-
-                              <div className="flex justify-between border-t pt-2">
-                                <span className="font-semibold">Total</span>
-                                <span className="font-semibold">${order.total.toFixed(2)}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </ScrollArea>
-                  </>
-                )}
-
                 {activeReport === 'xreport' && (
                   <>
                     <div className="flex justify-between items-center mb-4">
                       <h3>X-Report - Hourly Sales (Today)</h3>
                       <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Back to Orders
+                        Close Report
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
@@ -856,7 +876,7 @@ export function ManagerDashboard({
                     <div className="flex justify-between items-center mb-4">
                       <h3>Sales by Day Report</h3>
                       <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Back to Orders
+                        Close Report
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
@@ -915,7 +935,7 @@ export function ManagerDashboard({
                     <div className="flex justify-between items-center mb-4">
                       <h3>Sales by Item Report</h3>
                       <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Back to Orders
+                        Close Report
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
@@ -973,7 +993,7 @@ export function ManagerDashboard({
                     <div className="flex justify-between items-center mb-4">
                       <h3>Restock Report</h3>
                       <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Back to Orders
+                        Close Report
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
@@ -1038,7 +1058,7 @@ export function ManagerDashboard({
                     <div className="flex justify-between items-center mb-4">
                       <h3>Restock History</h3>
                       <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Back to Orders
+                        Close Report
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
@@ -1203,10 +1223,17 @@ export function ManagerDashboard({
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
+                      onClick={() => inventoryManagementRef.current?.openAddDialog()}
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Item
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-9 px-3 text-sm"
                       onClick={fetchRestockReport}
                       disabled={isLoading}
                     >
-                      {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
                       Restock Report
                     </Button>
                     <Button
@@ -1215,7 +1242,6 @@ export function ManagerDashboard({
                       onClick={fetchRestockHistory}
                       disabled={isLoading}
                     >
-                      {isLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : null}
                       Restock History
                     </Button>
                     
@@ -1247,6 +1273,7 @@ export function ManagerDashboard({
                   </div>
 
                   <InventoryManagement
+                    ref={inventoryManagementRef}
                     inventory={inventory as InventoryItem[]}
                     onRefresh={fetchInventory}
                     onError={setError}

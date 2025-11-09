@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useImperativeHandle, forwardRef } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -31,12 +31,16 @@ interface InventoryManagementProps {
   onSuccess: (message: string) => void;
 }
 
-export function InventoryManagement({
+export interface InventoryManagementHandle {
+  openAddDialog: () => void;
+}
+
+export const InventoryManagement = forwardRef<InventoryManagementHandle, InventoryManagementProps>(({
   inventory,
   onRefresh,
   onError,
   onSuccess,
-}: InventoryManagementProps) {
+}, ref) => {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -52,6 +56,14 @@ export function InventoryManagement({
     reorder_threshold: "",
     availability: true,
   });
+
+  // Expose methods to parent component
+  useImperativeHandle(ref, () => ({
+    openAddDialog: () => {
+      resetForm();
+      setAddDialogOpen(true);
+    },
+  }));
 
   const resetForm = () => {
     setFormData({
@@ -192,11 +204,8 @@ export function InventoryManagement({
 
   return (
     <>
-      <div className="flex gap-2 mb-4">
-        <Button onClick={handleAdd} size="sm">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Item
-        </Button>
+      <div className="hidden">
+        {/* Buttons are now rendered in ManagerDashboard */}
       </div>
 
       {/* Add Dialog */}
@@ -345,4 +354,6 @@ export function InventoryManagement({
       </AlertDialog>
     </>
   );
-}
+});
+
+InventoryManagement.displayName = "InventoryManagement";

@@ -20,7 +20,7 @@ MENU_ITEM_PRICES = [
     # Entrees
     ("Orange Chicken", 5.40, "entree"),
     ("Beijing Beef", 5.40, "entree"),
-    ("Kung Pao Chicken", 5,40, "entree"),
+    ("Kung Pao Chicken", 5.40, "entree"),
     ("Mushroom Chicken", 5.40, "entree"),
     ("Broccoli Beef", 5.40, "entree"),
     ("Honey Sesame Chicken Breast", 5.40, "entree"),
@@ -121,13 +121,22 @@ def generate_sql_files():
     orders, order_combos, combo_items, payments, combo_type_inserts = [], [], [], [], []
     inventory_restocks = []
 
+    # Store employee credentials for demo purposes
+    employee_credentials = []
+
     # Generate employees with limited roles (now includes passwords)
     # Add the special admin employee FIRST - will get ID 1
     admin_password = "admin"
     admin_password_hash = bcrypt.hashpw(admin_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
     employees.append(f"INSERT INTO employee (name, role, password) "
                      f"VALUES ('admin', 'admin', '{admin_password_hash}');")
-    
+    employee_credentials.append({
+        'id': 1,
+        'name': 'admin',
+        'role': 'admin',
+        'password': admin_password
+    })
+
     roles = ["cashier", "cook", "manager"]
     for i in range(NUM_EMPLOYEES):
         role = random.choice(roles)
@@ -136,7 +145,13 @@ def generate_sql_files():
         password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         employees.append(
             f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
-        )    # Menu Items - Sequential IDs starting from 1
+        )
+        employee_credentials.append({
+            'id': i + 2,  # ID starts at 2 (admin is 1)
+            'name': name.replace("''", "'"),  # Unescape for display
+            'role': role,
+            'password': password
+        })    # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
 
     for i, item in enumerate(MENU_ITEM_PRICES, start=1):
@@ -665,7 +680,22 @@ CREATE TABLE menu_item_ingredient (
     with open(os.path.join(output_dir, "menu_item_ingredient.sql"), "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager
         f.write("\nSELECT setval(pg_get_serial_sequence('menu_item_ingredient', 'id'), COALESCE(MAX(id), 1)) FROM menu_item_ingredient;\n")
 
+    # Write employee credentials to a text file for demo purposes
+    with open(os.path.join(output_dir, "CREDENTIALS.txt"), "w") as f:
+        f.write("=" * 80 + "\n")
+        f.write("EMPLOYEE CREDENTIALS FOR DEMO\n")
+        f.write("=" * 80 + "\n\n")
+        f.write(f"{'ID':<5} {'Name':<25} {'Role':<15} {'Password':<20}\n")
+        f.write("-" * 80 + "\n")
+        for cred in employee_credentials:
+            f.write(f"{cred['id']:<5} {cred['name']:<25} {cred['role']:<15} {cred['password']:<20}\n")
+        f.write("\n" + "=" * 80 + "\n")
+        f.write("Note: Passwords are stored as bcrypt hashes in the database.\n")
+        f.write("This file contains the plain-text passwords for demo purposes only.\n")
+        f.write("=" * 80 + "\n")
+
     print(f"SQL files generated in '{output_dir}/' directory!")
+    print(f"Credentials file: {output_dir}/CREDENTIALS.txt")
     print(f"Final revenue ≈ ${round(total_revenue,2)}")
     print(f"Generated {len(inventory_restocks)} restock records over the past year.")
 

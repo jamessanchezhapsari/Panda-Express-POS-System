@@ -16,9 +16,9 @@ interface CartSheetProps {
   onCheckout: () => void;
 }
 
-export function CartSheet({ 
-  open, 
-  onClose, 
+export function CartSheet({
+  open,
+  onClose,
   cart,
   onUpdateQuantity,
   onRemoveItem,
@@ -38,7 +38,7 @@ export function CartSheet({
               Your shopping cart is empty
             </SheetDescription>
           </SheetHeader>
-          
+
           <div className="flex items-center justify-center h-[calc(100vh-200px)]">
             <div className="text-center max-w-md">
               <div className="w-32 h-32 mx-auto mb-6 rounded-full bg-muted flex items-center justify-center">
@@ -80,8 +80,8 @@ export function CartSheet({
             {cart.map((item, index) => (
               <Card key={index} className="p-6">
                 <div className="flex gap-4">
-                  <img 
-                    src={item.product.image} 
+                  <img
+                    src={item.product.image}
                     alt={item.product.name}
                     className="w-24 h-24 object-cover rounded"
                   />
@@ -95,7 +95,7 @@ export function CartSheet({
                         {item.comboSelections && (
                           <div className="mt-2 text-[14px]">
                             <p className="text-muted-foreground">
-                              Side: {item.comboSelections.side?.name}
+                              Sides: {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map(s => s.name).join(", ")}
                             </p>
                             <p className="text-muted-foreground">
                               Entrees: {item.comboSelections.entrees.map(e => e.name).join(", ")}
@@ -108,7 +108,7 @@ export function CartSheet({
                       </span>
                     </div>
                     <div className="flex items-center justify-between mt-4">
-                      <QuantityStepper 
+                      <QuantityStepper
                         value={item.quantity}
                         onChange={(qty) => onUpdateQuantity(index, qty)}
                       />
@@ -151,8 +151,8 @@ export function CartSheet({
             </Card>
 
             <div className="flex gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="lg"
                 className="h-14 flex-1 gap-2"
                 onClick={onClose}
@@ -160,7 +160,7 @@ export function CartSheet({
                 <Plus className="w-5 h-5" />
                 Add More Items
               </Button>
-              <Button 
+              <Button
                 size="lg"
                 className="h-14 flex-1 text-[18px]"
                 onClick={onCheckout}
@@ -174,4 +174,3 @@ export function CartSheet({
     </Sheet>
   );
 }
-
