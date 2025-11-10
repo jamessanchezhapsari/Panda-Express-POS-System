@@ -159,7 +159,7 @@ router.get("/xreport/", async (req, res) => {
   }
 });
 
-var ENABLE_Z_REPORT_RESET = false;
+var ENABLE_Z_REPORT_RESET = true;
 
 // Get Z-Report
 router.get("/zreport/", async (req, res) => {
@@ -203,11 +203,15 @@ router.get("/zreport/", async (req, res) => {
     console.log(`  [OK] Query successful`);
 
     if (ENABLE_Z_REPORT_RESET) {
+      console.log(
+        `  [RESET] Archiving today's orders - moving timestamps back by 1 day`
+      );
       const archiveSQL = await pool.query(`
         UPDATE "order"
                     SET order_timestamp = order_timestamp - INTERVAL '1 day'
                     WHERE DATE(order_timestamp) = CURRENT_DATE
         `);
+      console.log(`  [RESET] ${archiveSQL.rowCount} orders archived`);
     }
 
     res.json(result.rows);
