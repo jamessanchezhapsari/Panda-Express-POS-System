@@ -227,26 +227,6 @@ router.get("/zreport/", async (req, res) => {
 });
 
 
-// List inventory
-router.get("/inventory/", async (req, res) => {
-  const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [MANAGER] Get inventory`);
-
-  try {
-    console.log(`  Querying database...`);
-    const result = await pool.query<Inventory>(
-      "SELECT id, name, quantity, unit, reorder_threshold, availability FROM inventory ORDER BY id;"
-    );
-    console.log(`  [OK] Query successful`);
-    console.log(`  Inventory items found: ${result.rows.length}`);
-    res.json(result.rows);
-  } catch (err) {
-    console.error(`  [ERROR] Error fetching inventory:`, err);
-    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to fetch inventory" });
-  }
-});
-
 // List Restock History
 router.get("/restockhistory/", async (req, res) => {
   const timestamp = new Date().toISOString();
@@ -367,6 +347,31 @@ router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
   }
 });
 
+
+// Realized some of the functions i added were redundant from other files
+/*
+
+// List inventory
+router.get("/inventory/", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get inventory`);
+
+  try {
+    console.log(`  Querying database...`);
+    const result = await pool.query<Inventory>(
+      "SELECT id, name, quantity, unit, reorder_threshold, availability FROM inventory ORDER BY id;"
+    );
+    console.log(`  [OK] Query successful`);
+    console.log(`  Inventory items found: ${result.rows.length}`);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching inventory:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch inventory" });
+  }
+});
+
+
 router.post("/inventory/insert", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [MANAGER] Insert new inventory item`);
@@ -463,6 +468,8 @@ router.patch("/inventory/:id/quantity", async (req, res) => {
     res.status(500).json({ error: "Failed to update inventory quantity" });
   }
 });
+
+
 
 router.post("menu-item/insert", async (req, res) => {
     const timestamp = new Date().toISOString();
@@ -563,7 +570,7 @@ router.patch("/menu-item/:id/price", async (req, res) => {
     res.status(500).json({ error: "Failed to update menu item price" });
   }
 });
-
+*/
 
 
 router.post("employee/insert", async (req, res) => {
@@ -589,7 +596,7 @@ router.post("employee/insert", async (req, res) => {
 });
 
 
-// Update menu item price
+// Update employee role
 router.patch("/employee/:id/role", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Update employee role`);
@@ -626,6 +633,7 @@ router.patch("/employee/:id/role", async (req, res) => {
   }
 });
 
+// delete employee
 router.delete("/employee/:id/delete", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Delete employee`);
