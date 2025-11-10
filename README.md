@@ -30,26 +30,67 @@ A modern Point-of-Sale (POS) system built with React, TypeScript, Express, and P
 
 ```
 project3/
-├── client/                 # Frontend React application
+├── client/                     # Frontend React application
+│   ├── components/             # React components
+│   │   ├── ui/                # shadcn/ui components
+│   │   ├── kiosk/             # Kiosk-specific components
+│   │   ├── figma/             # Figma design components
+│   │   ├── CartSheet.tsx      # Shopping cart
+│   │   ├── CashierLogin.tsx   # Cashier authentication
+│   │   ├── CheckoutForm.tsx   # Order checkout
+│   │   ├── ComboBuilder.tsx   # Combo meal builder
+│   │   ├── CurrentOrder.tsx   # Current order display
+│   │   ├── InventoryManagement.tsx   # Inventory management UI
+│   │   ├── ManagerDashboard.tsx      # Manager dashboard with reports
+│   │   ├── MenuItemManagement.tsx    # Menu item CRUD
+│   │   └── POSMenuButton.tsx         # POS menu buttons
+│   ├── contexts/              # React contexts
+│   │   ├── AuthContext.tsx    # Authentication state
+│   │   └── OrderContext.tsx   # Order management state
+│   ├── pages/                 # Page components
+│   │   ├── CashierPage.tsx    # Cashier interface
+│   │   ├── KioskFlowManager.tsx   # Kiosk flow controller
+│   │   ├── KioskHomePage.tsx      # Kiosk home screen
+│   │   ├── LoginPage.tsx          # Login screen
+│   │   └── ManagerPage.tsx        # Manager dashboard page
+│   ├── utils/                 # Utility functions
+│   │   └── menuImages.ts      # Menu image mappings
+│   ├── assets/                # Static assets (images, etc.)
+│   ├── App.tsx                # Main app component
+│   ├── main.tsx               # React entry point
+│   ├── config.ts              # API endpoints configuration
+│   ├── types.ts               # TypeScript type definitions
+│   └── globals.css            # Global styles
+├── server/                    # Backend Express application
 │   ├── src/
-│   │   ├── components/    # React components
-│   │   ├── pages/         # Page components
-│   │   ├── data/          # Static data
-│   │   ├── App.tsx        # Main app component
-│   │   ├── main.tsx       # React entry point
-│   │   └── config.ts      # API configuration
-│   └── ...
-├── server/                 # Backend Express application
-│   ├── src/
-│   │   ├── routes/        # API routes
-│   │   ├── index.ts       # Express server entry
-│   │   ├── db.ts          # Database connection
-│   │   └── env.ts         # Environment configuration
-│   ├── package.json       # Backend dependencies
-│   └── tsconfig.json      # Backend TypeScript config
-├── package.json            # Root dependencies & scripts
-├── vite.config.ts         # Vite configuration
-└── render.yaml            # Render deployment config (2 services)
+│   │   ├── routes/           # API route handlers
+│   │   │   └── manager.ts    # Manager endpoints (reports, employees, analytics)
+│   │   ├── middleware/       # Express middleware
+│   │   │   └── auth.ts       # JWT authentication
+│   │   ├── index.ts          # Express server entry
+│   │   ├── db.ts             # PostgreSQL connection pool
+│   │   ├── env.ts            # Environment configuration
+│   │   └── types.ts          # TypeScript interfaces
+│   ├── package.json          # Backend dependencies
+│   └── tsconfig.json         # Backend TypeScript config
+├── datascript/               # Database generation scripts
+│   ├── generate_tables.py    # Generate SQL tables
+│   ├── sql_script.py         # SQL generation utilities
+│   └── constants.py          # Database constants
+├── generated_sql/            # Generated SQL files (gitignored)
+│   ├── employees.sql
+│   ├── inventory.sql
+│   ├── menu_items.sql
+│   ├── orders.sql
+│   └── ... (other SQL files)
+├── docs/                     # Project documentation (gitignored)
+│   ├── PRODUCT_BACKLOG.md
+│   ├── SPRINT_1_BACKLOG.md
+│   └── Sprint Tables - *.csv
+├── package.json              # Root dependencies & scripts
+├── vite.config.ts           # Vite configuration
+├── tailwind.config.js       # Tailwind CSS configuration
+└── render.yaml              # Render deployment config (2 services)
 ```
 
 ## Features
@@ -65,11 +106,29 @@ project3/
 - Order history tracking
 
 ### Manager Dashboard
-- View all orders and sales analytics
-- Daily sales reporting with charts
-- Reset daily sales functionality
-- Order management and tracking
-- User management
+- **Reports Tab:**
+  - X-Report: Daily sales by hour (current day)
+  - Z-Report: End-of-day report with reset functionality
+  - Product Usage Report: Ingredient usage and restock indicators
+  - Top Items Report: Top 50 selling menu items
+  - Sales by Day: Historical daily revenue
+  - Sales by Item: Revenue breakdown by menu item
+- **Employees Tab:**
+  - View all employees with roles
+  - Add new employees
+  - Update employee roles
+  - Delete employees
+- **Menu Management:**
+  - Add/edit/delete menu items
+  - Manage pricing and availability
+- **Inventory Management:**
+  - Track ingredient quantities
+  - Monitor restock levels
+  - Update inventory counts
+- **Order History:**
+  - View all orders
+  - Filter and search orders
+  - Analytics and charts
 
 ### API Features
 - RESTful API endpoints
@@ -276,10 +335,24 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 
 ## API Endpoints
 
+### Authentication
 - `POST /api/auth/login` - User login
 - `POST /api/auth/logout` - User logout
 - `GET /api/auth/me` - Get current user
-- (Additional endpoints in `/server/routes/`)
+
+### Manager Routes (`/api/manager/*`)
+- `GET /productuse` - Get ingredient usage report
+- `GET /topitems` - Get top 50 selling items
+- `GET /xreport` - Get current day sales by hour
+- `GET /zreport` - Get end-of-day report (with optional reset)
+- `GET /employees` - Get all employees
+- `POST /employee/insert` - Add new employee
+- `PATCH /employee/:id/role` - Update employee role
+- `DELETE /employee/:id/delete` - Delete employee
+- `GET /sales/day` - Get sales by day
+- `GET /sales/item` - Get sales by item
+
+(Additional endpoints in `/server/src/routes/`)
 
 ## Contributing
 
