@@ -57,7 +57,7 @@ coverage/
 server/dist/
 
 # Generated SQL files
-datascript/generated_sql/
+generated_sql/
 datascript/venv/
 
 # Python cache
