@@ -427,6 +427,43 @@ router.patch("/inventory/:id/availability", async (req, res) => {
   }
 });
 
+// Update inventory availability
+router.patch("/inventory/:id/quantity", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Update inventory quantity`);
+
+  try {
+    const { id } = req.params;
+    const { quantity } = req.body;
+
+    console.log(`  Inventory ID: ${id}`);
+    console.log(`  New quantity: ${quantity}`);
+
+    if (typeof quantity !== "number") {
+      console.log(`  [FAIL] Invalid quantity value`);
+      return res.status(400).json({ error: "Quantity must be a number" });
+    }
+
+    console.log(`  Updating database...`);
+    const result = await pool.query<Inventory>(
+      "UPDATE inventory SET quantity = ? WHERE id = ?",
+      [quantity, id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Inventory item not found`);
+      return res.status(404).json({ error: "Inventory item not found" });
+    }
+
+    console.log(`  [SUCCESS] Inventory quantity updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating inventory quantity:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update inventory quantity" });
+  }
+});
+
 router.post("menu-item/insert", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [MANAGER] Insert new menu item`);
