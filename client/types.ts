@@ -83,12 +83,27 @@ export interface SalesByItem {
   qty_sold: number;
 }
 
-export type Ingredient = {
-  name: string
-  quantity: number
-  unit?: string
-  category?: string
-  reorder_threshold?: number
+export interface ProductUse {
+  id: number;
+  name: string;
+  category: string;
+  unit: string;
+  quantity_used: number;
+  quantity_left: number;
+  needs_restock: string;
 }
+
+export interface TopItems {
+  name: string;
+  quantity: number;
+}
+
+export type Ingredient = {
+  name: string;
+  quantity: number;
+  unit?: string;
+  category?: string;
+  reorder_threshold?: number;
+};
 
 export type { Product, ComboSelection, OrderDetails };

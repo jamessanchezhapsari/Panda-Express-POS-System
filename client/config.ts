@@ -42,6 +42,11 @@ export const API_ENDPOINTS = {
   },
   MANAGER: {
     XREPORT: `${API_BASE_URL}/api/manager/xreport`,
+    ZREPORT: `${API_BASE_URL}/api/manager/zreport`,
+    PRODUCT_USE: (startTime: string, endTime: string) =>
+      `${API_BASE_URL}/api/manager/productuse/${startTime}/${endTime}`,
+    TOP_ITEMS: (startTime: string, endTime: string) =>
+      `${API_BASE_URL}/api/manager/topitems/${startTime}/${endTime}`,
     INVENTORY: `${API_BASE_URL}/api/manager/inventory`,
     RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
     RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
@@ -54,5 +59,10 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/manager/inventory/${id}/availability`,
     UPDATE_MENU_AVAILABILITY: (id: string | number) =>
       `${API_BASE_URL}/api/manager/menu-item/${id}/availability`,
+    INSERT_EMPLOYEE: `${API_BASE_URL}/api/manager/employee/insert`,
+    UPDATE_EMPLOYEE_ROLE: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/employee/${id}/role`,
+    DELETE_EMPLOYEE: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/employee/${id}/delete`,
   },
 } as const;

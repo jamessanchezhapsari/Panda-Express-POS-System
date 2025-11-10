@@ -79,14 +79,14 @@ export interface Employee {
 }
 
 export interface SalesByItem {
-  id: number;
-  name: string;
+  item_id: number;
+  item_name: string;
   category: string;
-  sold: number;
+  qty_sold: number;
 }
 
 export interface SalesByDay {
   day: Date;
-  revenue: string;
+  revenue: number;
   orders: number;
 }

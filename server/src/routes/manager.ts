@@ -1,7 +1,7 @@
 import express from "express";
 import pool from "../db.js";
 import {
-  TopItems, 
+  TopItems,
   XReport,
   Inventory,
   RestockHistory,
@@ -17,15 +17,13 @@ const router = express.Router();
 // HELPER FUNCTIONS:
 
 // Helper method to check if ID already exists
-function idExists(table: string, id: number){
-    var sql = "SELECT 1 FROM " + table + " WHERE id = ?";
-    try {
-    console.log(`  Querying product usage for given timestamps...`);
+async function idExists(table: string, id: number): Promise<boolean> {
+  try {
     const result = await pool.query(
-      "SELECT 1 FROM " + table + " WHERE id = $1", [id]
+      "SELECT 1 FROM " + table + " WHERE id = $1",
+      [id]
     );
-
-    result.json(result.rows.length == 1);
+    return result.rows.length === 1;
   } catch (err) {
     return false;
   }
@@ -62,33 +60,32 @@ function nextId(table: string){
     return id;
 } */
 
-
-
 // Get Product Usage
 router.get("/productuse/:startTime/:endTime/", async (req, res) => {
   const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [MANAGER] Get Top Items`);
+  console.log(`\n[${timestamp}] [MANAGER] Get Product Usage`);
 
   try {
     console.log(`  Querying product usage for given timestamps...`);
     const result = await pool.query<ProductUse>(
       `SELECT
-                mii.inventory_id AS inventory_id,
-                inv.name         AS ingredient_name,
+                mii.inventory_id AS id,
+                inv.name         AS name,
                 inv.category     AS category,
                 inv.unit         AS unit,
-                ROUND(SUM(mii.quantity), 2) AS qty_used,
-                ROUND(inv.quantity, 2)      AS qty_left,
+                ROUND(SUM(mii.quantity), 2) AS quantity_used,
+                ROUND(inv.quantity, 2)      AS quantity_left,
                 CASE WHEN inv.quantity <= inv.reorder_threshold THEN 'YES' ELSE 'NO' END AS needs_restock
                 FROM payment p
                 JOIN order_combo oc ON oc.order_id = p.order_id
                 JOIN combo_item ci  ON ci.combo_id = oc.id
                 JOIN menu_item_ingredient mii ON mii.menu_item_id = ci.menu_item_id
                 JOIN inventory inv ON inv.id = mii.inventory_id AND mii.unit = inv.unit
-                WHERE p.timestamp >= ?::timestamp
-                AND p.timestamp <  (?::timestamp)
+                WHERE p.timestamp >= $1::timestamp
+                AND p.timestamp <  $2::timestamp
                 GROUP BY mii.inventory_id, inv.name, inv.category, inv.unit, inv.quantity, inv.reorder_threshold
-                ORDER BY category, ingredient_name, unit`, [req.params.startTime, req.params.endTime]
+                ORDER BY category, name, unit`,
+      [req.params.startTime, req.params.endTime]
     );
 
     console.log(`  [OK] Query successful`);
@@ -97,7 +94,7 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
   } catch (err) {
     console.error(`  [ERROR] Error fetching product usage:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to product usage" });
+    res.status(500).json({ error: "Failed to fetch product usage" });
   }
 });
 
@@ -109,16 +106,17 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
   try {
     console.log(`  Querying top items for given timestamps...`);
     const result = await pool.query<TopItems>(
-      `SELECT mi.name, COUNT(*) AS qty
+      `SELECT mi.name, COUNT(*) AS quantity
                 FROM order_combo oc
                 JOIN "order" o ON o.id = oc.order_id
                 JOIN combo_item ci ON ci.combo_id = oc.id
                 JOIN menu_item mi ON mi.id = ci.menu_item_id
-                WHERE o.order_timestamp >= ?::date
-                  AND o.order_timestamp < (?::date + INTERVAL '1 day')
+                WHERE o.order_timestamp >= $1::date
+                  AND o.order_timestamp < ($2::date + INTERVAL '1 day')
                 GROUP BY mi.name
-                ORDER BY qty DESC, mi.name
-                LIMIT 50`, [req.params.startTime, req.params.endTime]
+                ORDER BY quantity DESC, mi.name
+                LIMIT 50`,
+      [req.params.startTime, req.params.endTime]
     );
 
     console.log(`  [OK] Query successful`);
@@ -127,7 +125,7 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
   } catch (err) {
     console.error(`  [ERROR] Error fetching top items:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to top items" });
+    res.status(500).json({ error: "Failed to fetch top items" });
   }
 });
 
@@ -163,26 +161,22 @@ router.get("/xreport/", async (req, res) => {
 
 var ENABLE_Z_REPORT_RESET = false;
 
-
 // Get Z-Report
 router.get("/zreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Z-Report`);
 
   try {
-
     const checkSQL = await pool.query(
       `SELECT MAX(order_timestamp) AS last_order
                 FROM "order"
                 WHERE DATE(order_timestamp) = CURRENT_DATE`
     );
 
-    if(checkSQL.rows.length == 0){
-      const emptySQL = await pool.query("SELECT 0::integer AS hour, 0::bigint AS orders, 0::numeric AS revenue WHERE false");
-      return emptySQL;
+    if (checkSQL.rows.length == 0 || !checkSQL.rows[0].last_order) {
+      console.log(`  [OK] No orders today - returning empty result`);
+      return res.json([]);
     }
-
-
 
     console.log(`  Querying Z-Report... `);
     const result = await pool.query<XReport>(
@@ -208,15 +202,13 @@ router.get("/zreport/", async (req, res) => {
 
     console.log(`  [OK] Query successful`);
 
-    if(ENABLE_Z_REPORT_RESET){
+    if (ENABLE_Z_REPORT_RESET) {
       const archiveSQL = await pool.query(`
         UPDATE "order"
                     SET order_timestamp = order_timestamp - INTERVAL '1 day'
                     WHERE DATE(order_timestamp) = CURRENT_DATE
         `);
-
     }
-
 
     res.json(result.rows);
   } catch (err) {
@@ -225,7 +217,6 @@ router.get("/zreport/", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch z-report" });
   }
 });
-
 
 // List Restock History
 router.get("/restockhistory/", async (req, res) => {
@@ -346,7 +337,6 @@ router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch sales by item" });
   }
 });
-
 
 // Realized some of the functions i added were redundant from other files
 /*
@@ -572,29 +562,27 @@ router.patch("/menu-item/:id/price", async (req, res) => {
 });
 */
 
+router.post("/employee/insert", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
 
-router.post("employee/insert", async (req, res) => {
-    const timestamp = new Date().toISOString();
-    console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
-
-    try {
-    const {name, role} = req.body;
+  try {
+    const { name, role } = req.body;
 
     console.log(`  Updating database...`);
-    const result = await pool.query<MenuItem>(
-      "INSERT INTO employee (id, name, role) VALUES ($1, $2)",
+    const result = await pool.query<Employee>(
+      "INSERT INTO employee (name, role) VALUES ($1, $2) RETURNING *",
       [name, role]
     );
 
-    console.log(`  [SUCCESS] Employee reated successfully`);
+    console.log(`  [SUCCESS] Employee created successfully`);
+    res.json(result.rows[0]);
   } catch (err) {
     console.error(`  [ERROR] Error creating employee:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to create employee" });
   }
-
 });
-
 
 // Update employee role
 router.patch("/employee/:id/role", async (req, res) => {
@@ -605,7 +593,7 @@ router.patch("/employee/:id/role", async (req, res) => {
     const { id } = req.params;
     const { role } = req.body;
 
-    console.log(`  Menu Item ID: ${id}`);
+    console.log(`  Employee ID: ${id}`);
     console.log(`  New role: ${role}`);
 
     if (typeof role !== "string") {
@@ -614,8 +602,8 @@ router.patch("/employee/:id/role", async (req, res) => {
     }
 
     console.log(`  Updating database...`);
-    const result = await pool.query<MenuItem>(
-      "UPDATE app_user SET role = ? WHERE employee_id = ?",
+    const result = await pool.query<Employee>(
+      "UPDATE app_user SET role = $1 WHERE employee_id = $2 RETURNING *",
       [role, id]
     );
 
@@ -642,12 +630,14 @@ router.delete("/employee/:id/delete", async (req, res) => {
     const { id } = req.params;
     const { currId } = req.body;
 
-    console.log(`  Delete role: ${id}`);
-    console.log(`  Your Role: ${role}`);
+    console.log(`  Delete employee ID: ${id}`);
+    console.log(`  Current user ID: ${currId}`);
 
     if (id == currId) {
-      console.log(`  [FAIL] Cannot be same ID`);
-      return res.status(400).json({ error: "Can't delete yourself in same session" });
+      console.log(`  [FAIL] Cannot delete yourself`);
+      return res
+        .status(400)
+        .json({ error: "Can't delete yourself in same session" });
     }
 
     console.log(`  Updating database...`);
@@ -656,22 +646,23 @@ router.delete("/employee/:id/delete", async (req, res) => {
       [id]
     );
 
-    
     const res2 = await pool.query<Employee>(
-      "DELETE FROM app_user WHERE employee_id = $1", [id]
+      "DELETE FROM app_user WHERE employee_id = $1",
+      [id]
     );
 
     const res3 = await pool.query<Employee>(
-      "DELETE FROM current_employee WHERE id  = $1", [id]
-    )
+      "DELETE FROM current_employee WHERE id  = $1",
+      [id]
+    );
 
     console.log(`  [SUCCESS] Employee deleted successfully`);
+    res.json({ success: true, message: "Employee deleted successfully" });
   } catch (err) {
     console.error(`  [ERROR] Error deleting employee:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to delete employee" });
   }
 });
-
 
 export default router;
