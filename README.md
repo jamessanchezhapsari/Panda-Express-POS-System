@@ -77,16 +77,6 @@ project3/
 │   ├── generate_tables.py    # Generate SQL tables
 │   ├── sql_script.py         # SQL generation utilities
 │   └── constants.py          # Database constants
-├── generated_sql/            # Generated SQL files (gitignored)
-│   ├── employees.sql
-│   ├── inventory.sql
-│   ├── menu_items.sql
-│   ├── orders.sql
-│   └── ... (other SQL files)
-├── docs/                     # Project documentation (gitignored)
-│   ├── PRODUCT_BACKLOG.md
-│   ├── SPRINT_1_BACKLOG.md
-│   └── Sprint Tables - *.csv
 ├── package.json              # Root dependencies & scripts
 ├── vite.config.ts           # Vite configuration
 ├── tailwind.config.js       # Tailwind CSS configuration
