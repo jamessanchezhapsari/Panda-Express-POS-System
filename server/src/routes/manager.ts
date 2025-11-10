@@ -170,7 +170,7 @@ router.get("/zreport/", async (req, res) => {
     const checkSQL = await pool.query(
       `SELECT MAX(order_timestamp) AS last_order
                 FROM "order"
-                WHERE DATE(order_timestamp) = CURRENT_DATE`
+                WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')`
     );
 
     if (checkSQL.rows.length == 0 || !checkSQL.rows[0].last_order) {
@@ -181,12 +181,12 @@ router.get("/zreport/", async (req, res) => {
     console.log(`  Querying Z-Report... `);
     const result = await pool.query<XReport>(
       `SELECT
-                    EXTRACT(HOUR FROM order_timestamp) AS hour,
+                    EXTRACT(HOUR FROM order_timestamp AT TIME ZONE 'America/Chicago') AS hour,
                     COUNT(*) AS orders,
                     COALESCE(SUM(total_price), 0) AS revenue
                 FROM "order"
-                WHERE DATE(order_timestamp) = CURRENT_DATE
-                GROUP BY EXTRACT(HOUR FROM order_timestamp)
+                WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
+                GROUP BY EXTRACT(HOUR FROM order_timestamp AT TIME ZONE 'America/Chicago')
 
                 UNION ALL
 
@@ -195,7 +195,7 @@ router.get("/zreport/", async (req, res) => {
                     COUNT(*) AS orders,
                     COALESCE(SUM(total_price), 0) AS revenue
                 FROM "order"
-                WHERE DATE(order_timestamp) = CURRENT_DATE
+                WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
 
                 ORDER BY hour`
     );
@@ -209,7 +209,7 @@ router.get("/zreport/", async (req, res) => {
       const archiveSQL = await pool.query(`
         UPDATE "order"
                     SET order_timestamp = order_timestamp - INTERVAL '1 day'
-                    WHERE DATE(order_timestamp) = CURRENT_DATE
+                    WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
         `);
       console.log(`  [RESET] ${archiveSQL.rowCount} orders archived`);
     }
