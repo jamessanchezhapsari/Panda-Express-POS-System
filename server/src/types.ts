@@ -8,6 +8,21 @@ export interface MenuItem {
   end_date: Date;
 }
 
+export interface ProductUse {
+  id: number;
+  name: string;
+  category: string;
+  unit: string;
+  quantity_used: number;
+  quantity_left: number;
+  needs_restock: string;
+}
+
+export interface TopItems {
+  name: string;
+  quantity: number;
+}
+
 export interface Order {
   id?: number;
   employee_id: number;
