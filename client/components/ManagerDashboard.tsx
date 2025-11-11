@@ -588,16 +588,24 @@ export function ManagerDashboard({
   };
 
   const toggleMenuAvailability = async (id: string) => {
-    const currentAvailability = menuAvailability[id];
-    const newAvailability = !currentAvailability;
-
-    console.log('[ManagerDashboard] Toggling menu availability:', { id, from: currentAvailability, to: newAvailability });
-
-    // Optimistically update UI
-    setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
-
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id), {
+      console.log('[ManagerDashboard] Toggle menu availability - START');
+      console.log('[ManagerDashboard] Item ID:', id);
+      console.log('[ManagerDashboard] Current availability state:', menuAvailability[id]);
+
+      const currentAvailability = menuAvailability[id] ?? true;
+      const newAvailability = !currentAvailability;
+
+      console.log('[ManagerDashboard] Will change from', currentAvailability, 'to', newAvailability);
+
+      // Optimistically update UI
+      setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
+      const url = API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id);
+      console.log('[ManagerDashboard] Request URL:', url);
+      console.log('[ManagerDashboard] Request body:', { availability: newAvailability });
+
+      const response = await fetch(url, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -606,18 +614,42 @@ export function ManagerDashboard({
         body: JSON.stringify({ availability: newAvailability }),
       });
 
+      console.log('[ManagerDashboard] Response status:', response.status);
+      console.log('[ManagerDashboard] Response ok:', response.ok);
+
       if (!response.ok) {
-        throw new Error('Failed to update menu item availability');
+        const errorText = await response.text();
+        console.error('[ManagerDashboard] Error response text:', errorText);
+
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch {
+          errorData = { error: errorText || 'Unknown error' };
+        }
+
+        throw new Error(errorData.error || `Server returned ${response.status}`);
       }
 
       const updatedItem = await response.json();
-      console.log('[ManagerDashboard] Menu item availability updated successfully:', updatedItem);
-      setSuccessMessage(`Menu item "${updatedItem.name}" availability updated`);
+      console.log('[ManagerDashboard] Success! Updated item:', updatedItem);
+
+      // Update products list
+      setProducts(prev => prev.map(p =>
+        p.id === id ? { ...p, availability: newAvailability } : p
+      ));
+
+      setSuccessMessage(`Menu item "${updatedItem.name}" availability updated to ${newAvailability ? 'Available' : 'Unavailable'}`);
     } catch (err) {
-      console.error('[ManagerDashboard] Error updating menu item availability:', err);
-      // Revert on error
+      console.error('[ManagerDashboard] ERROR in toggleMenuAvailability:', err);
+      console.error('[ManagerDashboard] Error stack:', err instanceof Error ? err.stack : 'N/A');
+
+      // Revert optimistic update on error
+      const currentAvailability = menuAvailability[id] ?? true;
       setMenuAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
-      setError(err instanceof Error ? err.message : 'Failed to update menu item availability');
+
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update menu item availability';
+      setError(errorMessage);
     }
   };
 
