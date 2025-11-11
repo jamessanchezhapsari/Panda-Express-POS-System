@@ -28,7 +28,7 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
@@ -86,7 +86,7 @@ export function ManagerDashboard({
   const [dateTo, setDateTo] = useState(formatDate(today));
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'salesbyday' | 'salesbyitem' | 'restockreport' | 'restockhistory'>('orders');
+  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'topitems' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
   const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
@@ -94,8 +94,10 @@ export function ManagerDashboard({
   const inventoryManagementRef = useRef<InventoryManagementHandle>(null);
 
   // API Data States
-  // API Data States
   const [xReportData, setXReportData] = useState<XReport[]>([]);
+  const [zReportData, setZReportData] = useState<XReport[]>([]);
+  const [productUseData, setProductUseData] = useState<ProductUse[]>([]);
+  const [topItemsData, setTopItemsData] = useState<TopItems[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [restockReport, setRestockReport] = useState<Inventory[]>([]);
@@ -131,6 +133,15 @@ export function ManagerDashboard({
   // Inventory Dialog Management
   const [showUpdateQtyDialog, setShowUpdateQtyDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showDeleteInventoryDialog, setShowDeleteInventoryDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+
+  // Employee Dialog Management
+  const [showAddEmployeeDialog, setShowAddEmployeeDialog] = useState(false);
+  const [showUpdateRoleDialog, setShowUpdateRoleDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showDeleteEmployeeDialog, setShowDeleteEmployeeDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+
+  // Employee Form fields
+  const [newEmployee, setNewEmployee] = useState({ name: "", role: "" });
+  const [newRole, setNewRole] = useState("");
 
   // For quantity input field
   const [newQuantity, setNewQuantity] = useState<number | "">("");
@@ -343,7 +354,76 @@ export function ManagerDashboard({
     } finally {
       setIsLoading(false);
     }
-  };  const fetchRestockReport = async () => {
+  };
+
+  const fetchProductUse = async () => {
+    console.log('[ManagerDashboard] Fetching product usage...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      // Convert date strings to timestamps for the API
+      const startTime = `${dateFrom}T00:00:00`;
+      const endTime = `${dateTo}T23:59:59`;
+
+      const response = await fetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(startTime, endTime), {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch product usage');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Product usage data:', data.length, 'items');
+      setProductUseData(data);
+      setActiveReport('productuse');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch product usage');
+      console.error('[ManagerDashboard] Error fetching product usage:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchTopItems = async () => {
+    console.log('[ManagerDashboard] Fetching top items...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch top items');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Top items data:', data.length, 'items');
+      setTopItemsData(data);
+      setActiveReport('topitems');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch top items');
+      console.error('[ManagerDashboard] Error fetching top items:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchZReport = async () => {
+    console.log('[ManagerDashboard] Fetching Z-Report...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(API_ENDPOINTS.MANAGER.ZREPORT, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch Z-Report');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Z-Report data:', data);
+      setZReportData(data);
+      setActiveReport('zreport');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch Z-Report');
+      console.error('[ManagerDashboard] Error fetching Z-Report:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchRestockReport = async () => {
     console.log('[ManagerDashboard] Fetching restock report...');
     setIsLoading(true);
     setError(null);
@@ -527,8 +607,7 @@ export function ManagerDashboard({
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(errorData.error || 'Failed to update menu item availability');
+        throw new Error('Failed to update menu item availability');
       }
 
       const updatedItem = await response.json();
@@ -589,12 +668,14 @@ export function ManagerDashboard({
   };
 
   const handleZReportRequest = () => setShowZConfirm(true);
-  const handleZReportConfirm = () => {
+  const handleZReportConfirm = async () => {
     setShowZConfirm(false);
+    await fetchZReport();
     setShowZReport(true);
   };
   const handleZReportClose = () => {
     setShowZReport(false);
+    setZReportData([]);
     onResetDailySales?.();
   };
 
@@ -795,7 +876,22 @@ export function ManagerDashboard({
                 >
                   Sales by Item
                 </Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Product Use</Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
+                  onClick={fetchProductUse}
+                  disabled={isLoading}
+                >
+                  Product Use
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
+                  onClick={fetchTopItems}
+                  disabled={isLoading}
+                >
+                  Top Items
+                </Button>
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
@@ -1103,6 +1199,118 @@ export function ManagerDashboard({
                     </ScrollArea>
                   </>
                 )}
+
+                {activeReport === 'productuse' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Product Usage Report</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Close Report
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Ingredient usage breakdown from {dateFrom} to {dateTo}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>ID</TableHead>
+                              <TableHead>Ingredient Name</TableHead>
+                              <TableHead>Category</TableHead>
+                              <TableHead>Unit</TableHead>
+                              <TableHead className="text-right">Qty Used</TableHead>
+                              <TableHead className="text-right">Qty Left</TableHead>
+                              <TableHead>Needs Restock</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {productUseData.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={7} className="text-center text-muted-foreground">
+                                  No product usage data for this period
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              productUseData.map((item) => (
+                                <TableRow key={item.id}>
+                                  <TableCell>{item.id}</TableCell>
+                                  <TableCell>{item.name}</TableCell>
+                                  <TableCell className="capitalize">{item.category}</TableCell>
+                                  <TableCell>{item.unit}</TableCell>
+                                  <TableCell className="text-right">{item.quantity_used}</TableCell>
+                                  <TableCell className="text-right">{item.quantity_left}</TableCell>
+                                  <TableCell>
+                                    <Badge variant={item.needs_restock === 'YES' ? 'destructive' : 'secondary'}>
+                                      {item.needs_restock}
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
+                {activeReport === 'topitems' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3>Top Selling Items</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Close Report
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Top 50 best-selling items from {dateFrom} to {dateTo}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Rank</TableHead>
+                              <TableHead>Item Name</TableHead>
+                              <TableHead className="text-right">Quantity Sold</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {topItemsData.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={3} className="text-center text-muted-foreground">
+                                  No sales data for this period
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              topItemsData.map((item, index) => (
+                                <TableRow key={index}>
+                                  <TableCell>
+                                    <Badge variant={index < 3 ? 'default' : 'outline'}>
+                                      #{index + 1}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>{item.name}</TableCell>
+                                  <TableCell className="text-right">{item.quantity}</TableCell>
+                                </TableRow>
+                              ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
               </div>
             </div>
           </TabsContent>
@@ -1398,9 +1606,9 @@ export function ManagerDashboard({
           <TabsContent value="employees" className="mt-0">
             <div className="space-y-4">
               <div className="flex gap-2">
-                <Button variant="outline" className="h-9 px-3 text-sm">Add Employee</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Update Role</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm">Delete Employee</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowAddEmployeeDialog(true)}>Add Employee</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowUpdateRoleDialog({ open: true, id: null })}>Update Role</Button>
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteEmployeeDialog({ open: true, id: null })}>Delete Employee</Button>
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
@@ -1481,72 +1689,72 @@ export function ManagerDashboard({
 
           <div className="flex-1 overflow-y-auto px-6 min-h-0">
             <div className="space-y-6 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="border rounded-lg p-4">
-                  <p className="text-muted-foreground text-sm">Total Orders</p>
-                  <p className="text-2xl">{calculateDailyTotals().totalOrders}</p>
+              {isLoading ? (
+                <div className="flex items-center justify-center p-8">
+                  <RefreshCw className="w-8 h-8 animate-spin" />
                 </div>
-                <div className="border rounded-lg p-4">
-                  <p className="text-muted-foreground text-sm">Total Revenue</p>
-                  <p className="text-2xl">${calculateDailyTotals().totalRevenue.toFixed(2)}</p>
+              ) : zReportData.length === 0 ? (
+                <div className="text-center text-muted-foreground p-8">
+                  No sales data for today
                 </div>
-                <div className="border rounded-lg p-4">
-                  <p className="text-muted-foreground text-sm">Total Items Sold</p>
-                  <p className="text-2xl">{calculateDailyTotals().totalItems}</p>
-                </div>
-                <div className="border rounded-lg p-4">
-                  <p className="text-muted-foreground text-sm">Avg Order Value</p>
-                  <p className="text-2xl">${calculateDailyTotals().averageOrderValue.toFixed(2)}</p>
-                </div>
-              </div>
+              ) : (
+                <>
+                  {/* Summary row (hour === 999) */}
+                  {(() => {
+                    const summaryRow = zReportData.find(row => Number(row.hour) === 999);
+                    const hourlyRows = zReportData.filter(row => Number(row.hour) !== 999);
 
-              <Separator />
+                    return (
+                      <>
+                        {summaryRow && (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="border rounded-lg p-4">
+                              <p className="text-muted-foreground text-sm">Total Orders</p>
+                              <p className="text-2xl">{summaryRow.orders}</p>
+                            </div>
+                            <div className="border rounded-lg p-4">
+                              <p className="text-muted-foreground text-sm">Total Revenue</p>
+                              <p className="text-2xl">${Number(summaryRow.revenue).toFixed(2)}</p>
+                            </div>
+                          </div>
+                        )}
 
-              <div>
-                <h4 className="mb-3">Hourly Breakdown</h4>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Hour</TableHead>
-                      <TableHead className="text-right">Orders</TableHead>
-                      <TableHead className="text-right">Revenue</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {generateHourlySales()
-                      .filter((h) => h.orders > 0)
-                      .map((data) => (
-                        <TableRow key={data.hour}>
-                          <TableCell>{data.hour}</TableCell>
-                          <TableCell className="text-right">{data.orders}</TableCell>
-                          <TableCell className="text-right">${data.revenue.toFixed(2)}</TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
+                        <Separator />
 
-              <Separator />
-
-              <div>
-                <h4 className="mb-3">Sales by Category</h4>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Category</TableHead>
-                      <TableHead className="text-right">Revenue</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {Object.entries(calculateDailyTotals().categoryTotals).map(([category, revenue]) => (
-                      <TableRow key={category}>
-                        <TableCell className="capitalize">{category}</TableCell>
-                        <TableCell className="text-right">${revenue.toFixed(2)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                        <div>
+                          <h4 className="mb-3">Hourly Breakdown</h4>
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Hour</TableHead>
+                                <TableHead className="text-right">Orders</TableHead>
+                                <TableHead className="text-right">Revenue</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {hourlyRows.length === 0 ? (
+                                <TableRow>
+                                  <TableCell colSpan={3} className="text-center text-muted-foreground">
+                                    No hourly data
+                                  </TableCell>
+                                </TableRow>
+                              ) : (
+                                hourlyRows.map((data) => (
+                                  <TableRow key={data.hour}>
+                                    <TableCell>{formatHour(Number(data.hour))}</TableCell>
+                                    <TableCell className="text-right">{data.orders}</TableCell>
+                                    <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
+                                  </TableRow>
+                                ))
+                              )}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
             </div>
           </div>
         </DialogContent>
@@ -2099,6 +2307,224 @@ export function ManagerDashboard({
                 }}
               >
                 Delete
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Employee Management Dialogs */}
+      {/* Add Employee Dialog */}
+      <Dialog open={showAddEmployeeDialog} onOpenChange={setShowAddEmployeeDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Employee</DialogTitle>
+            <DialogDescription>Create a new employee account</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label>Name</Label>
+            <Input
+              placeholder="Employee full name"
+              value={newEmployee.name}
+              onChange={(e) => setNewEmployee({ ...newEmployee, name: e.target.value })}
+            />
+
+            <Label>Role</Label>
+            <Input
+              placeholder="e.g., manager, cashier"
+              value={newEmployee.role}
+              onChange={(e) => setNewEmployee({ ...newEmployee, role: e.target.value })}
+            />
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowAddEmployeeDialog(false);
+                  setNewEmployee({ name: "", role: "" });
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    if (!newEmployee.name || !newEmployee.role) {
+                      setError("Please provide both name and role");
+                      return;
+                    }
+
+                    const res = await fetch(API_ENDPOINTS.MANAGER.INSERT_EMPLOYEE, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      credentials: "include",
+                      body: JSON.stringify(newEmployee),
+                    });
+
+                    if (!res.ok) throw new Error("Failed to add employee");
+
+                    setSuccessMessage("Employee added successfully!");
+                    await fetchEmployees();
+                    setShowAddEmployeeDialog(false);
+                    setNewEmployee({ name: "", role: "" });
+                  } catch (err) {
+                    console.error(err);
+                    setError(err instanceof Error ? err.message : "Error adding employee");
+                  }
+                }}
+              >
+                Add Employee
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Update Role Dialog */}
+      <Dialog
+        open={showUpdateRoleDialog.open}
+        onOpenChange={(o) => setShowUpdateRoleDialog({ open: o, id: null })}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Employee Role</DialogTitle>
+            <DialogDescription>Change the role of an existing employee</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label>Employee ID</Label>
+            <Input
+              type="number"
+              placeholder="e.g., 12345"
+              value={showUpdateRoleDialog.id || ""}
+              onChange={(e) =>
+                setShowUpdateRoleDialog({
+                  ...showUpdateRoleDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <Label>New Role</Label>
+            <Input
+              placeholder="e.g., manager, cashier"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value)}
+            />
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowUpdateRoleDialog({ open: false, id: null });
+                  setNewRole("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    if (!showUpdateRoleDialog.id || !newRole) {
+                      setError("Please provide both employee ID and new role");
+                      return;
+                    }
+
+                    const res = await fetch(
+                      API_ENDPOINTS.MANAGER.UPDATE_EMPLOYEE_ROLE(showUpdateRoleDialog.id),
+                      {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        credentials: "include",
+                        body: JSON.stringify({ role: newRole }),
+                      }
+                    );
+
+                    if (!res.ok) throw new Error("Failed to update role");
+
+                    setSuccessMessage("Employee role updated successfully!");
+                    await fetchEmployees();
+                    setShowUpdateRoleDialog({ open: false, id: null });
+                    setNewRole("");
+                  } catch (err) {
+                    console.error(err);
+                    setError(err instanceof Error ? err.message : "Error updating role");
+                  }
+                }}
+              >
+                Update Role
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Employee Dialog */}
+      <Dialog
+        open={showDeleteEmployeeDialog.open}
+        onOpenChange={(o) => setShowDeleteEmployeeDialog({ open: o, id: null })}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Employee</DialogTitle>
+            <DialogDescription>
+              This will deactivate the employee account. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Label>Employee ID</Label>
+            <Input
+              type="number"
+              placeholder="e.g., 12345"
+              value={showDeleteEmployeeDialog.id || ""}
+              onChange={(e) =>
+                setShowDeleteEmployeeDialog({
+                  ...showDeleteEmployeeDialog,
+                  id: Number(e.target.value),
+                })
+              }
+            />
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteEmployeeDialog({ open: false, id: null })}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={async () => {
+                  try {
+                    if (!showDeleteEmployeeDialog.id) {
+                      setError("Please enter an employee ID");
+                      return;
+                    }
+
+                    const res = await fetch(
+                      API_ENDPOINTS.MANAGER.DELETE_EMPLOYEE(showDeleteEmployeeDialog.id),
+                      {
+                        method: "DELETE",
+                        headers: { "Content-Type": "application/json" },
+                        credentials: "include",
+                        body: JSON.stringify({ currId: currentUser?.employee_id }),
+                      }
+                    );
+
+                    if (!res.ok) {
+                      const errorData = await res.json();
+                      throw new Error(errorData.error || "Failed to delete employee");
+                    }
+
+                    setSuccessMessage("Employee deleted successfully!");
+                    await fetchEmployees();
+                    setShowDeleteEmployeeDialog({ open: false, id: null });
+                  } catch (err) {
+                    console.error(err);
+                    setError(err instanceof Error ? err.message : "Error deleting employee");
+                  }
+                }}
+              >
+                Delete Employee
               </Button>
             </div>
           </div>

@@ -465,7 +465,7 @@ router.patch("/inventory/:id/quantity", async (req, res) => {
 
 
 
-router.post("/menu-item/insert", async (req, res) => {
+router.post("menu-item/insert", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [MANAGER] Insert new menu item`);
 
