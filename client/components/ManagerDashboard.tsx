@@ -32,26 +32,9 @@ import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesBy
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
-
-interface CartItem {
-  product: Product;
-  quantity: number;
-}
-
-interface Order {
-  id: string;
-  items: CartItem[];
-  orderDetails: {
-    name: string;
-    email: string;
-    phone: string;
-    address: string;
-    deliveryMethod: string;
-    notes: string;
-  };
-  timestamp: Date;
-  total: number;
-}
+import { CartItem, Order } from "./manager/types";
+import { ZReportDialog } from "./manager/ZReportDialog";
+import { formatHour, getTodayString, formatDate } from "./manager/utils";
 
 interface ManagerDashboardProps {
   orders: Order[];
@@ -77,10 +60,6 @@ export function ManagerDashboard({
   const today = new Date();
   const oneMonthAgo = new Date(today);
   oneMonthAgo.setMonth(today.getMonth() - 1);
-
-  const formatDate = (date: Date) => {
-    return date.toISOString().split('T')[0];
-  };
 
   const [dateFrom, setDateFrom] = useState(formatDate(oneMonthAgo));
   const [dateTo, setDateTo] = useState(formatDate(today));
@@ -546,13 +525,6 @@ export function ManagerDashboard({
     fetchMenuItems(); // Refresh on mount
   }, []);
 
-  const formatHour = (hour: number): string => {
-    if (hour === 0) return '12:00 AM';
-    if (hour < 12) return `${hour}:00 AM`;
-    if (hour === 12) return '12:00 PM';
-    return `${hour - 12}:00 PM`;
-  };
-
   const toggleInventoryAvailability = async (id: string) => {
     const currentAvailability = inventoryAvailability[id];
     const newAvailability = !currentAvailability;
@@ -652,8 +624,6 @@ export function ManagerDashboard({
       setError(errorMessage);
     }
   };
-
-  const getTodayString = () => new Date().toISOString().split("T")[0];
 
   const getTodayOrders = () => {
     const today = getTodayString();
@@ -1693,104 +1663,15 @@ export function ManagerDashboard({
         </div>
       </Tabs>
 
-      {/* Z-Report Confirmation */}
-      <AlertDialog open={showZConfirm} onOpenChange={setShowZConfirm}>
-        <AlertDialogContent className="max-w-lg">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Z-Report</AlertDialogTitle>
-            <AlertDialogDescription>
-              The Z-Report resets all daily totals to zero. Run only when closing for the day.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleZReportConfirm}>Run Z-Report</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Z-Report Dialog */}
-      <Dialog open={showZReport} onOpenChange={handleZReportClose}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          <div className="px-6 pt-6 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-2xl">Z-Report - End of Day ({getTodayString()})</DialogTitle>
-              <DialogDescription className="text-base">Final daily sales report. Closing will reset totals.</DialogDescription>
-            </DialogHeader>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-6 min-h-0">
-            <div className="space-y-6 py-4">
-              {isLoading ? (
-                <div className="flex items-center justify-center p-8">
-                  <RefreshCw className="w-8 h-8 animate-spin" />
-                </div>
-              ) : zReportData.length === 0 ? (
-                <div className="text-center text-muted-foreground p-8">
-                  No sales data for today
-                </div>
-              ) : (
-                <>
-                  {/* Summary row (hour === 999) */}
-                  {(() => {
-                    const summaryRow = zReportData.find(row => Number(row.hour) === 999);
-                    const hourlyRows = zReportData.filter(row => Number(row.hour) !== 999);
-
-                    return (
-                      <>
-                        {summaryRow && (
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="border rounded-lg p-4">
-                              <p className="text-muted-foreground text-sm">Total Orders</p>
-                              <p className="text-2xl">{summaryRow.orders}</p>
-                            </div>
-                            <div className="border rounded-lg p-4">
-                              <p className="text-muted-foreground text-sm">Total Revenue</p>
-                              <p className="text-2xl">${Number(summaryRow.revenue).toFixed(2)}</p>
-                            </div>
-                          </div>
-                        )}
-
-                        <Separator />
-
-                        <div>
-                          <h4 className="mb-3">Hourly Breakdown</h4>
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Hour</TableHead>
-                                <TableHead className="text-right">Orders</TableHead>
-                                <TableHead className="text-right">Revenue</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {hourlyRows.length === 0 ? (
-                                <TableRow>
-                                  <TableCell colSpan={3} className="text-center text-muted-foreground">
-                                    No hourly data
-                                  </TableCell>
-                                </TableRow>
-                              ) : (
-                                hourlyRows.map((data) => (
-                                  <TableRow key={data.hour}>
-                                    <TableCell>{formatHour(Number(data.hour))}</TableCell>
-                                    <TableCell className="text-right">{data.orders}</TableCell>
-                                    <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
-                                  </TableRow>
-                                ))
-                              )}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ZReportDialog
+        showZConfirm={showZConfirm}
+        setShowZConfirm={setShowZConfirm}
+        showZReport={showZReport}
+        handleZReportClose={handleZReportClose}
+        handleZReportConfirm={handleZReportConfirm}
+        isLoading={isLoading}
+        zReportData={zReportData}
+      />
 
       {/* Menu item Dialogs */}
       {/* ---------------- Add Item ---------------- */}
