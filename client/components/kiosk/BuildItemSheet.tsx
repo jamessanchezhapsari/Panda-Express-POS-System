@@ -372,7 +372,16 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         {/* Bottom Action Bar */}
         <div className="border-t p-4 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
           <div className="flex items-center gap-3">
-            {step > 1 && (
+            {step === 1 ? (
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-12 px-6 text-base"
+                onClick={handleCloseSheet}
+              >
+                Cancel
+              </Button>
+            ) : (
               <Button
                 variant="outline"
                 size="lg"
