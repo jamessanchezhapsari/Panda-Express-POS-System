@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { ItemCard } from "./ItemCard";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
@@ -184,11 +184,11 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   return (
-    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col gap-0 h-full max-h-screen [&>button]:hidden">
-        <SheetHeader className="border-b p-4 shrink-0">
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
+      <DialogContent className="max-w-5xl w-[90vw] h-[85vh] p-0 flex flex-col gap-0 overflow-hidden">
+        <DialogHeader className="border-b p-4 shrink-0">
           <div className="flex items-center justify-between">
-            <SheetTitle className="text-xl">Build Your {config.name}</SheetTitle>
+            <DialogTitle className="text-xl">Build Your {config.name}</DialogTitle>
             <Button
               variant="outline"
               size="sm"
@@ -198,9 +198,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               Cancel
             </Button>
           </div>
-          <SheetDescription className="sr-only">
+          <DialogDescription className="sr-only">
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
-          </SheetDescription>
+          </DialogDescription>
           <Progress value={currentProgress} className="h-2 mt-3" />
           <div className="flex items-center justify-between mt-3 gap-2">
             <div className={`flex items-center gap-2 text-sm ${step >= 1 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
@@ -228,7 +228,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               <span className="hidden sm:inline">Review</span>
             </div>
           </div>
-        </SheetHeader>
+        </DialogHeader>
 
         <div className="flex-1 overflow-y-auto">
           <div className="p-4">
@@ -412,7 +412,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             )}
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -158,13 +158,13 @@ export function KioskHome() {
               ))}
             </div>
 
-            <div className="flex justify-center gap-3 mt-3">
+            <div className="flex justify-center gap-1.5 mt-2">
               {dishes.map((_, index) => (
                 <button
                   key={index}
                   onClick={() => setCurrentIndex(index)}
-                  className={`h-1.5 rounded-full transition-all duration-500 ${
-                    index === currentIndex ? "w-12 bg-[#C8102E]" : "w-6 bg-neutral-300 hover:bg-neutral-400"
+                  className={`h-1 rounded-full transition-all duration-500 ${
+                    index === currentIndex ? "w-6 bg-[#C8102E]" : "w-3 bg-neutral-300 hover:bg-neutral-400"
                   }`}
                   aria-label={`Go to slide ${index + 1}`}
                 />
