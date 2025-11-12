@@ -220,7 +220,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               }`}>
                 {step > 2 ? <Check className="w-3 h-3" /> : "2"}
               </div>
-              <span className="hidden sm:inline">Entrees</span>
+              <span className="hid 656667556den sm:inline">Entrees</span>
             </div>
             <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
@@ -238,11 +238,11 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 1: Choose Side */}
             {step === 1 && (
               <>
-                <div className="mb-4">
-                  <h3 className="mb-1 text-lg">Choose Your Side</h3>
-                  <p className="text-muted-foreground text-sm">Select one option to continue</p>
+                <div className="mb-3">
+                  <h3 className="mb-1 text-base">Choose Your Side</h3>
+                  <p className="text-muted-foreground text-xs">Select one option to continue</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-4 gap-3">
                   {sides.map((side) => (
                     <ItemCard
                       key={side.id}
@@ -254,14 +254,14 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   ))}
                 </div>
                 {selectedSide && (
-                  <Card className="mt-4 p-3 bg-red-50 border-[#C8102E]/30">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
-                        <Check className="w-6 h-6 text-white" />
+                  <Card className="mt-3 p-2 bg-red-50 border-[#C8102E]/30">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
+                        <Check className="w-4 h-4 text-white" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-[14px] text-muted-foreground">Selected</p>
-                        <p className="font-medium">{selectedSide.name}</p>
+                        <p className="text-xs text-muted-foreground">Selected</p>
+                        <p className="font-medium text-sm">{selectedSide.name}</p>
                       </div>
                     </div>
                   </Card>
@@ -272,17 +272,17 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 2: Choose Entrees */}
             {step === 2 && (
               <>
-                <div className="mb-4">
+                <div className="mb-3">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-lg">Choose {maxEntrees} Entree{maxEntrees > 1 ? "s" : ""}</h3>
+                    <h3 className="text-base">Choose {maxEntrees} Entree{maxEntrees > 1 ? "s" : ""}</h3>
                     <Badge
                       variant={selectedEntrees.length === maxEntrees ? "default" : "outline"}
-                      className="text-sm px-3 py-1"
+                      className="text-xs px-2 py-0.5"
                     >
                       {selectedEntrees.length} / {maxEntrees}
                     </Badge>
                   </div>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground text-xs">
                     {selectedEntrees.length === 0
                       ? "Tap items to add to your order"
                       : selectedEntrees.length < maxEntrees
@@ -292,21 +292,21 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 </div>
 
                 {selectedEntrees.length > 0 && (
-                  <Card className="p-3 mb-4 bg-red-50 border-[#C8102E]/30">
-                    <h4 className="text-xs text-muted-foreground mb-2">Your Selections</h4>
-                    <div className="flex flex-wrap gap-2">
+                  <Card className="p-2 mb-3 bg-red-50 border-[#C8102E]/30">
+                    <h4 className="text-xs text-muted-foreground mb-1.5">Your Selections</h4>
+                    <div className="flex flex-wrap gap-1.5">
                       {selectedEntrees.map((entree, index) => (
                         <Badge
                           key={`${entree.id}-${index}`}
                           variant="secondary"
-                          className="text-xs px-2 py-1 gap-1"
+                          className="text-xs px-2 py-0.5 gap-1"
                         >
                           {entree.name}
                           <button
                             onClick={() => handleRemoveEntree(index)}
-                            className="ml-1 hover:text-destructive"
+                            className="ml-0.5 hover:text-destructive"
                           >
-                            <X className="w-4 h-4" />
+                            <X className="w-3 h-3" />
                           </button>
                         </Badge>
                       ))}
@@ -314,7 +314,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   </Card>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-4 gap-3">
                   {entrees.map((entree) => (
                     <ItemCard
                       key={entree.id}
