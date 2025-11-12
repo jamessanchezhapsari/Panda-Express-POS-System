@@ -200,7 +200,7 @@ export function KioskHome() {
                 </div>
               </button>
 
-              <button 
+              <button
                 onClick={() => setShowAccessibilityMenu(!showAccessibilityMenu)}
                 className="group relative h-32 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-4 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
               >
@@ -260,7 +260,7 @@ export function KioskHome() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowAccessibilityMenu(false)}>
           <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-4xl font-bold text-black mb-6">Accessibility Options</h2>
-            
+
             <div className="space-y-4">
               <button
                 onClick={() => setHighContrast(!highContrast)}
@@ -277,7 +277,7 @@ export function KioskHome() {
                 </div>
               </button>
 
-              <button 
+              <button
                 onClick={() => setColorBlindMode(!colorBlindMode)}
                 className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all"
               >
@@ -292,7 +292,7 @@ export function KioskHome() {
                 </div>
               </button>
 
-              <button 
+              <button
                 onClick={() => setLargeText(!largeText)}
                 className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all"
               >

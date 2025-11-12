@@ -15,7 +15,7 @@ export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white to-transparent border-t-2 border-gray-200 backdrop-blur-sm z-50">
-      <button 
+      <button
         className="group relative w-full h-20 bg-gradient-to-r from-[#C8102E] to-[#A00E25] rounded-2xl overflow-hidden shadow-[0_10px_40px_rgba(200,16,46,0.4)] hover:shadow-[0_20px_60px_rgba(200,16,46,0.6)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] border-2 border-white/20"
         onClick={onClick}
       >
@@ -38,4 +38,3 @@ export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
     </div>
   );
 }
-

@@ -13,10 +13,10 @@ interface ItemCardProps {
 
 export function ItemCard({ name, image, calories, premium, selected, onClick }: ItemCardProps) {
   return (
-    <Card 
+    <Card
       className={`group cursor-pointer transition-all duration-300 active:scale-95 overflow-hidden min-h-[200px] border-2 ${
-        selected 
-          ? 'border-[#C8102E] shadow-[0_10px_40px_rgba(200,16,46,0.3)] scale-[1.02]' 
+        selected
+          ? 'border-[#C8102E] shadow-[0_10px_40px_rgba(200,16,46,0.3)] scale-[1.02]'
           : 'border-gray-200 hover:border-gray-300 hover:shadow-lg hover:scale-[1.02]'
       }`}
       onClick={onClick}
@@ -51,4 +51,3 @@ export function ItemCard({ name, image, calories, premium, selected, onClick }: 
     </Card>
   );
 }
-

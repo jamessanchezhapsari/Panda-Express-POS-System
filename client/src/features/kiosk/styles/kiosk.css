@@ -50,7 +50,7 @@
   --foreground: oklch(.145 0 0);
   --border: #0000001a;
   --ring: oklch(.708 0 0);
-  
+
   position: relative;
   width: 100%;
   min-height: 100vh;
