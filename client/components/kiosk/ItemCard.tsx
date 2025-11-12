@@ -16,7 +16,7 @@ export function ItemCard({ name, image, calories, premium, selected, onClick }: 
     <Card
       className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[140px] ${
         selected
-          ? 'border-2 border-primary shadow-lg'
+          ? 'border-2 border-[#C8102E] shadow-lg'
           : 'border-2 border-transparent hover:border-muted hover:shadow-lg'
       }`}
       onClick={onClick}
@@ -33,9 +33,9 @@ export function ItemCard({ name, image, calories, premium, selected, onClick }: 
           </Badge>
         )}
         {selected && (
-          <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-              <svg className="w-6 h-6 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="absolute inset-0 bg-red-500/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center">
+              <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
               </svg>
             </div>

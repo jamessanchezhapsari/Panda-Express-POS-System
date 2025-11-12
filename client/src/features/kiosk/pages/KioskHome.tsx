@@ -80,27 +80,27 @@ export function KioskHome() {
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-red-50 rounded-full blur-[100px]" />
       </div>
 
-      <header className="relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] py-8 px-12 shadow-2xl">
+      <header className="relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] py-3 px-8 shadow-2xl">
         <div className="max-w-[1600px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-xl">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl">
               <ImageWithFallback
                 src={pandaLogo}
                 alt="Panda Express Logo"
-                className="w-20 h-20 rounded-full object-cover"
+                className="w-12 h-12 rounded-full object-cover"
               />
             </div>
 
             <div>
-              <h1 className="text-white text-7xl tracking-tight">PANDA EXPRESS</h1>
-              <p className="text-white/90 text-xl mt-1">The Original Orange Chicken</p>
+              <h1 className="text-white text-4xl tracking-tight">PANDA EXPRESS</h1>
+              <p className="text-white/90 text-sm mt-0.5">The Original Orange Chicken</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-6 text-white/90">
-            <div className="flex items-center gap-3">
-              <Clock className="w-6 h-6" />
-              <span className="text-2xl">
+          <div className="flex items-center gap-4 text-white/90">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4" />
+              <span className="text-lg">
                 {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
               </span>
             </div>
@@ -110,22 +110,22 @@ export function KioskHome() {
 
       <div className="h-2 bg-gradient-to-r from-[#C8102E] via-red-500 to-[#C8102E]" />
 
-      <main className="relative flex-1 flex flex-col items-center justify-center px-12 py-16">
-        <div className="w-full max-w-[1600px] mb-8">
-          <div className="bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-8 py-5 flex items-center justify-between shadow-lg">
-            <div className="flex items-center gap-4">
-              <Award className="w-10 h-10 text-[#C8102E]" />
+      <main className="relative flex-1 flex flex-col items-center justify-center px-8 py-4">
+        <div className="w-full max-w-[1600px] mb-3">
+          <div className="bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg">
+            <div className="flex items-center gap-3">
+              <Award className="w-6 h-6 text-[#C8102E]" />
               <div>
-                <p className="text-black text-2xl">New! Try our limited time Beijing Beef</p>
-                <p className="text-neutral-600 text-lg">Available for a limited time only</p>
+                <p className="text-black text-base">New! Try our limited time Beijing Beef</p>
+                <p className="text-neutral-600 text-xs">Available for a limited time only</p>
               </div>
             </div>
-            <span className="text-white text-xl px-6 py-2 bg-[#C8102E] rounded-full">Limited Time</span>
+            <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full">Limited Time</span>
           </div>
         </div>
 
-        <div className="relative w-full max-w-[1600px] mb-16">
-          <div className="aspect-[2/1] rounded-3xl overflow-hidden relative bg-black border-4 border-[#C8102E]/30 shadow-[0_0_60px_rgba(200,16,46,0.3)]">
+        <div className="relative w-full max-w-[1600px] mb-4">
+          <div className="aspect-[2.5/1] rounded-3xl overflow-hidden relative bg-black border-4 border-[#C8102E]/30 shadow-[0_0_60px_rgba(200,16,46,0.3)]">
             {dishes.map((dish, index) => (
               <div
                 key={index}
@@ -146,23 +146,23 @@ export function KioskHome() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/40 via-transparent to-transparent" />
 
-                <div className="absolute bottom-0 left-0 p-14">
-                  <div className="inline-block bg-[#C8102E] text-white px-6 py-2 rounded-full mb-4">
-                    <p className="text-xl tracking-wider uppercase">{dish.description}</p>
+                <div className="absolute bottom-0 left-0 p-6">
+                  <div className="inline-block bg-[#C8102E] text-white px-3 py-1 rounded-full mb-2">
+                    <p className="text-xs tracking-wider uppercase">{dish.description}</p>
                   </div>
-                  <h2 className="text-white text-8xl tracking-tight drop-shadow-2xl">{dish.alt}</h2>
+                  <h2 className="text-white text-4xl tracking-tight drop-shadow-2xl">{dish.alt}</h2>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="flex justify-center gap-3 mt-8">
+          <div className="flex justify-center gap-3 mt-3">
             {dishes.map((_, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentIndex(index)}
-                className={`h-2 rounded-full transition-all duration-500 ${
-                  index === currentIndex ? "w-20 bg-[#C8102E]" : "w-10 bg-neutral-300 hover:bg-neutral-400"
+                className={`h-1.5 rounded-full transition-all duration-500 ${
+                  index === currentIndex ? "w-12 bg-[#C8102E]" : "w-6 bg-neutral-300 hover:bg-neutral-400"
                 }`}
                 aria-label={`Go to slide ${index + 1}`}
               />
@@ -170,48 +170,48 @@ export function KioskHome() {
           </div>
         </div>
 
-        <div className="max-w-[1600px] w-full grid grid-cols-[1.3fr_0.7fr] gap-8">
-          <div className="space-y-6">
+        <div className="max-w-[1600px] w-full grid grid-cols-[1.3fr_0.7fr] gap-4">
+          <div className="space-y-3">
             <button
               onClick={() => navigate("/kiosk/order")}
-              className="group relative w-full h-44 bg-gradient-to-r from-[#C8102E] to-[#A00E25] rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(200,16,46,0.4)] hover:shadow-[0_20px_60px_rgba(200,16,46,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-white/20"
+              className="group relative w-full h-24 bg-gradient-to-r from-[#C8102E] to-[#A00E25] rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(200,16,46,0.4)] hover:shadow-[0_20px_60px_rgba(200,16,46,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-white/20"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
-              <div className="relative h-full flex items-center justify-between px-12">
-                <div className="flex flex-col items-start gap-2">
-                  <span className="text-6xl text-white tracking-tight drop-shadow-lg">Start Order</span>
-                  <span className="text-xl text-white/90">Continue without logging in</span>
+              <div className="relative h-full flex items-center justify-between px-8">
+                <div className="flex flex-col items-start gap-1">
+                  <span className="text-3xl text-white tracking-tight drop-shadow-lg">Start Order</span>
+                  <span className="text-sm text-white/90">Continue without logging in</span>
                 </div>
-                <ChevronRight className="w-20 h-20 text-white group-hover:translate-x-3 transition-all duration-300" />
+                <ChevronRight className="w-12 h-12 text-white group-hover:translate-x-3 transition-all duration-300" />
               </div>
             </button>
 
-            <div className="grid grid-cols-2 gap-6">
-              <button className="group relative h-32 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-4 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800">
+            <div className="grid grid-cols-2 gap-3">
+              <button className="group relative h-20 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800">
                 <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/0 via-[#C8102E]/10 to-[#C8102E]/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
-                <div className="relative flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#C8102E] rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                    <Globe className="w-6 h-6 text-white" />
+                <div className="relative flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#C8102E] rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                    <Globe className="w-4 h-4 text-white" />
                   </div>
                   <div className="text-left">
-                    <div className="text-white text-2xl">Language</div>
-                    <div className="text-white/60 group-hover:text-white/80 transition-colors">English</div>
+                    <div className="text-white text-lg">Language</div>
+                    <div className="text-white/60 group-hover:text-white/80 transition-colors text-sm">English</div>
                   </div>
                 </div>
               </button>
 
               <button
                 onClick={() => setShowAccessibilityMenu(!showAccessibilityMenu)}
-                className="group relative h-32 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-4 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
+                className="group relative h-20 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/0 via-[#C8102E]/10 to-[#C8102E]/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
-                <div className="relative flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#C8102E] rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                    <Accessibility className="w-6 h-6 text-white" />
+                <div className="relative flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#C8102E] rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+                    <Accessibility className="w-4 h-4 text-white" />
                   </div>
                   <div className="text-left">
-                    <div className="text-white text-2xl">Accessibility</div>
-                    <div className="text-white/60 group-hover:text-white/80 transition-colors">Options</div>
+                    <div className="text-white text-lg">Accessibility</div>
+                    <div className="text-white/60 group-hover:text-white/80 transition-colors text-sm">Options</div>
                   </div>
                 </div>
               </button>
@@ -229,19 +229,19 @@ export function KioskHome() {
             className="group relative h-full bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(217,119,6,0.4)] hover:shadow-[0_20px_60px_rgba(217,119,6,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-amber-400/30"
           >
             <div className="absolute inset-0 opacity-30">
-              <div className="absolute top-0 right-0 w-48 h-48 bg-white rounded-full blur-3xl animate-pulse" />
-              <div className="absolute bottom-0 left-0 w-64 h-64 bg-orange-700 rounded-full blur-3xl" />
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-3xl animate-pulse" />
+              <div className="absolute bottom-0 left-0 w-40 h-40 bg-orange-700 rounded-full blur-3xl" />
             </div>
 
-            <div className="relative h-full flex flex-col items-center justify-center gap-8 px-8">
-              <div className="bg-white/30 backdrop-blur-sm rounded-full p-8 group-hover:scale-110 transition-transform duration-300 shadow-2xl">
-                <Gift className="w-20 h-20 text-white drop-shadow-lg" />
+            <div className="relative h-full flex flex-col items-center justify-center gap-4 px-6">
+              <div className="bg-white/30 backdrop-blur-sm rounded-full p-4 group-hover:scale-110 transition-transform duration-300 shadow-2xl">
+                <Gift className="w-10 h-10 text-white drop-shadow-lg" />
               </div>
               <div className="text-center">
-                <div className="text-white text-6xl mb-3 tracking-tight drop-shadow-lg">{customer ? `Welcome, ${customer.full_name.split(" ")[0]}!` : "Earn Points"}</div>
-                <div className="text-white text-2xl mb-2">{customer ? "" : "Panda Rewards"}</div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-full px-6 py-2 inline-block">
-                  <span className="text-white text-lg">{customer ? "Ready to order?" : "Scan or Enter Code"}</span>
+                <div className="text-white text-3xl mb-1 tracking-tight drop-shadow-lg">{customer ? `Welcome, ${customer.full_name.split(" ")[0]}!` : "Earn Points"}</div>
+                <div className="text-white text-base mb-1">{customer ? "" : "Panda Rewards"}</div>
+                <div className="bg-white/20 backdrop-blur-sm rounded-full px-4 py-1 inline-block">
+                  <span className="text-white text-sm">{customer ? "Ready to order?" : "Scan or Enter Code"}</span>
                 </div>
               </div>
             </div>
@@ -249,10 +249,10 @@ export function KioskHome() {
         </div>
       </main>
 
-      <footer className="relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] py-6 mt-8 border-t-2 border-white/10">
-        <div className="max-w-[1600px] mx-auto flex items-center justify-between px-12">
-          <p className="text-white text-2xl">Touch screen to begin your order</p>
-          <p className="text-white/80 text-xl">Available: Dine In • Takeout</p>
+      <footer className="relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] py-3 mt-4 border-t-2 border-white/10">
+        <div className="max-w-[1600px] mx-auto flex items-center justify-between px-8">
+          <p className="text-white text-base">Touch screen to begin your order</p>
+          <p className="text-white/80 text-sm">Available: Dine In • Takeout</p>
         </div>
       </footer>
 

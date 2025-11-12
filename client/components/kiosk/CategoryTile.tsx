@@ -11,7 +11,7 @@ interface CategoryTileProps {
 export function CategoryTile({ name, description, image, onClick }: CategoryTileProps) {
   return (
     <Card
-      className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 active:scale-95 overflow-hidden border-2 hover:border-primary min-h-[160px]"
+      className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 active:scale-95 overflow-hidden border-2 hover:border-[#C8102E] min-h-[160px]"
       onClick={onClick}
     >
       <div className="aspect-video relative overflow-hidden bg-muted">

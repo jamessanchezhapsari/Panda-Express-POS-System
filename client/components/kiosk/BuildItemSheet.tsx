@@ -187,36 +187,31 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
       <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col gap-0 h-full max-h-screen">
         <SheetHeader className="border-b p-4 shrink-0">
-          <div className="flex items-center justify-between">
-            <SheetTitle className="text-xl">Build Your {config.name}</SheetTitle>
-            <Button variant="ghost" size="sm" onClick={handleCloseSheet} className="h-10">
-              Cancel
-            </Button>
-          </div>
+          <SheetTitle className="text-xl">Build Your {config.name}</SheetTitle>
           <SheetDescription className="sr-only">
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
           </SheetDescription>
           <Progress value={currentProgress} className="h-2 mt-3" />
           <div className="flex items-center justify-between mt-3 gap-2">
-            <div className={`flex items-center gap-2 text-sm ${step >= 1 ? "text-primary" : "text-muted-foreground"}`}>
+            <div className={`flex items-center gap-2 text-sm ${step >= 1 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                step > 1 ? "bg-primary text-primary-foreground" : step === 1 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+                step > 1 ? "bg-[#C8102E] text-white" : step === 1 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
                 {step > 1 ? <Check className="w-3 h-3" /> : "1"}
               </div>
               <span className="hidden sm:inline">Side</span>
             </div>
-            <div className={`flex items-center gap-2 text-sm ${step >= 2 ? "text-primary" : "text-muted-foreground"}`}>
+            <div className={`flex items-center gap-2 text-sm ${step >= 2 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
-                step > 2 ? "bg-primary text-primary-foreground" : step === 2 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+                step > 2 ? "bg-[#C8102E] text-white" : step === 2 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
                 {step > 2 ? <Check className="w-3 h-3" /> : "2"}
               </div>
               <span className="hidden sm:inline">Entrees</span>
             </div>
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-primary" : "text-muted-foreground"}`}>
+            <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step === 3 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+                step === 3 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
                 3
               </div>
@@ -246,10 +241,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   ))}
                 </div>
                 {selectedSide && (
-                  <Card className="mt-4 p-3 bg-primary/5 border-primary/20">
+                  <Card className="mt-4 p-3 bg-red-50 border-[#C8102E]/30">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shrink-0">
-                        <Check className="w-6 h-6 text-primary-foreground" />
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
+                        <Check className="w-6 h-6 text-white" />
                       </div>
                       <div className="flex-1">
                         <p className="text-[14px] text-muted-foreground">Selected</p>
@@ -284,7 +279,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 </div>
 
                 {selectedEntrees.length > 0 && (
-                  <Card className="p-3 mb-4 bg-primary/5 border-primary/20">
+                  <Card className="p-3 mb-4 bg-red-50 border-[#C8102E]/30">
                     <h4 className="text-xs text-muted-foreground mb-2">Your Selections</h4>
                     <div className="flex flex-wrap gap-2">
                       {selectedEntrees.map((entree, index) => (
@@ -390,7 +385,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {step < 3 ? (
               <Button
                 size="lg"
-                className="flex-1 h-12 text-base shadow-lg"
+                className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
                 onClick={handleNext}
                 disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
               >
@@ -399,7 +394,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             ) : (
               <Button
                 size="lg"
-                className="flex-1 h-12 text-base shadow-lg"
+                className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
                 onClick={handleAddToCartClick}
               >
                 Add to Cart • ${calculateTotal().toFixed(2)}
