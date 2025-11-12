@@ -3,6 +3,10 @@ import { CategoryTile } from "../components/kiosk/CategoryTile";
 import { CartButton } from "../components/kiosk/CartButton";
 import { CartItem } from "../types";
 import { ScrollArea } from "../components/ui/scroll-area";
+import { useState } from "react";
+import { useCustomer } from "../contexts/CustomerContext";
+
+const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
 interface KioskHomePageProps {
   cart: CartItem[];
@@ -73,10 +77,25 @@ const categories = [
 export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const { customer } = useCustomer();
 
   return (
     <div className="h-screen flex flex-col bg-background">
       <KioskHeader onHome={onBackToGateway} showHomeButton />
+
+      {customer && (
+        <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-8 py-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <div>
+              <h2 className="text-3xl font-bold text-red-700">Welcome, {customer.full_name.split(" ")[0]}!</h2>
+            </div>
+            <div className="bg-white rounded-lg px-6 py-3 shadow-md">
+              <p className="text-sm text-gray-600">Earned Points</p>
+              <p className="text-3xl font-bold text-red-700">{customer.points}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ScrollArea className="flex-1">
         <div className="p-8 pb-32">

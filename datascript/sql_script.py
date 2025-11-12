@@ -611,6 +611,7 @@ CREATE TABLE IF NOT EXISTS combo_type (
 CREATE TABLE IF NOT EXISTS "order" (
     id BIGSERIAL PRIMARY KEY,
     employee_id BIGINT REFERENCES employee(id),
+    customer_id BIGINT REFERENCES app_user2(user_id),
     order_type INT,
     total_price NUMERIC(6, 2),
     order_status VARCHAR(20),

@@ -1,6 +1,7 @@
 import { Button } from "../ui/button";
-import { HelpCircle, Languages, Accessibility, Home } from "lucide-react";
+import { HelpCircle, Languages, Accessibility, Home, LogOut } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
+import { useCustomer } from "../../contexts/CustomerContext";
 
 interface KioskHeaderProps {
   onHome?: () => void;
@@ -9,6 +10,16 @@ interface KioskHeaderProps {
 }
 
 export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHeaderProps) {
+  const { customer, logout } = useCustomer();
+
+  const handleHomeClick = async () => {
+    if (customer) {
+      // If logged in, logout and go back to idle
+      await logout();
+    }
+    onHome?.();
+  };
+
   return (
     <header className="border-b bg-card">
       <div className="px-6 py-4 flex items-center justify-between">
@@ -18,10 +29,19 @@ export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHea
               variant="outline" 
               size="lg"
               className="h-14 min-w-[56px] gap-2"
-              onClick={onHome}
+              onClick={handleHomeClick}
             >
-              <Home className="w-5 h-5" />
-              Home
+              {customer ? (
+                <>
+                  <LogOut className="w-5 h-5" />
+                  Logout
+                </>
+              ) : (
+                <>
+                  <Home className="w-5 h-5" />
+                  Home
+                </>
+              )}
             </Button>
           )}
           <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
