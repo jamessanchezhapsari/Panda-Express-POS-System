@@ -185,9 +185,19 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col gap-0 h-full max-h-screen">
+      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col gap-0 h-full max-h-screen [&>button]:hidden">
         <SheetHeader className="border-b p-4 shrink-0">
-          <SheetTitle className="text-xl">Build Your {config.name}</SheetTitle>
+          <div className="flex items-center justify-between">
+            <SheetTitle className="text-xl">Build Your {config.name}</SheetTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 px-4"
+              onClick={handleCloseSheet}
+            >
+              Cancel
+            </Button>
+          </div>
           <SheetDescription className="sr-only">
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
           </SheetDescription>
@@ -372,16 +382,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         {/* Bottom Action Bar */}
         <div className="border-t p-4 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
           <div className="flex items-center gap-3">
-            {step === 1 ? (
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-12 px-6 text-base"
-                onClick={handleCloseSheet}
-              >
-                Cancel
-              </Button>
-            ) : (
+            {step > 1 && (
               <Button
                 variant="outline"
                 size="lg"
