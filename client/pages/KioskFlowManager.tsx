@@ -65,13 +65,23 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [redirectTimeoutId, setRedirectTimeoutId] = useState<NodeJS.Timeout | null>(null);
   const [statusTimeoutId, setStatusTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
+  // Log component lifecycle
+  useEffect(() => {
+    console.log('[KioskFlowManager] Component mounted');
+    return () => {
+      console.log('[KioskFlowManager] Component unmounting');
+    };
+  }, []);
+
   // Cleanup timeouts on unmount
   useEffect(() => {
     return () => {
       if (redirectTimeoutId) {
+        console.log('[KioskFlowManager] Clearing redirect timeout on unmount');
         clearTimeout(redirectTimeoutId);
       }
       if (statusTimeoutId) {
+        console.log('[KioskFlowManager] Clearing status timeout on unmount');
         clearTimeout(statusTimeoutId);
       }
     };

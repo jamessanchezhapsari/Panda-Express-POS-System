@@ -1,7 +1,7 @@
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { Globe, Accessibility, Gift, ChevronRight, Award, Clock } from "lucide-react";
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { API_ENDPOINTS } from "../../../../config";
@@ -52,14 +52,21 @@ export function KioskHome() {
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
   const { customer, setCustomer } = useCustomer();
+  const hasRedirected = useRef(false);
 
   useEffect(() => {
-    // Redirect to order page if customer is already logged in
-    if (customer) {
+    // Only redirect once when customer is detected and we haven't redirected yet
+    if (customer && !hasRedirected.current && location.pathname === '/kiosk') {
+      console.log('[KioskHome] Customer detected, redirecting to order page:', customer);
+      hasRedirected.current = true;
       navigate("/kiosk/order", { replace: true });
+    } else if (!customer) {
+      console.log('[KioskHome] No customer, staying on idle screen');
+      hasRedirected.current = false;
     }
-  }, [customer, navigate]);
+  }, [customer, navigate, location.pathname]);
 
   useEffect(() => {
     const interval = setInterval(() => {
