@@ -11,19 +11,20 @@ interface CategoryTileProps {
 export function CategoryTile({ name, description, image, onClick }: CategoryTileProps) {
   return (
     <Card 
-      className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 active:scale-95 overflow-hidden border-2 hover:border-primary min-h-[200px]"
+      className="group cursor-pointer transition-all duration-300 hover:scale-[1.03] active:scale-95 overflow-hidden border-2 border-gray-200 hover:border-[#C8102E] hover:shadow-[0_10px_40px_rgba(200,16,46,0.2)] min-h-[240px]"
       onClick={onClick}
     >
-      <div className="aspect-video relative overflow-hidden bg-muted">
+      <div className="aspect-video relative overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50">
         <ImageWithFallback
           src={image}
           alt={name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </div>
-      <div className="p-4 text-center">
-        <h3 className="mb-1">{name}</h3>
-        <p className="text-muted-foreground text-[16px]">{description}</p>
+      <div className="p-5 text-center bg-white">
+        <h3 className="text-2xl font-bold text-gray-900 mb-2">{name}</h3>
+        <p className="text-gray-600 text-base font-medium">{description}</p>
       </div>
     </Card>
   );

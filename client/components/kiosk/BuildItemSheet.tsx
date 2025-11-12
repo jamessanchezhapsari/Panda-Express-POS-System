@@ -185,38 +185,41 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
-      <SheetContent side="right" className="w-full sm:max-w-4xl p-0 flex flex-col gap-0 h-full max-h-screen">
-        <SheetHeader className="border-b p-6 shrink-0">
+      <SheetContent side="right" className="w-full sm:max-w-4xl p-0 flex flex-col gap-0 h-full max-h-screen bg-white">
+        <SheetHeader className="border-b p-6 shrink-0 bg-gradient-to-r from-[#C8102E]/5 to-[#A00E25]/5">
           <div className="flex items-center justify-between">
-            <SheetTitle>Build Your {config.name}</SheetTitle>
-            <Button variant="ghost" size="lg" onClick={handleCloseSheet} className="h-12">
+            <SheetTitle className="text-3xl font-bold text-gray-900">Build Your {config.name}</SheetTitle>
+            <button 
+              onClick={handleCloseSheet} 
+              className="px-6 py-2 rounded-xl bg-white hover:bg-gray-100 border-2 border-gray-200 font-medium text-base transition-all duration-300 hover:scale-105"
+            >
               Cancel
-            </Button>
+            </button>
           </div>
           <SheetDescription className="sr-only">
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
           </SheetDescription>
-          <Progress value={currentProgress} className="h-3 mt-4" />
+          <Progress value={currentProgress} className="h-3 mt-6" />
           <div className="flex items-center justify-between mt-4 gap-2">
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 1 ? "text-primary" : "text-muted-foreground"}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step > 1 ? "bg-primary text-primary-foreground" : step === 1 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+            <div className={`flex items-center gap-2 text-base ${step >= 1 ? "text-[#C8102E]" : "text-gray-400"}`}>
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base font-bold ${
+                step > 1 ? "bg-[#C8102E] text-white" : step === 1 ? "bg-[#C8102E]/20 text-[#C8102E] border-2 border-[#C8102E]" : "bg-gray-200 text-gray-500"
               }`}>
-                {step > 1 ? <Check className="w-4 h-4" /> : "1"}
+                {step > 1 ? <Check className="w-5 h-5" /> : "1"}
               </div>
-              <span className="hidden sm:inline">Side</span>
+              <span className="hidden sm:inline font-medium">Side</span>
             </div>
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 2 ? "text-primary" : "text-muted-foreground"}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step > 2 ? "bg-primary text-primary-foreground" : step === 2 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+            <div className={`flex items-center gap-2 text-base ${step >= 2 ? "text-[#C8102E]" : "text-gray-400"}`}>
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base font-bold ${
+                step > 2 ? "bg-[#C8102E] text-white" : step === 2 ? "bg-[#C8102E]/20 text-[#C8102E] border-2 border-[#C8102E]" : "bg-gray-200 text-gray-500"
               }`}>
-                {step > 2 ? <Check className="w-4 h-4" /> : "2"}
+                {step > 2 ? <Check className="w-5 h-5" /> : "2"}
               </div>
-              <span className="hidden sm:inline">Entrees</span>
+              <span className="hidden sm:inline font-medium">Entrees</span>
             </div>
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-primary" : "text-muted-foreground"}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step === 3 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+            <div className={`flex items-center gap-2 text-base ${step >= 3 ? "text-[#C8102E]" : "text-gray-400"}`}>
+              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base font-bold ${
+                step === 3 ? "bg-[#C8102E]/20 text-[#C8102E] border-2 border-[#C8102E]" : "bg-gray-200 text-gray-500"
               }`}>
                 3
               </div>
@@ -375,35 +378,31 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         </div>
 
         {/* Bottom Action Bar */}
-        <div className="border-t p-6 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
+        <div className="border-t p-6 bg-white shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
           <div className="flex items-center gap-4">
             {step > 1 && (
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="h-16 px-8 text-[18px]"
+              <button 
+                className="h-16 px-8 text-lg font-medium rounded-xl border-2 border-gray-300 bg-white hover:bg-gray-50 transition-all duration-300 hover:scale-105"
                 onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
               >
                 Back
-              </Button>
+              </button>
             )}
             {step < 3 ? (
-              <Button 
-                size="lg"
-                className="flex-1 h-16 text-[20px] shadow-lg"
+              <button 
+                className="flex-1 h-16 text-xl font-bold rounded-xl bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                 onClick={handleNext}
                 disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
               >
                 {step === 1 ? `Continue with ${selectedSide?.name || 'Side'}` : `Continue (${selectedEntrees.length}/${maxEntrees} selected)`}
-              </Button>
+              </button>
             ) : (
-              <Button 
-                size="lg"
-                className="flex-1 h-16 text-[20px] shadow-lg"
+              <button 
+                className="flex-1 h-16 text-xl font-bold rounded-xl bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.02]"
                 onClick={handleAddToCartClick}
               >
                 Add to Cart • ${calculateTotal().toFixed(2)}
-              </Button>
+              </button>
             )}
           </div>
         </div>

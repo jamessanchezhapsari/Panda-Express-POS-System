@@ -59,11 +59,9 @@ export function KioskHome() {
   useEffect(() => {
     // Only redirect once when customer is detected and we haven't redirected yet
     if (customer && !hasRedirected.current && location.pathname === '/kiosk') {
-      console.log('[KioskHome] Customer detected, redirecting to order page:', customer);
       hasRedirected.current = true;
       navigate("/kiosk/order", { replace: true });
     } else if (!customer) {
-      console.log('[KioskHome] No customer, staying on idle screen');
       hasRedirected.current = false;
     }
   }, [customer, navigate, location.pathname]);
@@ -141,7 +139,7 @@ export function KioskHome() {
                   className="w-full h-full object-cover scale-105"
                   style={
                     index === 2
-                      ? { objectPosition: '50% 5%', transform: 'translateY(-13  s%)' }
+                      ? { objectPosition: '50% 5%', transform: 'translateY(-13%)' }
                       : undefined
                   }
                 />
