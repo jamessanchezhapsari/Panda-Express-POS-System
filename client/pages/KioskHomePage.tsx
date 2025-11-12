@@ -80,35 +80,29 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const { customer } = useCustomer();
 
   return (
-    <div className="h-screen flex flex-col bg-white relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute inset-0 pointer-events-none opacity-20">
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-red-50 rounded-full blur-[120px]" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-red-50 rounded-full blur-[100px]" />
-      </div>
-
+    <div className="h-screen flex flex-col bg-background">
       <KioskHeader onHome={onBackToGateway} showHomeButton />
 
       {customer && (
-        <div className="relative bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-200 px-6 py-3 shadow-sm">
+        <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-[#C8102E]">Welcome, {customer.full_name.split(" ")[0]}! 👋</h2>
+              <h2 className="text-2xl font-bold text-red-700">Welcome, {customer.full_name.split(" ")[0]}!</h2>
             </div>
-            <div className="bg-white rounded-lg px-6 py-2 shadow-md border-2 border-[#C8102E]/20">
-              <p className="text-xs text-gray-600 font-medium">Earned Points</p>
-              <p className="text-2xl font-bold text-[#C8102E]">{customer.points}</p>
+            <div className="bg-white rounded-lg px-4 py-2 shadow-md">
+              <p className="text-xs text-gray-600">Earned Points</p>
+              <p className="text-2xl font-bold text-red-700">{customer.points}</p>
             </div>
           </div>
         </div>
       )}
 
-      <ScrollArea className="flex-1 relative">
-        <div className="p-6 pb-32">
+      <ScrollArea className="flex-1">
+        <div className="p-4 pb-24">
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-center mb-8 text-3xl md:text-4xl font-bold text-gray-900">What would you like today?</h1>
+            <h1 className="text-center mb-6 text-2xl">What would you like today?</h1>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {categories.map((category) => (
                 <CategoryTile
                   key={category.id}
