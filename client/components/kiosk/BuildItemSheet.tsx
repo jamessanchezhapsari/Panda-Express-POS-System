@@ -185,7 +185,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
-      <DialogContent className="max-w-7xl !w-[95vw] h-[85vh] p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden sm:max-w-7xl">
+      <DialogContent
+        className="p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden"
+        style={{ width: '95vw', maxWidth: '1400px', height: '85vh' }}
+      >
         <DialogHeader className="border-b p-4 shrink-0">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl">Build Your {config.name}</DialogTitle>
