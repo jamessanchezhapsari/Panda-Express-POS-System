@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { API_ENDPOINTS } from "../../../../config";
+import WeatherWidget from "../../../../components/WeatherWidget";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -51,8 +52,17 @@ export function KioskHome() {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
+  const [showLocationPermission, setShowLocationPermission] = useState(false);
   const navigate = useNavigate();
   const { customer, setCustomer } = useCustomer();
+
+  // Show location permission modal only once on first load
+  useEffect(() => {
+    const hasAskedForLocation = localStorage.getItem('locationPermissionAsked');
+    if (!hasAskedForLocation) {
+      setShowLocationPermission(true);
+    }
+  }, []);
 
   useEffect(() => {
     // Redirect to order page if customer is already logged in
@@ -88,12 +98,13 @@ export function KioskHome() {
 
             <div>
               <h1 className="text-white text-7xl tracking-tight">PANDA EXPRESS</h1>
-              <p className="text-white/90 text-xl mt-1">The Original Orange Chicken</p>
+              <p className="text-white/90 text-xl mt-1">Have You Eaten Yet?</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-6 text-white/90">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center gap-8 text-white/90">
+            <WeatherWidget />
+            <div className="flex items-center gap-3 border-l border-white/30 pl-8">
               <Clock className="w-6 h-6" />
               <span className="text-2xl">
                 {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
@@ -361,6 +372,59 @@ export function KioskHome() {
                 Sign in
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showLocationPermission && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[150]">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-8 shadow-2xl">
+            <h2 className="text-4xl font-bold text-black mb-4">Weather Settings</h2>
+            <p className="text-lg text-gray-700 mb-8">
+              Would you like to show weather for this kiosk's location, or for your current device location?
+            </p>
+            
+            <div className="space-y-3">
+              <button
+                onClick={() => {
+                  localStorage.setItem('locationPermissionAsked', 'true');
+                  localStorage.setItem('useDeviceLocation', 'false');
+                  setShowLocationPermission(false);
+                }}
+                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
+              >
+                📍 Use College Station Location
+              </button>
+
+              <button
+                onClick={() => {
+                  localStorage.setItem('locationPermissionAsked', 'true');
+                  localStorage.setItem('useDeviceLocation', 'true');
+                  setShowLocationPermission(false);
+                  // Trigger geolocation - browser will handle permission popup
+                  if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                      (position) => {
+                        console.log('Location acquired:', position.coords);
+                        window.location.reload(); // Reload to get weather for new location
+                      },
+                      (error) => {
+                        console.error('Location error:', error);
+                        // Fall back to default if user denies
+                        localStorage.setItem('useDeviceLocation', 'false');
+                      }
+                    );
+                  }
+                }}
+                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
+              >
+                🌍 Use My Device Location
+              </button>
+            </div>
+
+            <p className="text-xs text-gray-500 mt-6 text-center">
+              This setting will be saved and won't be asked again.
+            </p>
           </div>
         </div>
       )}
