@@ -8,6 +8,9 @@ import { CheckoutSheet } from "../components/kiosk/CheckoutSheet";
 import { SuccessSheet } from "../components/kiosk/SuccessSheet";
 import { CartItem, Product } from "../types";
 import { toast } from "sonner";
+import { useCustomer } from "../contexts/CustomerContext";
+
+const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
 interface KioskFlowManagerProps {
   onBackToGateway: () => void;
@@ -45,6 +48,7 @@ const comboProducts: Record<string, Product> = {
 
 export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const { customer, updatePoints, logout } = useCustomer();
   
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
@@ -55,6 +59,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [successOpen, setSuccessOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
   const [showUpsell, setShowUpsell] = useState(true);
+  const [pointsEarned, setPointsEarned] = useState(0);
 
   const handleSelectCategory = (category: string) => {
     if (category === "bowl" || category === "plate" || category === "bigger-plate") {
@@ -141,28 +146,114 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setCheckoutOpen(true);
   };
 
-  const handleCompleteCheckout = (paymentMethod: string, tip: number, email?: string) => {
-    // Generate order number
-    const newOrderNumber = Math.floor(100 + Math.random() * 900).toString();
-    
-    console.log("Order completed:", {
-      orderNumber: newOrderNumber,
-      paymentMethod,
-      tip,
-      email,
-      cart,
-      total: cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0) + tip
-    });
+const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?: string) => {
+    const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
 
-    setOrderNumber(newOrderNumber);
-    setCheckoutOpen(false);
-    setSuccessOpen(true);
+    try {
+      // Calculate the total with tax (matching CheckoutSheet calculation)
+      const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+      const tax = subtotal * 0.0825;
+      const finalTotal = subtotal + tax + tip;
+      
+      const items = cart.map(item => {
+        const isCombo = item.product.category === "combos";
+        if (isCombo && item.comboSelections) {
+          const sides = (item.comboSelections as any).sides ?? ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
+          const comboItems = [
+            ...sides.map((s: any) => ({ menu_item_id: Number(String(s.id).replace(/\D/g, "")), quantity: 1 })),
+            ...(item.comboSelections as any).entrees.map((e: any) => ({ menu_item_id: Number(String(e.id).replace(/\D/g, "")), quantity: 1 }))
+          ];
+          const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
+          return { combo_type_id: comboTypeId, combo_items: comboItems };
+        } else {
+          return { combo_type_id: 5, combo_items: [{ menu_item_id: Number(String(item.product.id).replace(/\D/g, "")), quantity: item.quantity }] };
+        }
+      });
+
+      console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Tip: $${tip.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
+      console.log(`[KioskFlowManager] Checkout - Cart items:`, JSON.stringify(cart, null, 2));
+      console.log(`[KioskFlowManager] Checkout - Formatted items:`, JSON.stringify(items, null, 2));
+
+      const res = await fetch(`${BASE}/api/kiosk/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ items, customer_id: customer?.id, total_price: finalTotal, subtotal_for_points: subtotal })
+      });
+
+      if (!res.ok) throw new Error("order_failed");
+
+      const data = await res.json();
+      const newOrderNumber = String(data.order_id ?? fallbackOrderNumber);
+      const earned = data.points_earned || Math.round(data.total_price * 100 || 0);
+
+      setOrderNumber(newOrderNumber);
+      setPointsEarned(earned);
+      setCheckoutOpen(false);
+      setSuccessOpen(true);
+
+      const orderId = data.order_id;
+
+      // Update customer points if logged in
+      if (customer && earned > 0) {
+        const newPoints = customer.points + earned;
+        console.log(`[KioskFlowManager] Points calculation: ${customer.points} + ${earned} = ${newPoints}`);
+        updatePoints(newPoints);
+      }
+
+      console.log(`[KioskFlowManager] Order success, will redirect after 5 seconds. Points earned: ${earned}`);
+      setTimeout(async () => {
+        console.log('[KioskFlowManager] 5-second timeout fired, logging out and redirecting...');
+        setCart([]);
+        setShowUpsell(true);
+        setSuccessOpen(false);
+        
+        // Logout customer and redirect to idle page
+        if (customer) {
+          await logout();
+        }
+        onBackToGateway();
+      }, 5000);
+
+      if (orderId) {
+        setTimeout(() => {
+          fetch(`${BASE}/api/order/${orderId}/status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ status: "Completed" })
+          }).catch(err => console.error("Failed to update order status:", err));
+        }, 15 * 60 * 1000);
+      }
+    } catch (error) {
+      console.error('[KioskFlowManager] Error during checkout:', error);
+      setOrderNumber(fallbackOrderNumber);
+      setCheckoutOpen(false);
+      setSuccessOpen(true);
+
+      setTimeout(async () => {
+        setCart([]);
+        setShowUpsell(true);
+        setSuccessOpen(false);
+        
+        // Logout customer and redirect to idle page
+        if (customer) {
+          await logout();
+        }
+        onBackToGateway();
+      }, 5000);
+    }
   };
 
   const handleStartNewOrder = () => {
     setCart([]);
     setShowUpsell(true);
     setSuccessOpen(false);
+    
+    // Logout customer after order completion (simulating real kiosk)
+    if (customer) {
+      logout();
+    }
   };
 
   return (
@@ -218,6 +309,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         onClose={handleStartNewOrder}
         orderNumber={orderNumber}
         estimatedTime={15}
+        customerName={customer?.full_name.split(" ")[0]}
+        pointsEarned={pointsEarned}
       />
     </>
   );

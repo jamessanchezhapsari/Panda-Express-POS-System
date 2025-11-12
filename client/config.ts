@@ -65,4 +65,9 @@ export const API_ENDPOINTS = {
     DELETE_EMPLOYEE: (id: string | number) =>
       `${API_BASE_URL}/api/manager/employee/${id}/delete`,
   },
+  CUSTOMER: {
+    LOGIN: `${API_BASE_URL}/api/customer/login`,
+    LOGOUT: `${API_BASE_URL}/api/customer/logout`,
+    ME: `${API_BASE_URL}/api/customer/me`,
+  },
 } as const;

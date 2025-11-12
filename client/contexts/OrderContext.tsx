@@ -1,9 +1,11 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 import { Order } from "../types";
+import { API_ENDPOINTS } from "../config";
+import { toast } from "sonner";
 
 interface OrderContextType {
   orders: Order[];
-  addOrder: (order: Order) => void;
+  addOrder: (order: Order, employeeId?: number) => void;
   resetOrders: () => void;
 }
 
@@ -12,14 +14,53 @@ const OrderContext = createContext<OrderContextType | undefined>(undefined);
 export function OrderProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Order[]>([]);
 
-  const addOrder = (order: Order) => {
+  const addOrder = async (order: Order, employeeId?: number) => {
     setOrders((prev) => [order, ...prev]);
+
+    if (employeeId) {
+      try {
+        const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            employee_id: employeeId,
+            order: {
+              items: order.items || [],
+              payment: { 
+                method: order.orderDetails?.paymentMethod || "cash", 
+                amount: order.total || 0 
+              },
+            },
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.error("Order creation failed:", errorData);
+          toast.error(`Failed to save order: ${errorData.error || "Server error"}`);
+          return;
+        }
+
+        const result = await response.json();
+        console.log("Order saved with ID:", result.order_id);
+        toast.success(`Order #${result.order_id} saved successfully`);
+      } catch (error) {
+        console.error("Order submission error:", error);
+        toast.error("Failed to submit order. Please try again.");
+      }
+    }
   };
 
   const resetOrders = () => {
     const today = new Date().toISOString().split("T")[0];
     setOrders((prev) =>
-      prev.filter((o) => o.timestamp.toISOString().split("T")[0] !== today)
+      prev.filter((o) => {
+        const orderDate = o.timestamp instanceof Date 
+          ? o.timestamp.toISOString().split("T")[0]
+          : new Date(o.timestamp).toISOString().split("T")[0];
+        return orderDate !== today;
+      })
     );
   };
 

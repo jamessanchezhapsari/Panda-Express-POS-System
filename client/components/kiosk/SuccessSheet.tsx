@@ -9,12 +9,14 @@ interface SuccessSheetProps {
   onClose: () => void;
   orderNumber: string;
   estimatedTime: number;
+  customerName?: string;
+  pointsEarned?: number;
 }
 
-export function SuccessSheet({ open, onClose, orderNumber, estimatedTime }: SuccessSheetProps) {
+export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, customerName, pointsEarned }: SuccessSheetProps) {
   return (
-    <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
+    <Sheet open={open} onOpenChange={() => {}}>
+      <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none">
         <SheetTitle className="sr-only">Order Confirmed</SheetTitle>
         <SheetDescription className="sr-only">
           Your order #{orderNumber} has been confirmed and will be ready in {estimatedTime} minutes
@@ -33,9 +35,15 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime }: Succ
             </div>
 
             <h2 className="mb-4">Order Confirmed!</h2>
-            <p className="text-muted-foreground text-[20px] mb-8">
-              Thank you for your order
-            </p>
+            {customerName && pointsEarned !== undefined ? (
+              <p className="text-muted-foreground text-[20px] mb-8">
+                Thank you, <span className="font-bold text-foreground">{customerName}</span>! You earned <span className="font-bold text-green-600">{pointsEarned}</span> points!
+              </p>
+            ) : (
+              <p className="text-muted-foreground text-[20px] mb-8">
+                Thank you for your order. You could have earned <span className="font-bold text-green-600">{pointsEarned || 0}</span> points by signing in!
+              </p>
+            )}
 
             {/* Order Number Card */}
             <Card className="p-8 mb-8">
@@ -84,14 +92,6 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime }: Succ
                 Pick up your order at the counter when ready.
               </p>
             </Card>
-
-            <Button 
-              size="lg"
-              className="h-16 px-12 text-[20px] w-full"
-              onClick={onClose}
-            >
-              Start New Order
-            </Button>
           </div>
         </div>
       </SheetContent>

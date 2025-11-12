@@ -249,9 +249,11 @@ router.get("/recent/:limit", async (req, res) => {
     }
 
     console.log(`  Querying database...`);
-    const result = await pool.query<Order>(
-      `SELECT * FROM "order"
-             ORDER BY order_timestamp DESC
+    const result = await pool.query<any>(
+      `SELECT o.*, c.full_name as customer_name
+             FROM "order" o
+             LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+             ORDER BY o.order_timestamp DESC
              LIMIT $1`,
       [limit]
     );
@@ -264,6 +266,45 @@ router.get("/recent/:limit", async (req, res) => {
     console.error(`  [ERROR] Error fetching recent orders:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
     res.status(500).json({ error: "Failed to fetch recent orders" });
+  }
+});
+
+// Update order status
+router.patch("/:id/status", requireAuth(), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Update order status`);
+
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!status) {
+      console.log(`  [FAIL] Missing status`);
+      return res.status(400).json({ error: "Status is required" });
+    }
+
+    console.log(`  Order ID: ${id}`);
+    console.log(`  New status: ${status}`);
+
+    const result = await pool.query(
+      `UPDATE "order" 
+       SET order_status = $1 
+       WHERE id = $2 
+       RETURNING *`,
+      [status, id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Order not found`);
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    console.log(`  [OK] Order status updated`);
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error(`  [ERROR] Error updating order status:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    res.status(500).json({ error: "Failed to update order status" });
   }
 });
 

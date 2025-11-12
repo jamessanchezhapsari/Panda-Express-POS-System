@@ -468,11 +468,20 @@ export function ManagerDashboard({
       // Transform the data to match the Order interface
       const transformedOrders = data.map((order: any) => {
         console.log('[ManagerDashboard] Processing order:', order);
+        
+        // Determine name to display
+        let displayName = 'Guest';
+        if (order.customer_name) {
+          displayName = order.customer_name;
+        } else if (order.employee_id) {
+          displayName = `Employee #${order.employee_id}`;
+        }
+        
         return {
           id: order.id,
           items: [], // Items are in separate table, we'll just show summary
           orderDetails: {
-            name: `Employee #${order.employee_id}`,
+            name: displayName,
             email: '',
             phone: '',
             address: '',
