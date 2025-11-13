@@ -8,6 +8,7 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
 import { X, Check } from "lucide-react";
 import { Product } from "../../types";
+import { getMenuItemImage } from "../../utils/menuImages";
 
 interface BuildItemSheetProps {
   open: boolean;
@@ -30,7 +31,7 @@ const sides: Product[] = [
     description: "Prepared steamed white rice with soy sauce, eggs, peas, carrots and green onions",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_FriedRice.png"
+    image: getMenuItemImage("Fried Rice")
   },
   {
     id: "9",
@@ -38,7 +39,7 @@ const sides: Product[] = [
     description: "Stir-fried wheat noodles with onions, celery and cabbage",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_ChowMein.png"
+    image: getMenuItemImage("Chow Mein")
   },
   {
     id: "11",
@@ -46,7 +47,7 @@ const sides: Product[] = [
     description: "Healthy and delicious white rice from the stovetop",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_WhiteRice.png"
+    image: getMenuItemImage("White Steamed Rice")
   },
   {
     id: "10",
@@ -54,7 +55,7 @@ const sides: Product[] = [
     description: "A healthier side of hand-cut super greens (broccoli, kale, cabbage)",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Vegetables_SuperGreens.png"
+    image: getMenuItemImage("Super Greens")
   }
 ];
 
@@ -65,7 +66,7 @@ const entrees: Product[] = [
     description: "Our signature sweet and spicy chicken",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png"
+    image: getMenuItemImage("Orange Chicken")
   },
   {
     id: "2",
@@ -73,7 +74,7 @@ const entrees: Product[] = [
     description: "Crispy beef, bell peppers and onions in a sweet-tangy sauce",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BeijingBeef.png"
+    image: getMenuItemImage("Beijing Beef")
   },
   {
     id: "4",
@@ -81,7 +82,7 @@ const entrees: Product[] = [
     description: "Tender beef and fresh broccoli in a ginger soy sauce",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BroccoliBeef.png"
+    image: getMenuItemImage("Broccoli Beef")
   },
   {
     id: "3",
@@ -89,7 +90,7 @@ const entrees: Product[] = [
     description: "Spicy chicken with peanuts and vegetables",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_KungPaoChicken.png"
+    image: getMenuItemImage("Kung Pao Chicken")
   },
   {
     id: "5",
@@ -97,7 +98,7 @@ const entrees: Product[] = [
     description: "Large tempura-battered shrimp, honey sauce and candied walnuts",
     price: 11.00,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Seafood_HoneyWalnutShrimp.png"
+    image: getMenuItemImage("Honey Walnut Shrimp")
   },
   {
     id: "6",
@@ -105,7 +106,7 @@ const entrees: Product[] = [
     description: "Grilled chicken thigh hand-sliced to order and served with teriyaki sauce",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_GrilledTeriyakiChicken.png"
+    image: getMenuItemImage("Grilled Teriyaki Chicken")
   }
 ];
 
