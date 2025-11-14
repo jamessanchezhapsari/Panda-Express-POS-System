@@ -1,19 +1,23 @@
 import express from 'express';
-import { Translate } from "@google-cloud/translate/build/src/v2";
+import Translate from "@google-cloud/translate";
 
 // Create Google Translate client
-const translate = new Translate({
+const translate = new Translate.v2.Translate({
   key: process.env.GOOGLE_API_KEY,  // API key stored in env
 });
 
 const router = express.Router();
 
 router.post("/batch", async (req, res) => {
-  try{
+  try {
     const { texts, targetLang } = req.body;
 
     if (!texts || !Array.isArray(texts)) {
       return res.status(400).json({ error: "texts must be an array" });
+    }
+
+    if (texts.length === 0) {
+      return res.json([]);
     }
 
     // Batch translate array of strings

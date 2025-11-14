@@ -4,6 +4,7 @@ import { Badge } from "../ui/badge";
 
 interface ItemCardProps {
   name: string;
+  displayName?: string;
   image: string;
   calories?: number;
   premium?: boolean;
@@ -11,7 +12,7 @@ interface ItemCardProps {
   onClick: () => void;
 }
 
-export function ItemCard({ name, image, calories, premium, selected, onClick }: ItemCardProps) {
+export function ItemCard({ name, displayName, image, calories, premium, selected, onClick }: ItemCardProps) {
   return (
     <Card
       className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[140px] ${
@@ -43,7 +44,7 @@ export function ItemCard({ name, image, calories, premium, selected, onClick }: 
         )}
       </div>
       <div className="p-2 text-center">
-        <h4 className="text-sm font-medium line-clamp-2" data-i18n>{name}</h4>
+        <h4 className="text-sm font-medium line-clamp-2">{displayName || name}</h4>
         {calories && (
           <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
         )}

@@ -78,10 +78,15 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
+  const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
 
   return (
     <div className="h-screen flex flex-col bg-background">
-      <KioskHeader onHome={onBackToGateway} showHomeButton />
+      <KioskHeader 
+        onHome={onBackToGateway} 
+        onAccessibility={() => setShowAccessibilityMenu(true)}
+        showHomeButton 
+      />
 
       {customer && (
         <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">

@@ -1,6 +1,7 @@
 import { Button } from "../ui/button";
 import { ShoppingCart } from "lucide-react";
 import { Badge } from "../ui/badge";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 interface CartButtonProps {
   itemCount: number;
@@ -8,7 +9,18 @@ interface CartButtonProps {
   onClick: () => void;
 }
 
+const dynamicTranslations: Record<string, Record<string, string>> = {
+  "View Cart": { es: "Ver Carrito", fr: "Voir le Panier", zh: "查看购物车" },
+};
+
+function translateDynamicString(text: string, lang: string): string {
+  if (lang === "en") return text;
+  return dynamicTranslations[text]?.[lang] || text;
+}
+
 export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
+  const { currentLang } = useLanguage();
+  
   if (itemCount === 0) {
     return null;
   }
@@ -20,8 +32,8 @@ export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
         className="w-full h-14 text-base gap-3 relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
         onClick={onClick}
       >
-        <ShoppingCart className="w-5 h-5" data-i18n/>
-        View Cart
+        <ShoppingCart className="w-5 h-5" />
+        {translateDynamicString("View Cart", currentLang)}
         <Badge className="ml-auto bg-white text-[#C8102E]">{itemCount}</Badge>
         <span className="ml-2 font-bold">${total.toFixed(2)}</span>
       </Button>

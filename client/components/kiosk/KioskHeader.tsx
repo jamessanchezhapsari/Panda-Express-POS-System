@@ -3,11 +3,13 @@ import { Button } from "../ui/button";
 import { HelpCircle, Languages, Accessibility, Home, LogOut } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useCustomer } from "../../contexts/CustomerContext";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 
 interface KioskHeaderProps {
   onHome?: () => void;
   onHelp?: () => void;
+  onAccessibility?: () => void;
   showHomeButton?: boolean;
 }
 
@@ -18,12 +20,15 @@ const availableLanguages = [
   { code: "zh", label: "中文" },
 ];
 
-export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHeaderProps) {
+export function KioskHeader({ onHome, onHelp, onAccessibility, showHomeButton = false }: KioskHeaderProps) {
   const { customer, logout } = useCustomer();
+  const { currentLang, setLanguage } = useLanguage();
   const [showDropdown, setShowDropdown] = useState(false);
-  const [currentLang, setCurrentLang] = useState("en");
 
   const handleHomeClick = async () => {
+    // Reset language to English before going home
+    localStorage.setItem("kiosk-language", "en");
+    await setLanguage("en");
     if (customer) await logout();
     onHome?.();
   };
@@ -31,8 +36,11 @@ export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHea
   const handleLanguageSelect = async (langCode: string) => {
     setShowDropdown(false);
     if (langCode === currentLang) return;
-    setCurrentLang(langCode);
-    await translatePage(langCode);
+    await setLanguage(langCode);
+    // Translate page after setting language
+    setTimeout(() => {
+      translatePage(langCode);
+    }, 50);
   };
 
   return (
@@ -107,9 +115,11 @@ export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHea
           <Button
             variant="ghost"
             size="default"
-            className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white"
+            className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white font-bold text-lg hover:scale-110 transition-transform"
+            onClick={onAccessibility}
+            aria-label="Accessibility options"
           >
-            <Accessibility className="w-5 h-5" />
+            <Accessibility className="w-6 h-6" />
           </Button>
         </div>
       </div>

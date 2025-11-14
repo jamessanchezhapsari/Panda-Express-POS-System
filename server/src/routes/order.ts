@@ -40,7 +40,7 @@ router.post("/", requireAuth(), async (req, res) => {
       `INSERT INTO "order" (employee_id, order_type, total_price, order_status, order_timestamp)
        VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
        RETURNING id`,
-      [employee_id, 1, 0, "pending"] // mark as pending until everything goes thru
+      [employee_id, 1, 0, "In Progress"] // mark as In Progress, will be completed from kitchen display
     );
     const orderId = orderRes.rows[0].id;
     console.log(`  [OK] Order created with ID: ${orderId}`);
@@ -168,13 +168,7 @@ router.post("/", requireAuth(), async (req, res) => {
       [orderId, order.payment.method, totalPrice]
     );
 
-    // 8. Mark order as completed
-    await client.query(
-      `UPDATE "order"
-       SET order_status = 'completed'
-       WHERE id = $1`,
-      [orderId]
-    );
+    // Note: Order stays as 'In Progress' - will be marked completed from kitchen display
 
     // Commit transaction
     console.log(`  Committing transaction...`);

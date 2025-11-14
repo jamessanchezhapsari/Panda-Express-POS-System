@@ -6,6 +6,62 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Separator } from "../ui/separator";
 import { Trash2, Plus } from "lucide-react";
 import { CartItem } from "../../types";
+import { useLanguage } from "../../contexts/LanguageContext";
+
+const productNameTranslations: Record<string, Record<string, string>> = {
+  "Bowl": { es: "Cuenco", fr: "Bol", zh: "碗" },
+  "Plate": { es: "Plato", fr: "Assiette", zh: "盘" },
+  "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" },
+  "Fried Rice": { es: "Arroz Frito", fr: "Riz Frit", zh: "炒米" },
+  "Chow Mein": { es: "Chow Mein", fr: "Chow Mein", zh: "炒面" },
+  "White Rice": { es: "Arroz Blanco", fr: "Riz Blanc", zh: "白米" },
+  "Super Greens": { es: "Super Greens", fr: "Super Greens", zh: "超级绿菜" },
+  "Orange Chicken": { es: "Pollo a la Naranja", fr: "Poulet à l'Orange", zh: "橙鸡" },
+  "Beijing Beef": { es: "Res de Beijing", fr: "Boeuf de Pékin", zh: "北京牛肉" },
+  "Broccoli Beef": { es: "Res con Brócoli", fr: "Boeuf aux Brocoli", zh: "西兰花牛肉" },
+  "Kung Pao Chicken": { es: "Pollo Kung Pao", fr: "Poulet Kung Pao", zh: "宫保鸡丁" },
+  "Honey Walnut Shrimp": { es: "Camarón con Miel y Nueces", fr: "Crevette Miel et Noix", zh: "蜜汁核桃虾" },
+  "Grilled Teriyaki Chicken": { es: "Pollo Teriyaki a la Parrilla", fr: "Poulet Teriyaki Grillé", zh: "烤照烧鸡" }
+};
+
+const comboDescriptionTranslations: Record<string, Record<string, string>> = {
+  "1 Side & 1 Entree": { es: "1 Lado & 1 Entrada", fr: "1 Accompagnement & 1 Plat Principal", zh: "1个配菜 & 1个主菜" },
+  "1 Side & 2 Entrees": { es: "1 Lado & 2 Entradas", fr: "1 Accompagnement & 2 Plats Principaux", zh: "1个配菜 & 2个主菜" },
+  "1 Side & 3 Entrees": { es: "1 Lado & 3 Entradas", fr: "1 Accompagnement & 3 Plats Principaux", zh: "1个配菜 & 3个主菜" },
+};
+
+function getTranslatedComboDescription(description: string, lang: string): string {
+  if (lang === "en") return description;
+  return comboDescriptionTranslations[description]?.[lang] || description;
+}
+
+function getTranslatedProductName(englishName: string, lang: string): string {
+  if (lang === "en") return englishName;
+  return productNameTranslations[englishName]?.[lang] || englishName;
+}
+
+const dynamicTranslations: Record<string, Record<string, string>> = {
+  "Your Cart": { es: "Tu Carrito", fr: "Votre Panier", zh: "您的购物车" },
+  "Your shopping cart is empty": { es: "Tu carrito de compras está vacío", fr: "Votre panier est vide", zh: "您的购物车是空的" },
+  "Your Cart is Empty": { es: "Tu Carrito está Vacío", fr: "Votre Panier est Vide", zh: "您的购物车是空的" },
+  "Add some delicious items to get started!": { es: "¡Agrega algunos artículos deliciosos para comenzar!", fr: "Ajoutez des articles délicieux pour commencer!", zh: "添加一些美味的商品来开始！" },
+  "Start Shopping": { es: "Comenzar Compras", fr: "Commencer les Achats", zh: "开始购物" },
+  "Close": { es: "Cerrar", fr: "Fermer", zh: "关闭" },
+  "Review and manage items in your cart": { es: "Revisa y gestiona los artículos en tu carrito", fr: "Examinez et gérez les articles dans votre panier", zh: "查看和管理购物车中的商品" },
+  "Sides": { es: "Acompañamientos", fr: "Accompagnements", zh: "配菜" },
+  "Entrees": { es: "Platos Principales", fr: "Plats Principaux", zh: "主菜" },
+  "Remove": { es: "Eliminar", fr: "Supprimer", zh: "移除" },
+  "Subtotal": { es: "Subtotal", fr: "Sous-total", zh: "小计" },
+  "Tax (8.25%)": { es: "Impuesto (8.25%)", fr: "Taxe (8.25%)", zh: "税（8.25%）" },
+  "Total": { es: "Total", fr: "Total", zh: "总计" },
+  "Add More Items": { es: "Agregar Más Artículos", fr: "Ajouter Plus d'Articles", zh: "添加更多商品" },
+  "Checkout": { es: "Pagar", fr: "Passer la Commande", zh: "结账" },
+};
+
+function translateDynamicString(text: string, lang: string): string {
+  if (lang === "en") return text;
+  return dynamicTranslations[text]?.[lang] || text;
+}
 
 interface CartSheetProps {
   open: boolean;
@@ -24,6 +80,7 @@ export function CartSheet({
   onRemoveItem,
   onCheckout
 }: CartSheetProps) {
+  const { currentLang } = useLanguage();
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
@@ -33,9 +90,9 @@ export function CartSheet({
       <Sheet open={open} onOpenChange={onClose}>
         <SheetContent side="right" className="w-full sm:max-w-2xl">
           <SheetHeader>
-            <SheetTitle data-i18n>Your Cart</SheetTitle>
-            <SheetDescription className="sr-only" data-i18n>
-              Your shopping cart is empty
+            <SheetTitle>{translateDynamicString("Your Cart", currentLang)}</SheetTitle>
+            <SheetDescription className="sr-only">
+              {translateDynamicString("Your shopping cart is empty", currentLang)}
             </SheetDescription>
           </SheetHeader>
 
@@ -46,12 +103,12 @@ export function CartSheet({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
               </div>
-              <h3 className="mb-4" data-i18n>Your Cart is Empty</h3>
-              <p className="text-muted-foreground mb-8" data-i18n>
-                Add some delicious items to get started!
+              <h3 className="mb-4">{translateDynamicString("Your Cart is Empty", currentLang)}</h3>
+              <p className="text-muted-foreground mb-8">
+                {translateDynamicString("Add some delicious items to get started!", currentLang)}
               </p>
-              <Button size="lg" className="h-14 px-8" onClick={onClose} data-i18n>
-                Start Shopping
+              <Button size="lg" className="h-14 px-8" onClick={onClose}>
+                {translateDynamicString("Start Shopping", currentLang)}
               </Button>
             </div>
           </div>
@@ -65,13 +122,13 @@ export function CartSheet({
       <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
         <SheetHeader className="border-b p-6 shrink-0">
           <div className="flex items-center justify-between">
-            <SheetTitle data-i18n>Your Cart</SheetTitle>
-            <Button variant="ghost" size="lg" onClick={onClose} className="h-12" data-i18n>
-              Close
+            <SheetTitle>{translateDynamicString("Your Cart", currentLang)}</SheetTitle>
+            <Button variant="ghost" size="lg" onClick={onClose} className="h-12">
+              {translateDynamicString("Close", currentLang)}
             </Button>
           </div>
-          <SheetDescription className="sr-only" data-i18n>
-            Review and manage items in your cart
+          <SheetDescription className="sr-only">
+            {translateDynamicString("Review and manage items in your cart", currentLang)}
           </SheetDescription>
         </SheetHeader>
 
@@ -88,17 +145,17 @@ export function CartSheet({
                   <div className="flex-1">
                     <div className="flex items-start justify-between mb-2">
                       <div>
-                        <h4>{item.product.name}</h4>
+                        <h4>{getTranslatedProductName(item.product.name, currentLang)}</h4>
                         <p className="text-muted-foreground text-[14px]">
-                          {item.product.description}
+                          {getTranslatedComboDescription(item.product.description, currentLang)}
                         </p>
                         {item.comboSelections && (
                           <div className="mt-2 text-[14px]">
-                            <p className="text-muted-foreground" data-i18n>
-                              Sides: {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map(s => s.name).join(", ")}
+                            <p className="text-muted-foreground">
+                              {translateDynamicString("Sides", currentLang)}: {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map(s => getTranslatedProductName(s.name, currentLang)).join(", ")}
                             </p>
-                            <p className="text-muted-foreground" data-i18n>
-                              Entrees: {item.comboSelections.entrees.map(e => e.name).join(", ")}
+                            <p className="text-muted-foreground">
+                              {translateDynamicString("Entrees", currentLang)}: {item.comboSelections.entrees.map(e => getTranslatedProductName(e.name, currentLang)).join(", ")}
                             </p>
                           </div>
                         )}
@@ -118,8 +175,8 @@ export function CartSheet({
                         className="h-12 text-destructive hover:text-destructive"
                         onClick={() => onRemoveItem(index)}
                       >
-                        <Trash2 className="w-5 h-5 mr-2" data-i18n/>
-                        Remove
+                        <Trash2 className="w-5 h-5 mr-2" />
+                        {translateDynamicString("Remove", currentLang)}
                       </Button>
                     </div>
                   </div>
@@ -135,16 +192,16 @@ export function CartSheet({
             <Card className="p-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span data-i18n>Subtotal</span>
+                  <span>{translateDynamicString("Subtotal", currentLang)}</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span data-i18n>Tax (8.25%)</span>
+                  <span>{translateDynamicString("Tax (8.25%)", currentLang)}</span>
                   <span>${tax.toFixed(2)}</span>
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between text-[24px]">
-                  <span data-i18n>Total</span>
+                  <span>{translateDynamicString("Total", currentLang)}</span>
                   <span>${total.toFixed(2)}</span>
                 </div>
               </div>
@@ -157,15 +214,15 @@ export function CartSheet({
                 className="h-14 flex-1 gap-2"
                 onClick={onClose}
               >
-                <Plus className="w-5 h-5" data-i18n/>
-                Add More Items
+                <Plus className="w-5 h-5" />
+                {translateDynamicString("Add More Items", currentLang)}
               </Button>
               <Button
                 size="lg"
                 className="h-14 flex-1 text-[18px]"
-                onClick={onCheckout} data-i18n
+                onClick={onCheckout}
               >
-                Checkout • ${total.toFixed(2)}
+                {translateDynamicString("Checkout", currentLang)} • ${total.toFixed(2)}
               </Button>
             </div>
           </div>

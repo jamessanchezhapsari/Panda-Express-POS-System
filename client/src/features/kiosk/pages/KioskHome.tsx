@@ -4,7 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
+import { useLanguage } from "../../../../contexts/LanguageContext";
 import { API_ENDPOINTS } from "../../../../config";
+import { translatePage } from "../../../../utils/translate";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -51,10 +53,24 @@ export function KioskHome() {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
+  const { currentLang, setLanguage } = useLanguage();
   const hasRedirected = useRef(false);
+  const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Helper function for translating text
+  const getTranslatedText = (key: string): string => {
+    const translations: Record<string, Record<string, string>> = {
+      "Email": { es: "Correo Electrónico", fr: "Email", zh: "电子邮件" },
+      "Password": { es: "Contraseña", fr: "Mot de Passe", zh: "密码" },
+      "Invalid email or password": { es: "Correo electrónico o contraseña inválidos", fr: "Email ou mot de passe invalide", zh: "无效的电子邮件或密码" }
+    };
+    if (currentLang === "en") return key;
+    return translations[key]?.[currentLang] || key;
+  };
 
   useEffect(() => {
     // Only redirect once when customer is detected and we haven't redirected yet
@@ -72,6 +88,90 @@ export function KioskHome() {
     }, 4000);
     return () => clearInterval(interval);
   }, [dishes.length]);
+
+  // Handle language reset after 20 seconds of inactivity
+  const handleLanguageSelect = async (langCode: string) => {
+    setShowLanguageMenu(false);
+    if (langCode === currentLang) return;
+    await setLanguage(langCode);
+
+    // Clear any previous timeout
+    if (languageResetTimeoutRef.current) {
+      clearTimeout(languageResetTimeoutRef.current);
+    }
+
+    // If language is not English, set timeout to reset to English after 20 seconds
+    if (langCode !== "en") {
+      languageResetTimeoutRef.current = setTimeout(async () => {
+        await setLanguage("en");
+      }, 20000); // 20 seconds
+    }
+  };
+
+  // Reset language timer on user interaction (only when non-English language is selected)
+  useEffect(() => {
+    if (currentLang === "en") {
+      // Don't need to monitor interactions when English is selected
+      if (languageResetTimeoutRef.current) {
+        clearTimeout(languageResetTimeoutRef.current);
+        languageResetTimeoutRef.current = null;
+      }
+      return;
+    }
+
+    const handleInteraction = () => {
+      // Clear existing timeout
+      if (languageResetTimeoutRef.current) {
+        clearTimeout(languageResetTimeoutRef.current);
+      }
+
+      // Set new timeout for 20 seconds
+      languageResetTimeoutRef.current = setTimeout(() => {
+        setLanguage("en");
+      }, 20000);
+    };
+
+    // Start the timer
+    handleInteraction();
+
+    // Listen for clicks anywhere on the page
+    document.addEventListener("click", handleInteraction);
+    document.addEventListener("touchstart", handleInteraction);
+    document.addEventListener("keydown", handleInteraction);
+
+    return () => {
+      document.removeEventListener("click", handleInteraction);
+      document.removeEventListener("touchstart", handleInteraction);
+      document.removeEventListener("keydown", handleInteraction);
+    };
+  }, [currentLang, setLanguage]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (languageResetTimeoutRef.current) {
+        clearTimeout(languageResetTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // Translate when language changes (for static text)
+  useEffect(() => {
+    if (currentLang !== "en") {
+      // Translate immediately when language changes
+      translatePage(currentLang);
+    }
+  }, [currentLang]);
+
+  // Translate modals when they open
+  useEffect(() => {
+    if (currentLang !== "en" && (showAccessibilityMenu || openSignIn || showLanguageMenu)) {
+      // Use longer delay to ensure modal DOM is fully rendered
+      setTimeout(() => {
+        translatePage(currentLang);
+      }, 100);
+    }
+  }, [showAccessibilityMenu, openSignIn, showLanguageMenu, currentLang]);
 
   return (
     <div className={`kiosk min-h-screen bg-white flex flex-col relative overflow-hidden ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} ${largeText ? 'large-text' : ''}`}>
@@ -93,7 +193,7 @@ export function KioskHome() {
 
             <div>
               <h1 className="text-white text-4xl tracking-tight">PANDA EXPRESS</h1>
-              <p className="text-white/90 text-sm mt-0.5">The Original Orange Chicken</p>
+              <p className="text-white/90 text-sm mt-0.5">Have You Eaten Yet?</p>
             </div>
           </div>
 
@@ -217,7 +317,10 @@ export function KioskHome() {
             </button>
 
             <div className="grid grid-cols-2 gap-4">
-              <button className="group relative h-24 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800">
+              <button 
+                onClick={() => setShowLanguageMenu(!showLanguageMenu)}
+                className="group relative h-24 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
+              >
                 <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/0 via-[#C8102E]/10 to-[#C8102E]/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
                 <div className="relative flex items-center gap-3">
                   <div className="w-10 h-10 bg-[#C8102E] rounded-full flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg">
@@ -225,7 +328,7 @@ export function KioskHome() {
                   </div>
                   <div className="text-left">
                     <div className="text-white text-xl" data-i18n>Language</div>
-                    <div className="text-white/60 group-hover:text-white/80 transition-colors text-sm" data-i18n>English</div>
+                    <div className="text-white/60 group-hover:text-white/80 transition-colors text-sm" data-i18n>{currentLang === "en" ? "English" : currentLang === "es" ? "Español" : currentLang === "fr" ? "Français" : "中文"}</div>
                   </div>
                 </div>
               </button>
@@ -319,26 +422,66 @@ export function KioskHome() {
         </div>
       )}
 
+      {showLanguageMenu && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowLanguageMenu(false)}>
+          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-4xl font-bold text-black mb-6" data-i18n>Select Language</h2>
+
+            <div className="space-y-4">
+              {[
+                { code: "en", label: "English" },
+                { code: "es", label: "Español" },
+                { code: "fr", label: "Français" },
+                { code: "zh", label: "中文" },
+              ].map(lang => (
+                <button
+                  key={lang.code}
+                  onClick={() => handleLanguageSelect(lang.code)}
+                  disabled={lang.code === currentLang}
+                  className={`w-full bg-gradient-to-r rounded-2xl p-6 text-left hover:scale-[1.02] transition-all ${
+                    lang.code === currentLang
+                      ? "from-[#C8102E] to-[#A00E25] text-white cursor-default opacity-75"
+                      : "from-neutral-900 to-black text-white hover:from-neutral-800"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="text-2xl font-bold">{lang.label}</div>
+                    {lang.code === currentLang && <span className="text-2xl">✓</span>}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setShowLanguageMenu(false)}
+              className="w-full mt-6 bg-[#C8102E] text-white rounded-2xl p-6 text-2xl font-bold hover:scale-[1.02] transition-all" data-i18n
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       {openSignIn && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100]">
           <div className="bg-white w-[380px] rounded-2xl p-6">
             <div className="text-2xl font-bold mb-4" data-i18n>Sign in</div>
             <input
               className="w-full border rounded-lg p-3 mb-3"
-              placeholder="Email"
+              placeholder={getTranslatedText("Email")}
               value={email}
               onChange={e => setEmail(e.target.value)}
-              autoComplete="off" data-i18n
+              autoComplete="off"
             />
             <input
               className="w-full border rounded-lg p-3 mb-3"
-              placeholder="Password"
+              placeholder={getTranslatedText("Password")}
               type="password"
               value={pwd}
               onChange={e => setPwd(e.target.value)}
-              autoComplete="new-password" data-i18n
+              autoComplete="new-password"
             />
-            {errMsg && <div className="text-red-600 mb-2">{errMsg}</div>}
+            {errMsg && <div className="text-red-600 mb-2">{getTranslatedText(errMsg)}</div>}
             <div className="flex justify-end gap-2">
               <button className="px-4 py-2 rounded-lg bg-neutral-200" onClick={() => setOpenSignIn(false)} data-i18n>Cancel</button>
               <button

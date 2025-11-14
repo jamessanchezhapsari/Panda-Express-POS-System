@@ -1,18 +1,98 @@
+// Cache original text to avoid re-translating translated text
+const textCache: Map<HTMLElement, string> = new Map();
+
+// Helper to get direct text content of an element (not including children)
+function getDirectTextContent(el: HTMLElement): string {
+  let text = '';
+  for (const node of el.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      text += node.textContent;
+    }
+  }
+  return text.trim();
+}
+
+// Helper to set direct text content of an element (only update text nodes, preserve child elements)
+function setDirectTextContent(el: HTMLElement, text: string): void {
+  // Find and update only the direct text nodes, don't touch child elements
+  let foundTextNode = false;
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!foundTextNode) {
+        // Replace the first text node
+        node.textContent = text;
+        foundTextNode = true;
+      } else {
+        // Remove subsequent text nodes
+        el.removeChild(node);
+      }
+    }
+  }
+  // If no text node existed, create one at the beginning
+  if (!foundTextNode) {
+    el.insertBefore(document.createTextNode(text), el.firstChild);
+  }
+}
+
 export async function translatePage(targetLang: string) {
   try {
+    console.log(`[translatePage] Starting translation to ${targetLang}`);
+    
     // 1. Select all elements marked with data-i18n
     const elements = document.querySelectorAll<HTMLElement>("[data-i18n]");
+    console.log(`[translatePage] Found ${elements.length} elements with data-i18n`);
 
-    // 2. Extract their current text
-    const texts = Array.from(elements).map(el => el.innerText);
+    // 2. Extract or retrieve their text (use cache for English)
+    const textsToTranslate: string[] = [];
+    const elementsToUpdate: HTMLElement[] = [];
 
-    if (texts.length === 0) return; // nothing to translate
+    Array.from(elements).forEach((el, index) => {
+      let text = textCache.get(el);
+      
+      if (!text) {
+        // Try to get direct text content first, then fall back to innerText
+        text = getDirectTextContent(el);
+        if (!text) {
+          text = el.innerText || el.textContent || "";
+        }
+        // Cache the original text
+        if (text && text.length > 0) {
+          textCache.set(el, text);
+        }
+      }
+
+      if (text && text.length > 0) {
+        textsToTranslate.push(text);
+        elementsToUpdate.push(el);
+        if (index < 10) console.log(`[translatePage] Element ${index}: "${text.substring(0, 50)}"`);
+      }
+    });
+
+    console.log(`[translatePage] Total texts to translate: ${textsToTranslate.length}`);
+    
+    if (textsToTranslate.length === 0) {
+      console.log("[translatePage] No texts to translate, returning");
+      return;
+    }
+
+    // If translating to English, just use the cache
+    if (targetLang === "en") {
+      console.log("[translatePage] Translating to English, using cache");
+      elementsToUpdate.forEach((el, i) => {
+        const cachedText = textCache.get(el);
+        if (cachedText) {
+          setDirectTextContent(el, cachedText);
+        }
+      });
+      return;
+    }
 
     // 3. Send texts to backend translation endpoint
+    console.log("[translatePage] Sending to backend for translation");
     const response = await fetch("/api/translate/batch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texts, targetLang }),
+      body: JSON.stringify({ texts: textsToTranslate, targetLang }),
     });
 
     if (!response.ok) {
@@ -22,12 +102,20 @@ export async function translatePage(targetLang: string) {
 
     // 4. Parse JSON response
     const data: string[] = await response.json(); // backend returns array directly
+    console.log(`[translatePage] Received ${data.length} translations`);
 
     // 5. Update each element
-    elements.forEach((el, i) => {
-      if (data[i]) el.innerText = data[i];
+    elementsToUpdate.forEach((el, i) => {
+      if (data[i]) {
+        setDirectTextContent(el, data[i]);
+        if (i < 10) console.log(`[translatePage] Updated ${i}: "${data[i].substring(0, 50)}"`);
+      }
     });
+    
+    console.log("[translatePage] Translation complete");
   } catch (err) {
     console.error("translatePage error:", err);
   }
 }
+
+
