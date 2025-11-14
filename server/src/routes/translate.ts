@@ -1,27 +1,33 @@
 import express from 'express';
+import { Translate } from "@google-cloud/translate/build/src/v2";
+
+// Create Google Translate client
+const translate = new Translate({
+  key: process.env.GOOGLE_API_KEY,  // API key stored in env
+});
 
 const router = express.Router();
 
-router.post('/batch', async (req, res) => {
-  try {
-    const { texts, targetLang } = req.body; // texts is an array
-    
-    const response = await fetch("https://libretranslate.com/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        q: texts,
-        source: "auto",
-        target: targetLang
-      }),
-    });
+router.post("/batch", async (req, res) => {
+  try{
+    const { texts, targetLang } = req.body;
 
-    const data = await response.json() as any;
-    res.json(data.translatedText);
+    if (!texts || !Array.isArray(texts)) {
+      return res.status(400).json({ error: "texts must be an array" });
+    }
 
-  } catch (error) {
-    console.error("Translation error:", error);
-    res.status(500).json({ error: "Translation failed" });
+    // Batch translate array of strings
+    const [translations] = await translate.translate(texts, targetLang);
+
+    // If Google returns a single string (happens when array length = 1)
+    const fixed = Array.isArray(translations)
+      ? translations
+      : [translations];
+
+    res.json(fixed);
+  } catch (err) {
+    console.error("Google Translate error:", err);
+    res.status(500).json({ error: "translation failed" });
   }
 });
 
