@@ -33,8 +33,8 @@ export function CartSheet({
       <Sheet open={open} onOpenChange={onClose}>
         <SheetContent side="right" className="w-full sm:max-w-2xl">
           <SheetHeader>
-            <SheetTitle>Your Cart</SheetTitle>
-            <SheetDescription className="sr-only">
+            <SheetTitle data-i18n>Your Cart</SheetTitle>
+            <SheetDescription className="sr-only" data-i18n>
               Your shopping cart is empty
             </SheetDescription>
           </SheetHeader>
@@ -46,11 +46,11 @@ export function CartSheet({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
               </div>
-              <h3 className="mb-4">Your Cart is Empty</h3>
-              <p className="text-muted-foreground mb-8">
+              <h3 className="mb-4" data-i18n>Your Cart is Empty</h3>
+              <p className="text-muted-foreground mb-8" data-i18n>
                 Add some delicious items to get started!
               </p>
-              <Button size="lg" className="h-14 px-8" onClick={onClose}>
+              <Button size="lg" className="h-14 px-8" onClick={onClose} data-i18n>
                 Start Shopping
               </Button>
             </div>
@@ -65,12 +65,12 @@ export function CartSheet({
       <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
         <SheetHeader className="border-b p-6 shrink-0">
           <div className="flex items-center justify-between">
-            <SheetTitle>Your Cart</SheetTitle>
-            <Button variant="ghost" size="lg" onClick={onClose} className="h-12">
+            <SheetTitle data-i18n>Your Cart</SheetTitle>
+            <Button variant="ghost" size="lg" onClick={onClose} className="h-12" data-i18n>
               Close
             </Button>
           </div>
-          <SheetDescription className="sr-only">
+          <SheetDescription className="sr-only" data-i18n>
             Review and manage items in your cart
           </SheetDescription>
         </SheetHeader>
@@ -94,10 +94,10 @@ export function CartSheet({
                         </p>
                         {item.comboSelections && (
                           <div className="mt-2 text-[14px]">
-                            <p className="text-muted-foreground">
+                            <p className="text-muted-foreground" data-i18n>
                               Sides: {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map(s => s.name).join(", ")}
                             </p>
-                            <p className="text-muted-foreground">
+                            <p className="text-muted-foreground" data-i18n>
                               Entrees: {item.comboSelections.entrees.map(e => e.name).join(", ")}
                             </p>
                           </div>
@@ -118,7 +118,7 @@ export function CartSheet({
                         className="h-12 text-destructive hover:text-destructive"
                         onClick={() => onRemoveItem(index)}
                       >
-                        <Trash2 className="w-5 h-5 mr-2" />
+                        <Trash2 className="w-5 h-5 mr-2" data-i18n/>
                         Remove
                       </Button>
                     </div>
@@ -135,16 +135,16 @@ export function CartSheet({
             <Card className="p-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span>Subtotal</span>
+                  <span data-i18n>Subtotal</span>
                   <span>${subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>Tax (8.25%)</span>
+                  <span data-i18n>Tax (8.25%)</span>
                   <span>${tax.toFixed(2)}</span>
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between text-[24px]">
-                  <span>Total</span>
+                  <span data-i18n>Total</span>
                   <span>${total.toFixed(2)}</span>
                 </div>
               </div>
@@ -157,13 +157,13 @@ export function CartSheet({
                 className="h-14 flex-1 gap-2"
                 onClick={onClose}
               >
-                <Plus className="w-5 h-5" />
+                <Plus className="w-5 h-5" data-i18n/>
                 Add More Items
               </Button>
               <Button
                 size="lg"
                 className="h-14 flex-1 text-[18px]"
-                onClick={onCheckout}
+                onClick={onCheckout} data-i18n
               >
                 Checkout • ${total.toFixed(2)}
               </Button>

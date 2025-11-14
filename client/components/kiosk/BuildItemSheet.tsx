@@ -192,17 +192,17 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
       >
         <DialogHeader className="border-b p-4 shrink-0">
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl">Build Your {config.name}</DialogTitle>
+            <DialogTitle className="text-xl" data-i18n>Build Your {config.name}</DialogTitle>
             <Button
               variant="outline"
               size="sm"
               className="h-9 px-4"
-              onClick={handleCloseSheet}
+              onClick={handleCloseSheet} data-i18n
             >
               Cancel
             </Button>
           </div>
-          <DialogDescription className="sr-only">
+          <DialogDescription className="sr-only" data-i18n>
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
           </DialogDescription>
           <Progress value={currentProgress} className="h-2 mt-3" />
@@ -213,7 +213,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               }`}>
                 {step > 1 ? <Check className="w-3 h-3" /> : "1"}
               </div>
-              <span className="hidden sm:inline">Side</span>
+              <span className="hidden sm:inline" data-i18n>Side</span>
             </div>
             <div className={`flex items-center gap-2 text-sm ${step >= 2 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
@@ -221,7 +221,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               }`}>
                 {step > 2 ? <Check className="w-3 h-3" /> : "2"}
               </div>
-              <span className="hid 656667556den sm:inline">Entrees</span>
+              <span className="hid 656667556den sm:inline" data-i18n>Entrees</span>
             </div>
             <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
@@ -229,7 +229,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               }`}>
                 3
               </div>
-              <span className="hidden sm:inline">Review</span>
+              <span className="hidden sm:inline" data-i18n>Review</span>
             </div>
           </div>
         </DialogHeader>
@@ -240,8 +240,8 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {step === 1 && (
               <>
                 <div className="mb-3">
-                  <h3 className="mb-1 text-base">Choose Your Side</h3>
-                  <p className="text-muted-foreground text-xs">Select one option to continue</p>
+                  <h3 className="mb-1 text-base" data-i18n>Choose Your Side</h3>
+                  <p className="text-muted-foreground text-xs" data-i18n>Select one option to continue</p>
                 </div>
                 <div className="grid grid-cols-4 gap-3">
                   {sides.map((side) => (
@@ -261,7 +261,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                         <Check className="w-4 h-4 text-white" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-xs text-muted-foreground">Selected</p>
+                        <p className="text-xs text-muted-foreground" data-i18n>Selected</p>
                         <p className="font-medium text-sm">{selectedSide.name}</p>
                       </div>
                     </div>
@@ -275,7 +275,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               <>
                 <div className="mb-3">
                   <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-base">Choose {maxEntrees} Entree{maxEntrees > 1 ? "s" : ""}</h3>
+                    <h3 className="text-base" data-i18n>Choose {maxEntrees} Entree{maxEntrees > 1 ? "s" : ""}</h3>
                     <Badge
                       variant={selectedEntrees.length === maxEntrees ? "default" : "outline"}
                       className="text-xs px-2 py-0.5"
@@ -294,7 +294,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
                 {selectedEntrees.length > 0 && (
                   <Card className="p-2 mb-3 bg-red-50 border-[#C8102E]/30">
-                    <h4 className="text-xs text-muted-foreground mb-1.5">Your Selections</h4>
+                    <h4 className="text-xs text-muted-foreground mb-1.5" data-i18n>Your Selections</h4>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedEntrees.map((entree, index) => (
                         <Badge
@@ -332,11 +332,11 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 3: Review */}
             {step === 3 && (
               <>
-                <h3 className="mb-4 text-lg">Review Your Order</h3>
+                <h3 className="mb-4 text-lg" data-i18n>Review Your Order</h3>
                 <Card className="p-4">
                   <div className="space-y-4">
                     <div>
-                      <h4 className="text-muted-foreground text-sm mb-2">Side</h4>
+                      <h4 className="text-muted-foreground text-sm mb-2" data-i18n>Side</h4>
                       <div className="flex items-center gap-3">
                         <img
                           src={selectedSide?.image}
@@ -348,7 +348,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                     </div>
 
                     <div>
-                      <h4 className="text-muted-foreground text-sm mb-2">Entrees</h4>
+                      <h4 className="text-muted-foreground text-sm mb-2" data-i18n>Entrees</h4>
                       <div className="space-y-2">
                         {selectedEntrees.map((entree, index) => (
                           <div key={`${entree.id}-${index}`} className="flex items-center gap-3">
@@ -368,11 +368,11 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
                     <div className="border-t pt-4">
                       <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm">Quantity</h4>
+                        <h4 className="text-sm" data-i18n>Quantity</h4>
                         <QuantityStepper value={quantity} onChange={setQuantity} />
                       </div>
                       <div className="flex items-center justify-between text-xl">
-                        <span>Total</span>
+                        <span data-i18n>Total</span>
                         <span className="font-bold">${calculateTotal().toFixed(2)}</span>
                       </div>
                     </div>
@@ -391,7 +391,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 variant="outline"
                 size="lg"
                 className="h-12 px-6 text-base"
-                onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
+                onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)} data-i18n
               >
                 Back
               </Button>
@@ -401,7 +401,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 size="lg"
                 className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
                 onClick={handleNext}
-                disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
+                disabled={step === 1 ? !canProceedStep1 : !canProceedStep2} data-i18n
               >
                 {step === 1 ? `Continue with ${selectedSide?.name || 'Side'}` : `Continue (${selectedEntrees.length}/${maxEntrees} selected)`}
               </Button>
@@ -409,7 +409,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               <Button
                 size="lg"
                 className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-                onClick={handleAddToCartClick}
+                onClick={handleAddToCartClick} data-i18n
               >
                 Add to Cart • ${calculateTotal().toFixed(2)}
               </Button>

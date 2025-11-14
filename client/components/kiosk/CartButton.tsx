@@ -20,7 +20,7 @@ export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
         className="w-full h-14 text-base gap-3 relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
         onClick={onClick}
       >
-        <ShoppingCart className="w-5 h-5" />
+        <ShoppingCart className="w-5 h-5" data-i18n/>
         View Cart
         <Badge className="ml-auto bg-white text-[#C8102E]">{itemCount}</Badge>
         <span className="ml-2 font-bold">${total.toFixed(2)}</span>

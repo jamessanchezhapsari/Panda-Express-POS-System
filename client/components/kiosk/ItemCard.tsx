@@ -43,7 +43,7 @@ export function ItemCard({ name, image, calories, premium, selected, onClick }: 
         )}
       </div>
       <div className="p-2 text-center">
-        <h4 className="text-sm font-medium line-clamp-2">{name}</h4>
+        <h4 className="text-sm font-medium line-clamp-2" data-i18n>{name}</h4>
         {calories && (
           <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
         )}

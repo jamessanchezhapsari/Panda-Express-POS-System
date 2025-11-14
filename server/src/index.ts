@@ -11,6 +11,7 @@ import manager from "./routes/manager.js";
 import inventory from "./routes/inventory.js";
 import kiosk from "./routes/kiosk.js";
 import customer from "./routes/customer.js";
+import translate from "./routes/translate.js";
 
 const app = express();
 
@@ -73,6 +74,7 @@ app.use("/api/manager", manager);
 app.use("/api/inventory", inventory);
 app.use("/api/kiosk", kiosk);
 app.use("/api/customer", customer);
+app.use("/api/translate", translate);
 
 // Health check endpoint for UptimeRobot and other monitoring services
 app.head("/", (req, res) => {

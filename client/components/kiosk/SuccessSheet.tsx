@@ -17,8 +17,8 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
   return (
     <Sheet open={open} onOpenChange={() => {}}>
       <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none">
-        <SheetTitle className="sr-only">Order Confirmed</SheetTitle>
-        <SheetDescription className="sr-only">
+        <SheetTitle className="sr-only" data-i18n>Order Confirmed</SheetTitle>
+        <SheetDescription className="sr-only" data-i18n>
           Your order #{orderNumber} has been confirmed and will be ready in {estimatedTime} minutes
         </SheetDescription>
         <div className="border-b p-6">
@@ -34,13 +34,13 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
               <Check className="w-16 h-16 text-green-600" />
             </div>
 
-            <h2 className="mb-4">Order Confirmed!</h2>
+            <h2 className="mb-4" data-i18n>Order Confirmed!</h2>
             {customerName && pointsEarned !== undefined ? (
-              <p className="text-muted-foreground text-[20px] mb-8">
-                Thank you, <span className="font-bold text-foreground">{customerName}</span>! You earned <span className="font-bold text-green-600">{pointsEarned}</span> points!
+              <p className="text-muted-foreground text-[20px] mb-8" data-i18n>
+                Thank you, <span className="font-bold text-foreground" >{customerName}</span>! You earned <span className="font-bold text-green-600">{pointsEarned}</span> points!
               </p>
             ) : (
-              <p className="text-muted-foreground text-[20px] mb-8">
+              <p className="text-muted-foreground text-[20px] mb-8" data-i18n>
                 Thank you for your order. You could have earned <span className="font-bold text-green-600">{pointsEarned || 0}</span> points by signing in!
               </p>
             )}
@@ -49,18 +49,18 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
             <Card className="p-8 mb-8">
               <div className="space-y-6">
                 <div>
-                  <p className="text-muted-foreground mb-2">Order Number</p>
+                  <p className="text-muted-foreground mb-2" data-i18n>Order Number</p>
                   <h1 className="text-[56px] tracking-wider">#{orderNumber}</h1>
                 </div>
 
                 <div className="flex items-center justify-center gap-3 text-[20px]">
                   <Clock className="w-6 h-6 text-muted-foreground" />
-                  <span>Estimated time: {estimatedTime} minutes</span>
+                  <span data-i18n>Estimated time: {estimatedTime} minutes</span>
                 </div>
 
                 {/* QR Code Placeholder */}
                 <div className="pt-6">
-                  <p className="text-muted-foreground mb-4">Scan for order status</p>
+                  <p className="text-muted-foreground mb-4" data-i18n>Scan for order status</p>
                   <div className="w-48 h-48 mx-auto bg-muted rounded-lg flex items-center justify-center">
                     <svg className="w-40 h-40" viewBox="0 0 100 100">
                       <rect x="0" y="0" width="100" height="100" fill="white" />
@@ -86,8 +86,8 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
 
             {/* Pickup Instructions */}
             <Card className="p-6 bg-muted border-0 mb-8">
-              <h4 className="mb-2">Pickup Instructions</h4>
-              <p className="text-muted-foreground">
+              <h4 className="mb-2" data-i18n>Pickup Instructions</h4>
+              <p className="text-muted-foreground" data-i18n>
                 Please wait for your order number to be called. 
                 Pick up your order at the counter when ready.
               </p>

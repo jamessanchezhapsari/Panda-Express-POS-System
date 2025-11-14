@@ -52,12 +52,12 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
       <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col">
         <SheetHeader className="border-b p-6 shrink-0">
           <div className="flex items-center justify-between">
-            <SheetTitle>Checkout</SheetTitle>
-            <Button variant="ghost" size="lg" onClick={onClose} className="h-12">
+            <SheetTitle data-i18n>Checkout</SheetTitle>
+            <Button variant="ghost" size="lg" onClick={onClose} className="h-12" data-i18n>
               Back
             </Button>
           </div>
-          <SheetDescription className="sr-only">
+          <SheetDescription className="sr-only" data-i18n>
             Complete your order by selecting payment method and adding tip
           </SheetDescription>
         </SheetHeader>
@@ -66,7 +66,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
           <div className="p-6 space-y-8">
             {/* Payment Method */}
             <div>
-              <h3 className="mb-4">Select Payment Method</h3>
+              <h3 className="mb-4" data-i18n>Select Payment Method</h3>
               <div className="grid grid-cols-3 gap-4">
                 {paymentMethods.map((method) => {
                   const Icon = method.icon;
@@ -88,7 +88,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                             selectedPayment === method.id ? "text-primary-foreground" : "text-foreground"
                           }`} />
                         </div>
-                        <h4 className="text-[16px]">{method.name}</h4>
+                        <h4 className="text-[16px]" data-i18n>{method.name}</h4>
                       </div>
                     </Card>
                   );
@@ -98,7 +98,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
 
             {/* Tip Selection */}
             <div>
-              <h3 className="mb-4">Add a Tip?</h3>
+              <h3 className="mb-4" data-i18n>Add a Tip?</h3>
               <div className="grid grid-cols-4 gap-4">
                 {tipOptions.map((option) => (
                   <Button
@@ -106,14 +106,14 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                     variant={selectedTip === option.value ? "default" : "outline"}
                     size="lg"
                     className="h-16 text-[18px]"
-                    onClick={() => setSelectedTip(option.value)}
+                    onClick={() => setSelectedTip(option.value)} data-i18n
                   >
                     {option.label}
                   </Button>
                 ))}
               </div>
               {selectedTip > 0 && (
-                <p className="text-muted-foreground text-center mt-3">
+                <p className="text-muted-foreground text-center mt-3" data-i18n>
                   Tip amount: ${tipAmount.toFixed(2)}
                 </p>
               )}
@@ -121,10 +121,10 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
 
             {/* Email Receipt (Optional) */}
             <div>
-              <h3 className="mb-4">Email Receipt (Optional)</h3>
+              <h3 className="mb-4" data-i18n>Email Receipt (Optional)</h3>
               <Card className="p-6">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
+                  <Label htmlFor="email" data-i18n>Email Address</Label>
                   <Input
                     id="email"
                     type="email"
@@ -139,26 +139,26 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
 
             {/* Order Summary */}
             <div>
-              <h3 className="mb-4">Order Summary</h3>
+              <h3 className="mb-4" data-i18n>Order Summary</h3>
               <Card className="p-6">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span>Subtotal</span>
+                    <span data-i18n>Subtotal</span>
                     <span>${subtotal.toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span>Tax (8.25%)</span>
+                    <span data-i18n>Tax (8.25%)</span>
                     <span>${tax.toFixed(2)}</span>
                   </div>
                   {tipAmount > 0 && (
                     <div className="flex items-center justify-between">
-                      <span>Tip ({(selectedTip * 100).toFixed(0)}%)</span>
+                      <span data-i18n>Tip ({(selectedTip * 100).toFixed(0)}%)</span>
                       <span>${tipAmount.toFixed(2)}</span>
                     </div>
                   )}
                   <Separator />
                   <div className="flex items-center justify-between text-[24px]">
-                    <span>Total</span>
+                    <span data-i18n>Total</span>
                     <span>${total.toFixed(2)}</span>
                   </div>
                 </div>
@@ -172,7 +172,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
           <Button 
             size="lg"
             className="w-full h-16 text-[20px]"
-            onClick={handleComplete}
+            onClick={handleComplete} data-i18n
           >
             Pay ${total.toFixed(2)}
           </Button>

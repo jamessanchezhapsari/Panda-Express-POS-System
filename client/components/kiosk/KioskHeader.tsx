@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Button } from "../ui/button";
 import { HelpCircle, Languages, Accessibility, Home, LogOut } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useCustomer } from "../../contexts/CustomerContext";
+import { translatePage } from "../../utils/translate";
 
 interface KioskHeaderProps {
   onHome?: () => void;
@@ -9,20 +11,34 @@ interface KioskHeaderProps {
   showHomeButton?: boolean;
 }
 
+const availableLanguages = [
+  { code: "en", label: "English" },
+  { code: "es", label: "Español" },
+  { code: "fr", label: "Français" },
+  { code: "zh", label: "中文" },
+];
+
 export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHeaderProps) {
   const { customer, logout } = useCustomer();
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [currentLang, setCurrentLang] = useState("en");
 
   const handleHomeClick = async () => {
-    if (customer) {
-      // If logged in, logout and go back to idle
-      await logout();
-    }
+    if (customer) await logout();
     onHome?.();
   };
 
+  const handleLanguageSelect = async (langCode: string) => {
+    setShowDropdown(false);
+    if (langCode === currentLang) return;
+    setCurrentLang(langCode);
+    await translatePage(langCode);
+  };
+
   return (
-    <header className="bg-gradient-to-r from-[#C8102E] to-[#A00E25] shadow-lg">
+    <header className="relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] shadow-lg">
       <div className="px-4 py-3 flex items-center justify-between">
+        {/* Left side: logo + home/logout */}
         <div className="flex items-center gap-3">
           {showHomeButton && onHome && (
             <Button
@@ -34,12 +50,12 @@ export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHea
               {customer ? (
                 <>
                   <LogOut className="w-4 h-4" />
-                  Logout
+                  <span data-i18n>Logout</span>
                 </>
               ) : (
                 <>
                   <Home className="w-4 h-4" />
-                  Home
+                  <span data-i18n>Home</span>
                 </>
               )}
             </Button>
@@ -49,7 +65,8 @@ export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHea
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Right side: buttons */}
+        <div className="relative flex items-center gap-2">
           <Button
             variant="ghost"
             size="default"
@@ -58,13 +75,35 @@ export function KioskHeader({ onHome, onHelp, showHomeButton = false }: KioskHea
           >
             <HelpCircle className="w-5 h-5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="default"
-            className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white"
-          >
-            <Languages className="w-5 h-5" />
-          </Button>
+
+          {/* Language selector */}
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="default"
+              className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white"
+              onClick={() => setShowDropdown(!showDropdown)}
+            >
+              <Languages className="w-5 h-5" />
+            </Button>
+
+            {showDropdown && (
+              <div className="absolute right-0 mt-2 w-32 bg-white text-black rounded-lg shadow-md z-50">
+                {availableLanguages
+                  .filter(lang => lang.code !== currentLang)
+                  .map(lang => (
+                    <button
+                      key={lang.code}
+                      className="block w-full text-left px-3 py-2 hover:bg-gray-200"
+                      onClick={() => handleLanguageSelect(lang.code)}
+                    >
+                      {lang.label}
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
+
           <Button
             variant="ghost"
             size="default"

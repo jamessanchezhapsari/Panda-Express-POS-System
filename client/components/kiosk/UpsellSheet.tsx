@@ -14,13 +14,13 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onSkip()}>
       <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col">
-        <SheetTitle className="sr-only">Special Offer</SheetTitle>
-        <SheetDescription className="sr-only">
+        <SheetTitle className="sr-only" data-i18n>Special Offer</SheetTitle>
+        <SheetDescription className="sr-only" data-i18n>
           Add a drink and appetizer combo to complete your meal and save money
         </SheetDescription>
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="max-w-2xl w-full">
-            <h2 className="text-center mb-8">Complete Your Meal?</h2>
+            <h2 className="text-center mb-8" data-i18n>Complete Your Meal?</h2>
             
             <Card className="overflow-hidden border-2">
               <div className="grid md:grid-cols-2">
@@ -51,43 +51,43 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
 
                 {/* Details */}
                 <div className="p-8 flex flex-col">
-                  <Badge className="w-fit mb-4 bg-destructive text-destructive-foreground">
+                  <Badge className="w-fit mb-4 bg-destructive text-destructive-foreground" data-i18n>
                     Special Offer
                   </Badge>
                   
-                  <h3 className="mb-4">Drink & Appetizer Combo</h3>
+                  <h3 className="mb-4" data-i18n>Drink & Appetizer Combo</h3>
                   
                   <div className="space-y-3 mb-6 flex-1">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>1 Fountain Drink (any size)</span>
+                      <span data-i18n>1 Fountain Drink (any size)</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>2 Chicken Egg Rolls</span>
+                      <span data-i18n>2 Chicken Egg Rolls</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>3 Cream Cheese Rangoons</span>
+                      <span data-i18n>3 Cream Cheese Rangoons</span>
                     </div>
                   </div>
 
                   <div className="space-y-2 mb-6">
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground line-through">Regular Price: $8.50</span>
+                      <span className="text-muted-foreground line-through" data-i18n>Regular Price: $8.50</span>
                     </div>
                     <div className="flex items-center justify-between text-[28px]">
-                      <span>Bundle Price</span>
-                      <span className="text-destructive">$6.99</span>
+                      <span data-i18n>Bundle Price</span>
+                      <span className="text-destructive" data-i18n>$6.99</span>
                     </div>
-                    <p className="text-green-600 text-center">Save $1.51!</p>
+                    <p className="text-green-600 text-center" data-i18n>Save $1.51!</p>
                   </div>
 
                   <div className="space-y-3">
                     <Button 
                       size="lg"
                       className="w-full h-14 text-[18px]"
-                      onClick={onAddBundle}
+                      onClick={onAddBundle} data-i18n
                     >
                       Add to Order • $6.99
                     </Button>
@@ -95,7 +95,7 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                       variant="ghost"
                       size="lg"
                       className="w-full h-14 text-[18px]"
-                      onClick={onSkip}
+                      onClick={onSkip} data-i18n
                     >
                       No Thanks
                     </Button>

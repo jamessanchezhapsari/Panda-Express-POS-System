@@ -87,10 +87,10 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
         <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-red-700">Welcome, {customer.full_name.split(" ")[0]}!</h2>
+              <h2 className="text-2xl font-bold text-red-700" data-i18n>Welcome, {customer.full_name.split(" ")[0]}!</h2>
             </div>
             <div className="bg-white rounded-lg px-4 py-2 shadow-md">
-              <p className="text-xs text-gray-600">Earned Points</p>
+              <p className="text-xs text-gray-600" data-i18n>Earned Points</p>
               <p className="text-2xl font-bold text-red-700">{customer.points}</p>
             </div>
           </div>
@@ -100,7 +100,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       <ScrollArea className="flex-1">
         <div className="p-4 pb-24">
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-center mb-6 text-2xl">What would you like today?</h1>
+            <h1 className="text-center mb-6 text-2xl" data-i18n>What would you like today?</h1>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {categories.map((category) => (
