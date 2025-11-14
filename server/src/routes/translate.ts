@@ -1,28 +1,27 @@
 import express from 'express';
-import pkg from '@vitalets/google-translate-api';
-const { translate } = pkg;
 
 const router = express.Router();
 
 router.post('/batch', async (req, res) => {
   try {
-    const { texts, target } = req.body;
+    const { texts, targetLang } = req.body; // texts is an array
+    
+    const response = await fetch("https://libretranslate.com/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        q: texts,
+        source: "auto",
+        target: targetLang
+      }),
+    });
 
-    if (!Array.isArray(texts)) {
-      return res.status(400).json({ error: 'texts must be an array' });
-    }
+    const data = await response.json() as any;
+    res.json(data.translatedText);
 
-    const translations = await Promise.all(
-      texts.map(async (text) => {
-        const result = await translate(text, { to: target || 'en' });
-        return result.text;
-      })
-    );
-
-    res.json({ translations });
   } catch (error) {
-    console.error('[server] Translation error:', error);
-    res.status(500).json({ error: 'Translation failed' });
+    console.error("Translation error:", error);
+    res.status(500).json({ error: "Translation failed" });
   }
 });
 
