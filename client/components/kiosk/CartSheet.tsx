@@ -7,6 +7,7 @@ import { Separator } from "../ui/separator";
 import { Trash2, Plus } from "lucide-react";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
 
 const productNameTranslations: Record<string, Record<string, string>> = {
   "Bowl": { es: "Cuenco", fr: "Bol", zh: "碗" },
@@ -81,6 +82,13 @@ export function CartSheet({
   onCheckout
 }: CartSheetProps) {
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const sheetClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
@@ -88,7 +96,7 @@ export function CartSheet({
   if (cart.length === 0) {
     return (
       <Sheet open={open} onOpenChange={onClose}>
-        <SheetContent side="right" className="w-full sm:max-w-2xl">
+        <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl overflow-y-auto`} style={{ maxHeight: '100vh' }}>
           <SheetHeader>
             <SheetTitle>{translateDynamicString("Your Cart", currentLang)}</SheetTitle>
             <SheetDescription className="sr-only">
@@ -119,9 +127,9 @@ export function CartSheet({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
+      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
         <SheetHeader className="border-b p-6 shrink-0">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <SheetTitle>{translateDynamicString("Your Cart", currentLang)}</SheetTitle>
             <Button variant="ghost" size="lg" onClick={onClose} className="h-12">
               {translateDynamicString("Close", currentLang)}
@@ -146,11 +154,11 @@ export function CartSheet({
                     <div className="flex items-start justify-between mb-2">
                       <div>
                         <h4>{getTranslatedProductName(item.product.name, currentLang)}</h4>
-                        <p className="text-muted-foreground text-[14px]">
+                        <p className="text-muted-foreground text-sm">
                           {getTranslatedComboDescription(item.product.description, currentLang)}
                         </p>
                         {item.comboSelections && (
-                          <div className="mt-2 text-[14px]">
+                          <div className="mt-2 text-sm">
                             <p className="text-muted-foreground">
                               {translateDynamicString("Sides", currentLang)}: {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map(s => getTranslatedProductName(s.name, currentLang)).join(", ")}
                             </p>
@@ -160,7 +168,7 @@ export function CartSheet({
                           </div>
                         )}
                       </div>
-                      <span className="text-[20px]">
+                      <span className="text-xl">
                         ${(item.product.price * item.quantity).toFixed(2)}
                       </span>
                     </div>
@@ -200,14 +208,14 @@ export function CartSheet({
                   <span>${tax.toFixed(2)}</span>
                 </div>
                 <Separator />
-                <div className="flex items-center justify-between text-[24px]">
+                <div className="flex items-center justify-between text-3xl">
                   <span>{translateDynamicString("Total", currentLang)}</span>
                   <span>${total.toFixed(2)}</span>
                 </div>
               </div>
             </Card>
 
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <Button
                 variant="outline"
                 size="lg"
@@ -219,7 +227,7 @@ export function CartSheet({
               </Button>
               <Button
                 size="lg"
-                className="h-14 flex-1 text-[18px]"
+                className="h-14 flex-1 text-lg"
                 onClick={onCheckout}
               >
                 {translateDynamicString("Checkout", currentLang)} • ${total.toFixed(2)}

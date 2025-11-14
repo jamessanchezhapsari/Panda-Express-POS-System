@@ -5,6 +5,7 @@ import { CartItem } from "../types";
 import { ScrollArea } from "../components/ui/scroll-area";
 import { useState } from "react";
 import { useCustomer } from "../contexts/CustomerContext";
+import { useAccessibility } from "../contexts/AccessibilityContext";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -78,10 +79,11 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
 
   return (
-    <div className="h-screen flex flex-col bg-background">
+    <div className={`kiosk h-screen flex flex-col bg-background ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
       <KioskHeader 
         onHome={onBackToGateway} 
         onAccessibility={() => setShowAccessibilityMenu(true)}

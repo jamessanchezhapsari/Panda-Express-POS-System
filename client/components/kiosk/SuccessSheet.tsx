@@ -4,6 +4,7 @@ import { Card } from "../ui/card";
 import { Check, Clock } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Order Confirmed": { es: "Pedido Confirmado", fr: "Commande Confirmée", zh: "订单已确认" },
@@ -35,9 +36,16 @@ interface SuccessSheetProps {
 
 export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, customerName, pointsEarned }: SuccessSheetProps) {
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const sheetClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
   return (
     <Sheet open={open} onOpenChange={() => {}}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none">
+      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none overflow-y-auto`} style={{ maxHeight: '100vh' }}> 
         <SheetTitle className="sr-only">{translateDynamicString("Order Confirmed", currentLang)}</SheetTitle>
         <SheetDescription className="sr-only">
           {translateDynamicString("Your order has been confirmed and will be ready in minutes", currentLang)}
@@ -57,11 +65,11 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
 
             <h2 className="mb-4">{translateDynamicString("Order Confirmed!", currentLang)}</h2>
             {customerName && pointsEarned !== undefined ? (
-              <p className="text-muted-foreground text-[20px] mb-8">
+              <p className="text-muted-foreground text-lg mb-8">
                 {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${customerName}`).replace("points", `${pointsEarned} points`)}
               </p>
             ) : (
-              <p className="text-muted-foreground text-[20px] mb-8">
+              <p className="text-muted-foreground text-lg mb-8">
                 {translateDynamicString("Thank you for your order. You could have earned points by signing in!", currentLang).replace("points", `${pointsEarned || 0} points`)}
               </p>
             )}
@@ -71,10 +79,10 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
               <div className="space-y-6">
                 <div>
                   <p className="text-muted-foreground mb-2">{translateDynamicString("Order Number", currentLang)}</p>
-                  <h1 className="text-[56px] tracking-wider">#{orderNumber}</h1>
+                  <h1 className="text-6xl tracking-wider">#{orderNumber}</h1>
                 </div>
 
-                <div className="flex items-center justify-center gap-3 text-[20px]">
+                <div className="flex flex-wrap items-center justify-center gap-3 text-lg">
                   <Clock className="w-6 h-6 text-muted-foreground" />
                   <span>{translateDynamicString("Estimated time", currentLang)}: {estimatedTime} {translateDynamicString("minutes", currentLang)}</span>
                 </div>

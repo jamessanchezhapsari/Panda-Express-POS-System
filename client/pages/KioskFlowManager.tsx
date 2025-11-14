@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { KioskHomePage } from "./KioskHomePage";
 import { BuildItemSheet, ComboSelection } from "../components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "../components/ComboBuilder";
@@ -11,6 +11,7 @@ import { CartItem, Product } from "../types";
 import { toast } from "sonner";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useAccessibility } from "../contexts/AccessibilityContext";
 import { translatePage } from "../utils/translate";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
@@ -69,6 +70,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const { customer, updatePoints, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
+  const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
 
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
@@ -89,7 +91,18 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [redirectTimeoutId, setRedirectTimeoutId] = useState<NodeJS.Timeout | null>(null);
   const [statusTimeoutId, setStatusTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
-  // Cleanup timeouts on unmount
+  const resetAccessibilityAndLanguage = useCallback(() => {
+    resetToDefaults();
+    localStorage.setItem("kiosk-language", "en");
+    setLanguage("en");
+  }, [resetToDefaults, setLanguage]);
+
+  const navigateToGateway = useCallback(() => {
+    resetAccessibilityAndLanguage();
+    onBackToGateway();
+  }, [resetAccessibilityAndLanguage, onBackToGateway]);
+
+  // Clear any pending timeouts when their ids change and on unmount
   useEffect(() => {
     return () => {
       if (redirectTimeoutId) {
@@ -201,11 +214,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       logout();
     }
     
-    // Reset language to English
-    localStorage.setItem("kiosk-language", "en");
-    setLanguage("en");
-    
-    onBackToGateway();
+    // Return kiosk to gateway with default accessibility settings
+    navigateToGateway();
   };
 
   const handleInactivityInteract = () => {
@@ -383,10 +393,8 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
         if (customer) {
           await logout();
         }
-        // Reset language to English
-        localStorage.setItem("kiosk-language", "en");
-        await setLanguage("en");
-        onBackToGateway();
+        // Return kiosk to gateway with default accessibility/accessibility
+        navigateToGateway();
       }, 7000); // 7 seconds
       setRedirectTimeoutId(redirectTimeout);
 
@@ -416,10 +424,7 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
         if (customer) {
           await logout();
         }
-        // Reset language to English
-        localStorage.setItem("kiosk-language", "en");
-        await setLanguage("en");
-        onBackToGateway();
+        navigateToGateway();
       }, 7000); // 7 seconds
       setRedirectTimeoutId(redirectTimeout);
     }
@@ -449,15 +454,18 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
     // Reset language to English when user closes success modal
     localStorage.setItem("kiosk-language", "en");
     setLanguage("en");
+    
+    // Reset accessibility settings to defaults
+    resetToDefaults();
   };
 
   return (
-    <>
+    <div className={`kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
       <KioskHomePage
         cart={cart}
         onSelectCategory={handleSelectCategory}
         onViewCart={handleViewCart}
-        onBackToGateway={onBackToGateway}
+        onBackToGateway={navigateToGateway}
       />
 
       {/* Build Item Sheet */}
@@ -518,6 +526,6 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
         onInteract={handleInactivityInteract}
         onTimeout={handleInactivityTimeout}
       />
-    </>
+    </div>
   );
 }

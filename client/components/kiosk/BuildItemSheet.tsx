@@ -10,6 +10,7 @@ import { X, Check } from "lucide-react";
 import { Product } from "../../types";
 import { getMenuItemImage } from "../../utils/menuImages";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
 
 interface BuildItemSheetProps {
   open: boolean;
@@ -186,6 +187,13 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
   const [quantity, setQuantity] = useState(1);
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const accessibilityClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
 
   const config = comboConfig[comboType];
   const maxEntrees = config.entreeCount;
@@ -252,16 +260,16 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
       <DialogContent
-        className="p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden"
-        style={{ width: '95vw', maxWidth: '1400px', height: '85vh' }}
+        className={`${accessibilityClasses} p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden max-h-[98vh] overflow-y-auto`}
+        style={{ width: '95vw', maxWidth: '1400px', maxHeight: '98vh', display: 'flex', flexDirection: 'column' }}
       >
-        <DialogHeader className="border-b p-4 shrink-0">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl">{translateDynamicString("Build Your", currentLang)} {getTranslatedComboType(config.name, currentLang)}</DialogTitle>
+        <DialogHeader className="border-b p-3 shrink-0 overflow-y-auto max-h-[25vh]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DialogTitle className="text-lg">{translateDynamicString("Build Your", currentLang)} {getTranslatedComboType(config.name, currentLang)}</DialogTitle>
             <Button
               variant="outline"
               size="sm"
-              className="h-9 px-4"
+              className="h-8 px-3 text-[#C8102E] border-[#C8102E] bg-white hover:bg-red-50 text-sm"
               onClick={handleCloseSheet}
             >
               {translateDynamicString("Cancel", currentLang)}
@@ -270,26 +278,26 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
           <DialogDescription className="sr-only">
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
           </DialogDescription>
-          <Progress value={currentProgress} className="h-2 mt-3" />
-          <div className="flex items-center justify-between mt-3 gap-2">
-            <div className={`flex items-center gap-2 text-sm ${step >= 1 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+          <Progress value={currentProgress} className="h-1.5 mt-2" />
+          <div className="flex flex-wrap items-center justify-between mt-2 gap-2">
+            <div className={`flex items-center gap-1.5 text-xs ${step >= 1 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
+              <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
                 step > 1 ? "bg-[#C8102E] text-white" : step === 1 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
-                {step > 1 ? <Check className="w-3 h-3" /> : "1"}
+                {step > 1 ? <Check className="w-2.5 h-2.5" /> : "1"}
               </div>
               <span className="hidden sm:inline">{translateDynamicString("Side", currentLang)}</span>
             </div>
-            <div className={`flex items-center gap-2 text-sm ${step >= 2 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+            <div className={`flex items-center gap-1.5 text-xs ${step >= 2 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
+              <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
                 step > 2 ? "bg-[#C8102E] text-white" : step === 2 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
-                {step > 2 ? <Check className="w-3 h-3" /> : "2"}
+                {step > 2 ? <Check className="w-2.5 h-2.5" /> : "2"}
               </div>
-              <span className="hid 656667556den sm:inline">{translateDynamicString("Entrees", currentLang)}</span>
+              <span className="hidden sm:inline">{translateDynamicString("Entrees", currentLang)}</span>
             </div>
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
+            <div className={`flex items-center gap-1.5 text-xs ${step >= 3 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
+              <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
                 step === 3 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
                 3
@@ -299,16 +307,16 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-4">
+        <div className="flex-1 min-h-0 overflow-y-auto w-full">
+          <div className="p-3 space-y-3">
             {/* Step 1: Choose Side */}
             {step === 1 && (
               <>
-                <div className="mb-3">
-                  <h3 className="mb-1 text-base">{translateDynamicString("Choose Your Side", currentLang)}</h3>
+                <div className="mb-2">
+                  <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}</h3>
                   <p className="text-muted-foreground text-xs">{translateDynamicString("Select one option to continue", currentLang)}</p>
                 </div>
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
                   {sides.map((side) => (
                     <ItemCard
                       key={side.id}
@@ -321,14 +329,14 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   ))}
                 </div>
                 {selectedSide && (
-                  <Card className="mt-3 p-2 bg-red-50 border-[#C8102E]/30">
+                  <Card className="mt-2 p-2 bg-red-50 border-[#C8102E]/30">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
-                        <Check className="w-4 h-4 text-white" />
+                      <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
+                        <Check className="w-3 h-3 text-white" />
                       </div>
                       <div className="flex-1">
                         <p className="text-xs text-muted-foreground">{translateDynamicString("Selected", currentLang)}</p>
-                        <p className="font-medium text-sm">{getTranslatedProductName(selectedSide.name, currentLang)}</p>
+                        <p className="font-medium text-xs">{getTranslatedProductName(selectedSide.name, currentLang)}</p>
                       </div>
                     </div>
                   </Card>
@@ -339,9 +347,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 2: Choose Entrees */}
             {step === 2 && (
               <>
-                <div className="mb-3">
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-base">{translateDynamicString(`Choose ${maxEntrees} Entree${maxEntrees > 1 ? "s" : ""}`, currentLang)}</h3>
+                <div className="mb-2">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <h3 className="text-sm">{translateDynamicString(`Choose ${maxEntrees} Entree${maxEntrees > 1 ? "s" : ""}`, currentLang)}</h3>
                     <Badge
                       variant={selectedEntrees.length === maxEntrees ? "default" : "outline"}
                       className="text-xs px-2 py-0.5"
@@ -362,9 +370,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 </div>
 
                 {selectedEntrees.length > 0 && (
-                  <Card className="p-2 mb-3 bg-red-50 border-[#C8102E]/30">
-                    <h4 className="text-xs text-muted-foreground mb-1.5">{translateDynamicString("Selections", currentLang)}</h4>
-                    <div className="flex flex-wrap gap-1.5">
+                  <Card className="p-2 mb-2 bg-red-50 border-[#C8102E]/30">
+                    <h4 className="text-xs text-muted-foreground mb-1">{translateDynamicString("Selections", currentLang)}</h4>
+                    <div className="flex flex-wrap gap-1">
                       {selectedEntrees.map((entree, index) => (
                         <Badge
                           key={`${entree.id}-${index}`}
@@ -376,7 +384,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                             onClick={() => handleRemoveEntree(index)}
                             className="ml-0.5 hover:text-destructive"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-2.5 h-2.5" />
                           </button>
                         </Badge>
                       ))}
@@ -384,7 +392,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   </Card>
                 )}
 
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
                   {entrees.map((entree) => (
                     <ItemCard
                       key={entree.id}
@@ -402,32 +410,32 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 3: Review */}
             {step === 3 && (
               <>
-                <h3 className="mb-4 text-lg">{translateDynamicString("Review Your Order", currentLang)}</h3>
-                <Card className="p-4">
-                  <div className="space-y-4">
+                <h3 className="mb-3 text-sm">{translateDynamicString("Review Your Order", currentLang)}</h3>
+                <Card className="p-3">
+                  <div className="space-y-2">
                     <div>
-                      <h4 className="text-muted-foreground text-sm mb-2">{translateDynamicString("Side", currentLang)}</h4>
-                      <div className="flex items-center gap-3">
+                      <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Side", currentLang)}</h4>
+                      <div className="flex items-center gap-2">
                         <img
                           src={selectedSide?.image}
                           alt={selectedSide?.name}
-                          className="w-16 h-16 object-cover rounded"
+                          className="w-12 h-12 object-cover rounded"
                         />
-                        <span>{getTranslatedProductName(selectedSide?.name || "", currentLang)}</span>
+                        <span className="text-sm">{getTranslatedProductName(selectedSide?.name || "", currentLang)}</span>
                       </div>
                     </div>
 
                     <div>
-                      <h4 className="text-muted-foreground text-sm mb-2">{translateDynamicString("Entrees", currentLang)}</h4>
-                      <div className="space-y-2">
+                      <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Entrees", currentLang)}</h4>
+                      <div className="space-y-1">
                         {selectedEntrees.map((entree, index) => (
-                          <div key={`${entree.id}-${index}`} className="flex items-center gap-3">
+                          <div key={`${entree.id}-${index}`} className="flex items-center gap-2">
                             <img
                               src={entree.image}
                               alt={entree.name}
-                              className="w-16 h-16 object-cover rounded"
+                              className="w-12 h-12 object-cover rounded"
                             />
-                            <span className="text-sm">{getTranslatedProductName(entree.name, currentLang)}</span>
+                            <span className="text-xs">{getTranslatedProductName(entree.name, currentLang)}</span>
                             {entree.id === "5" && (
                               <Badge variant="destructive" className="text-xs">+$1.30</Badge>
                             )}
@@ -436,14 +444,14 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                       </div>
                     </div>
 
-                    <div className="border-t pt-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm">{translateDynamicString("Quantity", currentLang)}</h4>
+                    <div className="border-t pt-2">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-xs">{translateDynamicString("Quantity", currentLang)}</h4>
                         <QuantityStepper value={quantity} onChange={setQuantity} />
                       </div>
-                      <div className="flex items-center justify-between text-xl">
-                        <span>{translateDynamicString("Total", currentLang)}</span>
-                        <span className="font-bold">${calculateTotal().toFixed(2)}</span>
+                      <div className="flex items-center justify-between text-lg">
+                        <span className="text-sm">{translateDynamicString("Total", currentLang)}</span>
+                        <span className="font-bold text-sm">${calculateTotal().toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
@@ -454,40 +462,38 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         </div>
 
         {/* Bottom Action Bar */}
-        <div className="border-t p-4 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
-          <div className="flex items-center gap-3">
-            {step > 1 && (
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-12 px-6 text-base"
-                onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
-              >
-                {translateDynamicString("Back", currentLang)}
-              </Button>
-            )}
-            {step < 3 ? (
-              <Button
-                size="lg"
-                className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-                onClick={handleNext}
-                disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
-              >
-                {step === 1 
-                  ? translateDynamicString("Continue", currentLang)
-                  : `${translateDynamicString("Continue", currentLang)} ${selectedEntrees.length}/${maxEntrees} ${translateDynamicString("selected", currentLang).toLowerCase()}`
-                }
-              </Button>
-            ) : (
-              <Button
-                size="lg"
-                className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-                onClick={handleAddToCartClick}
-              >
-                {translateDynamicString("Add to Cart", currentLang)} • ${calculateTotal().toFixed(2)}
-              </Button>
-            )}
-          </div>
+        <div className="border-t p-2 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)] flex flex-wrap items-center gap-2">
+          {step > 1 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 px-4 text-sm"
+              onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
+            >
+              {translateDynamicString("Back", currentLang)}
+            </Button>
+          )}
+          {step < 3 ? (
+            <Button
+              size="sm"
+              className="flex-1 h-10 text-sm shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
+              onClick={handleNext}
+              disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
+            >
+              {step === 1 
+                ? translateDynamicString("Continue", currentLang)
+                : `${translateDynamicString("Continue", currentLang)} ${selectedEntrees.length}/${maxEntrees} ${translateDynamicString("selected", currentLang).toLowerCase()}`
+              }
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="flex-1 h-10 text-sm shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
+              onClick={handleAddToCartClick}
+            >
+              {translateDynamicString("Add to Cart", currentLang)} • ${calculateTotal().toFixed(2)}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

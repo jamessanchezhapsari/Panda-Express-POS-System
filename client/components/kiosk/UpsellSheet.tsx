@@ -4,6 +4,7 @@ import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { ImageWithFallback } from "../figma/ImageWithFallback";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Special Offer": { es: "Oferta Especial", fr: "Offre Spéciale", zh: "特别优惠" },
@@ -33,9 +34,16 @@ interface UpsellSheetProps {
 
 export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const sheetClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onSkip()}>
-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col">
+      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-3xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
         <SheetTitle className="sr-only">{translateDynamicString("Special Offer", currentLang)}</SheetTitle>
         <SheetDescription className="sr-only">
           {translateDynamicString("Add a drink and appetizer combo to complete your meal and save money", currentLang)}
@@ -98,7 +106,7 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground line-through">{translateDynamicString("Regular Price: $8.50", currentLang)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[28px]">
+                    <div className="flex items-center justify-between text-3xl">
                       <span>{translateDynamicString("Bundle Price", currentLang)}</span>
                       <span className="text-destructive">$6.99</span>
                     </div>
@@ -108,7 +116,7 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                   <div className="space-y-3">
                     <Button 
                       size="lg"
-                      className="w-full h-14 text-[18px]"
+                      className="w-full h-14 text-lg"
                       onClick={onAddBundle}
                     >
                       {translateDynamicString("Add to Order", currentLang)} • $6.99
@@ -116,7 +124,7 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                     <Button 
                       variant="ghost"
                       size="lg"
-                      className="w-full h-14 text-[18px]"
+                      className="w-full h-14 text-lg"
                       onClick={onSkip}
                     >
                       {translateDynamicString("No Thanks", currentLang)}

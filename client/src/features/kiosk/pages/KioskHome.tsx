@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { useLanguage } from "../../../../contexts/LanguageContext";
+import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { API_ENDPOINTS } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
 
@@ -46,9 +47,6 @@ export function KioskHome() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
-  const [highContrast, setHighContrast] = useState(false);
-  const [colorBlindMode, setColorBlindMode] = useState(false);
-  const [largeText, setLargeText] = useState(false);
   const [openSignIn, setOpenSignIn] = useState(false);
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
@@ -58,6 +56,16 @@ export function KioskHome() {
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
+  const { 
+    highContrast, 
+    setHighContrast, 
+    colorBlindMode, 
+    setColorBlindMode, 
+    textSize, 
+    setTextSize,
+    textSizeLabels,
+    maxTextSize 
+  } = useAccessibility();
   const hasRedirected = useRef(false);
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -70,6 +78,17 @@ export function KioskHome() {
     };
     if (currentLang === "en") return key;
     return translations[key]?.[currentLang] || key;
+  };
+
+  const textSizeLabelTranslations: Record<string, Record<string, string>> = {
+    "Normal": { es: "Normal", fr: "Normal", zh: "正常" },
+    "Large": { es: "Grande", fr: "Grand", zh: "大号" },
+    "Extra Large": { es: "Extra Grande", fr: "Très Grand", zh: "特大号" }
+  };
+
+  const getTextSizeLabel = (label: string) => {
+    if (currentLang === "en") return label;
+    return textSizeLabelTranslations[label]?.[currentLang] || label;
   };
 
   useEffect(() => {
@@ -174,7 +193,7 @@ export function KioskHome() {
   }, [showAccessibilityMenu, openSignIn, showLanguageMenu, currentLang]);
 
   return (
-    <div className={`kiosk min-h-screen bg-white flex flex-col relative overflow-hidden ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} ${largeText ? 'large-text' : ''}`}>
+    <div className={`kiosk min-h-screen bg-white flex flex-col relative overflow-hidden ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
       <div className="absolute inset-0 pointer-events-none opacity-30">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-red-50 rounded-full blur-[150px]" />
         <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-red-50 rounded-full blur-[100px]" />
@@ -362,7 +381,7 @@ export function KioskHome() {
 
       {showAccessibilityMenu && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowAccessibilityMenu(false)}>
-          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-4xl font-bold text-black mb-6" data-i18n>Accessibility Options</h2>
 
             <div className="space-y-4">
@@ -396,20 +415,35 @@ export function KioskHome() {
                 </div>
               </button>
 
-              <button
-                onClick={() => setLargeText(!largeText)}
-                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all"
+              <div
+                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-2xl font-bold" data-i18n>Large Text</div>
-                    <div className="text-white/70" data-i18n>Increase text size</div>
+                    <div className="text-2xl font-bold" data-i18n>Text Size</div>
+                    <div className="text-white/70" data-i18n>Increase text size for readability</div>
                   </div>
-                  <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${largeText ? 'bg-green-500' : 'bg-neutral-600'}`}>
-                    <span className="text-2xl">{largeText ? '✓' : '○'}</span>
+                  <div className="flex items-center gap-2">
+                    <button 
+                      onClick={() => setTextSize(Math.max(0, textSize - 1))}
+                      disabled={textSize === 0}
+                      className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors"
+                      aria-label="Decrease text size"
+                    >
+                      <span className="text-4xl font-mono">-</span>
+                    </button>
+                    <div className="w-32 text-center text-xl font-bold" data-i18n>{getTextSizeLabel(textSizeLabels[textSize])}</div>
+                    <button 
+                      onClick={() => setTextSize(Math.min(maxTextSize, textSize + 1))}
+                      disabled={textSize === maxTextSize}
+                      className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors"
+                      aria-label="Increase text size"
+                    >
+                      <span className="text-4xl font-mono">+</span>
+                    </button>
                   </div>
                 </div>
-              </button>
+              </div>
             </div>
 
             <button
@@ -424,7 +458,7 @@ export function KioskHome() {
 
       {showLanguageMenu && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowLanguageMenu(false)}>
-          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-4xl font-bold text-black mb-6" data-i18n>Select Language</h2>
 
             <div className="space-y-4">

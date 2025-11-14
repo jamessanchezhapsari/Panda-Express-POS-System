@@ -33,15 +33,15 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 <div className="mx-auto mb-4 w-24 h-24 rounded-full bg-primary flex items-center justify-center">
                   <Store className="w-12 h-12 text-primary-foreground" />
                 </div>
-                <CardTitle className="text-[28px]">Customer Kiosk</CardTitle>
-                <CardDescription className="text-[18px]">
+                <CardTitle className="text-3xl">Customer Kiosk</CardTitle>
+                <CardDescription className="text-lg">
                   Order your meal here
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Button 
                   size="lg" 
-                  className="w-full h-16 text-[20px]"
+                  className="w-full h-16 text-xl"
                   onClick={onSelectKiosk}
                 >
                   Start Order
@@ -61,8 +61,8 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 <div className="mx-auto mb-4 w-24 h-24 rounded-full bg-muted flex items-center justify-center">
                   <UserCog className="w-12 h-12 text-foreground" />
                 </div>
-                <CardTitle className="text-[28px]">Employee Login</CardTitle>
-                <CardDescription className="text-[18px]">
+                <CardTitle className="text-3xl">Employee Login</CardTitle>
+                <CardDescription className="text-lg">
                   For cashiers and managers
                 </CardDescription>
               </CardHeader>
@@ -70,7 +70,7 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="w-full h-16 text-[20px]"
+                  className="w-full h-16 text-xl"
                   onClick={onSelectCashier}
                 >
                   Login
