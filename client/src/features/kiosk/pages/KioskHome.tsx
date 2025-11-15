@@ -57,15 +57,15 @@ export function KioskHome() {
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
-  const { 
-    highContrast, 
-    setHighContrast, 
-    colorBlindMode, 
-    setColorBlindMode, 
-    textSize, 
+  const {
+    highContrast,
+    setHighContrast,
+    colorBlindMode,
+    setColorBlindMode,
+    textSize,
     setTextSize,
     textSizeLabels,
-    maxTextSize 
+    maxTextSize
   } = useAccessibility();
   const hasRedirected = useRef(false);
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -473,7 +473,7 @@ export function KioskHome() {
                     <div className="text-white/70" data-i18n>Increase text size for readability</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button 
+                    <button
                       onClick={() => setTextSize(Math.max(0, textSize - 1))}
                       disabled={textSize === 0}
                       className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors"
@@ -482,7 +482,7 @@ export function KioskHome() {
                       <span className="text-4xl font-mono">-</span>
                     </button>
                     <div className="w-32 text-center text-xl font-bold" data-i18n>{getTextSizeLabel(textSizeLabels[textSize])}</div>
-                    <button 
+                    <button
                       onClick={() => setTextSize(Math.min(maxTextSize, textSize + 1))}
                       disabled={textSize === maxTextSize}
                       className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors"
@@ -589,7 +589,8 @@ export function KioskHome() {
                     setErrMsg("Invalid email or password");
                   }
                 }}
-              data-i18n>
+                data-i18n
+              >
                 Sign in
               </button>
             </div>
@@ -651,4 +652,6 @@ export function KioskHome() {
       )}
     </div>
   );
+}
+
 }
