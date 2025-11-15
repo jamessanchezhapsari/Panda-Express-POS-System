@@ -92,6 +92,8 @@ export function KioskHome() {
   const getTextSizeLabel = (label: string) => {
     if (currentLang === "en") return label;
     return textSizeLabelTranslations[label]?.[currentLang] || label;
+  };
+
   // Show location permission modal only once on first load
   useEffect(() => {
     const hasAskedForLocation = localStorage.getItem('locationPermissionAsked');
@@ -652,6 +654,4 @@ export function KioskHome() {
       )}
     </div>
   );
-}
-
 }
