@@ -8,29 +8,30 @@ interface WeatherData {
   location: string;
 }
 
-const WeatherIcon = ({ code }: { code: number }) => {
+const WeatherIcon = ({ code, compact }: { code: number; compact?: boolean }) => {
+  const baseClass = compact ? "w-6 h-6" : "w-16 h-16";
   switch (code) {
     case 0:
-      return <Sun className="w-16 h-16 text-yellow-400" />;
+      return <Sun className={`${baseClass} text-yellow-400`} />;
     case 1:
     case 2:
-      return <CloudSun className="w-16 h-16 text-gray-400" />;
+      return <CloudSun className={`${baseClass} text-gray-400`} />;
     case 3:
-      return <Cloud className="w-16 h-16 text-gray-500" />;
+      return <Cloud className={`${baseClass} text-gray-500`} />;
     case 45:
     case 48:
-        return <CloudFog className="w-16 h-16 text-gray-400" />;
+      return <CloudFog className={`${baseClass} text-gray-400`} />;
     case 61:
     case 63:
     case 65:
-      return <CloudRain className="w-16 h-16 text-blue-500" />;
+      return <CloudRain className={`${baseClass} text-blue-500`} />;
     case 71:
     case 73:
     case 75:
     case 77:
-      return <Snowflake className="w-16 h-16 text-blue-200" />;
+      return <Snowflake className={`${baseClass} text-blue-200`} />;
     default:
-      return <Sun className="w-16 h-16 text-yellow-400" />;
+      return <Sun className={`${baseClass} text-yellow-400`} />;
   }
 };
 
@@ -57,7 +58,7 @@ const celsiusToFahrenheit = (celsius: number): number => {
   return (celsius * 9/5) + 32;
 };
 
-const WeatherWidget = () => {
+const WeatherWidget = ({ compact = false }: { compact?: boolean }) => {
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unit, setUnit] = useState<'C' | 'F'>(() => getDeviceTemperatureUnit());
@@ -139,6 +140,28 @@ const WeatherWidget = () => {
 
   if (!weather) {
     return <div className="text-sm">Loading weather...</div>;
+  }
+
+  // Compact (top-bar) variant: smaller icon and condensed text
+  if (compact) {
+    return (
+      <div className="flex items-center gap-3 px-3 py-2 bg-white/10 backdrop-blur-sm rounded-lg">
+        <WeatherIcon code={weather.weathercode} compact />
+        <div className="flex flex-col leading-tight">
+          <button
+            onClick={handleUnitToggle}
+            className="text-lg font-semibold hover:opacity-80 transition-opacity cursor-pointer"
+            title="Click to toggle between Celsius and Fahrenheit"
+          >
+            {displayTemp}°{unit}
+          </button>
+          <div className="text-xs text-white/90 flex items-center gap-1">
+            {useDeviceLocation && <MapPin className="w-3 h-3" />}
+            <span className="truncate max-w-[160px]">{locationName}</span>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
