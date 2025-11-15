@@ -84,7 +84,7 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
         </div>
       </main>
 
-      {/* Footer */}
+      {/* Footer
       <footer className="border-t p-6">
         <div className="flex items-center justify-center gap-8">
           <Button variant="ghost" size="lg" className="h-14 gap-2">
@@ -96,7 +96,7 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
             Accessibility
           </Button>
         </div>
-      </footer>
+      </footer> */}
     </div>
   );
 }
