@@ -108,6 +108,7 @@ export function KioskHome() {
           </div>
 
           <div className="flex items-center gap-4 text-white/90">
+            <WeatherWidget />
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4" />
               <span className="text-lg">
@@ -388,7 +389,7 @@ export function KioskHome() {
             <p className="text-lg text-gray-700 mb-8">
               Would you like to show weather for this kiosk's location, or for your current device location?
             </p>
-            
+
             <div className="space-y-3">
               <button
                 onClick={() => {
