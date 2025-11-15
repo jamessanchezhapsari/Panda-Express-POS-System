@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { KioskHomePage } from "./KioskHomePage";
 import { BuildItemSheet, ComboSelection } from "../components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "../components/ComboBuilder";
@@ -49,7 +49,7 @@ const comboProducts: Record<string, Product> = {
 export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const { customer, updatePoints, logout } = useCustomer();
-  
+
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
   const [currentComboType, setCurrentComboType] = useState<ComboType>(null);
@@ -60,6 +60,22 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [orderNumber, setOrderNumber] = useState("");
   const [showUpsell, setShowUpsell] = useState(true);
   const [pointsEarned, setPointsEarned] = useState(0);
+
+  // Store timeout IDs for cleanup
+  const [redirectTimeoutId, setRedirectTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const [statusTimeoutId, setStatusTimeoutId] = useState<NodeJS.Timeout | null>(null);
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutId) {
+        clearTimeout(redirectTimeoutId);
+      }
+      if (statusTimeoutId) {
+        clearTimeout(statusTimeoutId);
+      }
+    };
+  }, [redirectTimeoutId, statusTimeoutId]);
 
   const handleSelectCategory = (category: string) => {
     if (category === "bowl" || category === "plate" || category === "bigger-plate") {
@@ -72,15 +88,15 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
   const handleAddComboToCart = (selections: ComboSelection) => {
     if (!currentComboType) return;
-    
+
     const baseProduct = comboProducts[currentComboType];
-    
+
     // Calculate price with premium charges
     const premiumCount = selections.entrees.filter(e => e.id === "5").length;
     const actualPrice = baseProduct.price + (premiumCount * 1.30);
-    
+
     const comboWithPrice = { ...baseProduct, price: actualPrice };
-    
+
     const newItem: CartItem = {
       product: comboWithPrice,
       quantity: selections.quantity,
@@ -112,7 +128,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       category: "bundles",
       image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172"
     };
-    
+
     setCart(prev => [...prev, { product: bundleProduct, quantity: 1 }]);
     setShowUpsell(false);
     toast.success("Bundle added!");
@@ -154,7 +170,7 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
       const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
       const tax = subtotal * 0.0825;
       const finalTotal = subtotal + tax + tip;
-      
+
       const items = cart.map(item => {
         const isCombo = item.product.category === "combos";
         if (isCombo && item.comboSelections) {
@@ -202,21 +218,21 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
       }
 
       console.log(`[KioskFlowManager] Order success, will redirect after 5 seconds. Points earned: ${earned}`);
-      setTimeout(async () => {
-        console.log('[KioskFlowManager] 5-second timeout fired, logging out and redirecting...');
+      const redirectTimeout = setTimeout(async () => {
         setCart([]);
         setShowUpsell(true);
         setSuccessOpen(false);
-        
+
         // Logout customer and redirect to idle page
         if (customer) {
           await logout();
         }
         onBackToGateway();
       }, 5000);
+      setRedirectTimeoutId(redirectTimeout);
 
       if (orderId) {
-        setTimeout(() => {
+        const statusTimeout = setTimeout(() => {
           fetch(`${BASE}/api/order/${orderId}/status`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -224,6 +240,7 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
             body: JSON.stringify({ status: "Completed" })
           }).catch(err => console.error("Failed to update order status:", err));
         }, 15 * 60 * 1000);
+        setStatusTimeoutId(statusTimeout);
       }
     } catch (error) {
       console.error('[KioskFlowManager] Error during checkout:', error);
@@ -231,25 +248,36 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
       setCheckoutOpen(false);
       setSuccessOpen(true);
 
-      setTimeout(async () => {
+      const redirectTimeout = setTimeout(async () => {
         setCart([]);
         setShowUpsell(true);
         setSuccessOpen(false);
-        
+
         // Logout customer and redirect to idle page
         if (customer) {
           await logout();
         }
         onBackToGateway();
       }, 5000);
+      setRedirectTimeoutId(redirectTimeout);
     }
   };
 
   const handleStartNewOrder = () => {
+    // Clear any pending timeouts
+    if (redirectTimeoutId) {
+      clearTimeout(redirectTimeoutId);
+      setRedirectTimeoutId(null);
+    }
+    if (statusTimeoutId) {
+      clearTimeout(statusTimeoutId);
+      setStatusTimeoutId(null);
+    }
+
     setCart([]);
     setShowUpsell(true);
     setSuccessOpen(false);
-    
+
     // Logout customer after order completion (simulating real kiosk)
     if (customer) {
       logout();
@@ -315,4 +343,3 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
     </>
   );
 }
-

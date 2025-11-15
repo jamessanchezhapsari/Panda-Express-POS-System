@@ -89,25 +89,25 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       <KioskHeader onHome={onBackToGateway} showHomeButton />
 
       {customer && (
-        <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-8 py-4">
+        <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div>
-              <h2 className="text-3xl font-bold text-red-700">Welcome, {customer.full_name.split(" ")[0]}!</h2>
+              <h2 className="text-2xl font-bold text-red-700">Welcome, {customer.full_name.split(" ")[0]}!</h2>
             </div>
-            <div className="bg-white rounded-lg px-6 py-3 shadow-md">
-              <p className="text-sm text-gray-600">Earned Points</p>
-              <p className="text-3xl font-bold text-red-700">{customer.points}</p>
+            <div className="bg-white rounded-lg px-4 py-2 shadow-md">
+              <p className="text-xs text-gray-600">Earned Points</p>
+              <p className="text-2xl font-bold text-red-700">{customer.points}</p>
             </div>
           </div>
         </div>
       )}
 
       <ScrollArea className="flex-1">
-        <div className="p-8 pb-32">
+        <div className="p-4 pb-24">
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-center mb-8">What would you like today?</h1>
-            
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <h1 className="text-center mb-6 text-2xl">What would you like today?</h1>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {categories.map((category) => (
                 <CategoryTile
                   key={category.id}
@@ -122,7 +122,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
         </div>
       </ScrollArea>
 
-      <CartButton 
+      <CartButton
         itemCount={itemCount}
         total={total}
         onClick={onViewCart}
@@ -130,4 +130,3 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
     </div>
   );
 }
-

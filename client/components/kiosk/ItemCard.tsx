@@ -13,10 +13,10 @@ interface ItemCardProps {
 
 export function ItemCard({ name, image, calories, premium, selected, onClick }: ItemCardProps) {
   return (
-    <Card 
-      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[180px] ${
-        selected 
-          ? 'border-2 border-primary shadow-lg' 
+    <Card
+      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[140px] ${
+        selected
+          ? 'border-2 border-[#C8102E] shadow-lg'
           : 'border-2 border-transparent hover:border-muted hover:shadow-lg'
       }`}
       onClick={onClick}
@@ -28,27 +28,26 @@ export function ItemCard({ name, image, calories, premium, selected, onClick }: 
           className="w-full h-full object-cover"
         />
         {premium && (
-          <Badge className="absolute top-2 right-2 bg-destructive text-destructive-foreground">
+          <Badge className="absolute top-1 right-1 text-xs bg-destructive text-destructive-foreground px-2 py-0.5">
             +$1.30
           </Badge>
         )}
         {selected && (
-          <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center">
-              <svg className="w-8 h-8 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="absolute inset-0 bg-red-500/10 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center">
+              <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
               </svg>
             </div>
           </div>
         )}
       </div>
-      <div className="p-3 text-center">
-        <h4 className="text-[16px] line-clamp-2">{name}</h4>
+      <div className="p-2 text-center">
+        <h4 className="text-sm font-medium line-clamp-2">{name}</h4>
         {calories && (
-          <p className="text-muted-foreground text-[14px] mt-1">{calories} cal</p>
+          <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
         )}
       </div>
     </Card>
   );
 }
-

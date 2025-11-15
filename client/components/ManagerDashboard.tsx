@@ -32,26 +32,15 @@ import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesBy
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
-
-interface CartItem {
-  product: Product;
-  quantity: number;
-}
-
-interface Order {
-  id: string;
-  items: CartItem[];
-  orderDetails: {
-    name: string;
-    email: string;
-    phone: string;
-    address: string;
-    deliveryMethod: string;
-    notes: string;
-  };
-  timestamp: Date;
-  total: number;
-}
+import { CartItem, Order } from "./manager/types";
+import { ZReportDialog } from "./manager/ZReportDialog";
+import { ProductUseDialog } from "./manager/ProductUseDialog";
+import { TopItemsDialog } from "./manager/TopItemsDialog";
+import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
+import { OrdersTab } from "./manager/OrdersTab";
+import { MenuInventoryTab } from "./manager/MenuInventoryTab";
+import { InventoryTab } from "./manager/InventoryTab";
+import { formatHour, getTodayString, formatDate } from "./manager/utils";
 
 interface ManagerDashboardProps {
   orders: Order[];
@@ -77,10 +66,6 @@ export function ManagerDashboard({
   const today = new Date();
   const oneMonthAgo = new Date(today);
   oneMonthAgo.setMonth(today.getMonth() - 1);
-
-  const formatDate = (date: Date) => {
-    return date.toISOString().split('T')[0];
-  };
 
   const [dateFrom, setDateFrom] = useState(formatDate(oneMonthAgo));
   const [dateTo, setDateTo] = useState(formatDate(today));
@@ -133,15 +118,6 @@ export function ManagerDashboard({
   // Inventory Dialog Management
   const [showUpdateQtyDialog, setShowUpdateQtyDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showDeleteInventoryDialog, setShowDeleteInventoryDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
-
-  // Employee Dialog Management
-  const [showAddEmployeeDialog, setShowAddEmployeeDialog] = useState(false);
-  const [showUpdateRoleDialog, setShowUpdateRoleDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
-  const [showDeleteEmployeeDialog, setShowDeleteEmployeeDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
-
-  // Employee Form fields
-  const [newEmployee, setNewEmployee] = useState({ name: "", role: "" });
-  const [newRole, setNewRole] = useState("");
 
   // For quantity input field
   const [newQuantity, setNewQuantity] = useState<number | "">("");
@@ -555,13 +531,6 @@ export function ManagerDashboard({
     fetchMenuItems(); // Refresh on mount
   }, []);
 
-  const formatHour = (hour: number): string => {
-    if (hour === 0) return '12:00 AM';
-    if (hour < 12) return `${hour}:00 AM`;
-    if (hour === 12) return '12:00 PM';
-    return `${hour - 12}:00 PM`;
-  };
-
   const toggleInventoryAvailability = async (id: string) => {
     const currentAvailability = inventoryAvailability[id];
     const newAvailability = !currentAvailability;
@@ -597,16 +566,24 @@ export function ManagerDashboard({
   };
 
   const toggleMenuAvailability = async (id: string) => {
-    const currentAvailability = menuAvailability[id];
-    const newAvailability = !currentAvailability;
-
-    console.log('[ManagerDashboard] Toggling menu availability:', { id, from: currentAvailability, to: newAvailability });
-
-    // Optimistically update UI
-    setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
-
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id), {
+      console.log('[ManagerDashboard] Toggle menu availability - START');
+      console.log('[ManagerDashboard] Item ID:', id);
+      console.log('[ManagerDashboard] Current availability state:', menuAvailability[id]);
+
+      const currentAvailability = menuAvailability[id] ?? true;
+      const newAvailability = !currentAvailability;
+
+      console.log('[ManagerDashboard] Will change from', currentAvailability, 'to', newAvailability);
+
+      // Optimistically update UI
+      setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
+      const url = API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id);
+      console.log('[ManagerDashboard] Request URL:', url);
+      console.log('[ManagerDashboard] Request body:', { availability: newAvailability });
+
+      const response = await fetch(url, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -615,22 +592,44 @@ export function ManagerDashboard({
         body: JSON.stringify({ availability: newAvailability }),
       });
 
+      console.log('[ManagerDashboard] Response status:', response.status);
+      console.log('[ManagerDashboard] Response ok:', response.ok);
+
       if (!response.ok) {
-        throw new Error('Failed to update menu item availability');
+        const errorText = await response.text();
+        console.error('[ManagerDashboard] Error response text:', errorText);
+
+        let errorData;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch {
+          errorData = { error: errorText || 'Unknown error' };
+        }
+
+        throw new Error(errorData.error || `Server returned ${response.status}`);
       }
 
       const updatedItem = await response.json();
-      console.log('[ManagerDashboard] Menu item availability updated successfully:', updatedItem);
-      setSuccessMessage(`Menu item "${updatedItem.name}" availability updated`);
+      console.log('[ManagerDashboard] Success! Updated item:', updatedItem);
+
+      // Update products list
+      setProducts(prev => prev.map(p =>
+        p.id === id ? { ...p, availability: newAvailability } : p
+      ));
+
+      setSuccessMessage(`Menu item "${updatedItem.name}" availability updated to ${newAvailability ? 'Available' : 'Unavailable'}`);
     } catch (err) {
-      console.error('[ManagerDashboard] Error updating menu item availability:', err);
-      // Revert on error
+      console.error('[ManagerDashboard] ERROR in toggleMenuAvailability:', err);
+      console.error('[ManagerDashboard] Error stack:', err instanceof Error ? err.stack : 'N/A');
+
+      // Revert optimistic update on error
+      const currentAvailability = menuAvailability[id] ?? true;
       setMenuAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
-      setError(err instanceof Error ? err.message : 'Failed to update menu item availability');
+
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update menu item availability';
+      setError(errorMessage);
     }
   };
-
-  const getTodayString = () => new Date().toISOString().split("T")[0];
 
   const getTodayOrders = () => {
     const today = getTodayString();
@@ -798,58 +797,11 @@ export function ManagerDashboard({
           )}
 
           <TabsContent value="orders" className="mt-0">
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <h3>Recent Orders (Last 100)</h3>
-                <Button variant="outline" size="sm" onClick={fetchRecentOrders} disabled={isLoading}>
-                  <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-                  Refresh
-                </Button>
-              </div>
-              <ScrollArea className="h-[calc(100vh-260px)]">
-                {isLoading ? (
-                  <div className="flex items-center justify-center p-8">
-                    <RefreshCw className="w-8 h-8 animate-spin" />
-                  </div>
-                ) : recentOrders.length === 0 ? (
-                  <div className="flex items-center justify-center h-40 text-muted-foreground">
-                    No orders yet
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {recentOrders.map((order) => (
-                      <div key={order.id} className="border rounded-lg p-4 space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h4>Order #{order.id}</h4>
-                            <p className="text-muted-foreground">{order.timestamp.toLocaleString()}</p>
-                          </div>
-                          <Badge>{order.orderDetails.deliveryMethod}</Badge>
-                        </div>
-
-                        <Separator />
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <p className="text-muted-foreground">Placed By</p>
-                            <p>{order.orderDetails.name}</p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Status</p>
-                            <p className="capitalize">{order.orderDetails.notes}</p>
-                          </div>
-                        </div>
-
-                        <div className="flex justify-between border-t pt-2">
-                          <span className="font-semibold">Total</span>
-                          <span className="font-semibold">${order.total.toFixed(2)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            </div>
+            <OrdersTab
+              recentOrders={recentOrders}
+              isLoading={isLoading}
+              onFetchRecentOrders={fetchRecentOrders}
+            />
           </TabsContent>
 
           <TabsContent value="reports" className="mt-0">
@@ -1209,167 +1161,37 @@ export function ManagerDashboard({
                   </>
                 )}
 
-                {activeReport === 'productuse' && (
-                  <>
-                    <div className="flex justify-between items-center mb-4">
-                      <h3>Product Usage Report</h3>
-                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Close Report
-                      </Button>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Ingredient usage breakdown from {dateFrom} to {dateTo}
-                    </p>
-                    <ScrollArea className="h-[calc(100vh-320px)]">
-                      {isLoading ? (
-                        <div className="flex items-center justify-center p-8">
-                          <RefreshCw className="w-8 h-8 animate-spin" />
-                        </div>
-                      ) : (
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>ID</TableHead>
-                              <TableHead>Ingredient Name</TableHead>
-                              <TableHead>Category</TableHead>
-                              <TableHead>Unit</TableHead>
-                              <TableHead className="text-right">Qty Used</TableHead>
-                              <TableHead className="text-right">Qty Left</TableHead>
-                              <TableHead>Needs Restock</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {productUseData.length === 0 ? (
-                              <TableRow>
-                                <TableCell colSpan={7} className="text-center text-muted-foreground">
-                                  No product usage data for this period
-                                </TableCell>
-                              </TableRow>
-                            ) : (
-                              productUseData.map((item) => (
-                                <TableRow key={item.id}>
-                                  <TableCell>{item.id}</TableCell>
-                                  <TableCell>{item.name}</TableCell>
-                                  <TableCell className="capitalize">{item.category}</TableCell>
-                                  <TableCell>{item.unit}</TableCell>
-                                  <TableCell className="text-right">{item.quantity_used}</TableCell>
-                                  <TableCell className="text-right">{item.quantity_left}</TableCell>
-                                  <TableCell>
-                                    <Badge variant={item.needs_restock === 'YES' ? 'destructive' : 'secondary'}>
-                                      {item.needs_restock}
-                                    </Badge>
-                                  </TableCell>
-                                </TableRow>
-                              ))
-                            )}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </ScrollArea>
-                  </>
-                )}
+                <ProductUseDialog
+                  isActive={activeReport === 'productuse'}
+                  productUseData={productUseData}
+                  dateFrom={dateFrom}
+                  dateTo={dateTo}
+                  isLoading={isLoading}
+                  onClose={() => setActiveReport('orders')}
+                />
 
-                {activeReport === 'topitems' && (
-                  <>
-                    <div className="flex justify-between items-center mb-4">
-                      <h3>Top Selling Items</h3>
-                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
-                        Close Report
-                      </Button>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Top 50 best-selling items from {dateFrom} to {dateTo}
-                    </p>
-                    <ScrollArea className="h-[calc(100vh-320px)]">
-                      {isLoading ? (
-                        <div className="flex items-center justify-center p-8">
-                          <RefreshCw className="w-8 h-8 animate-spin" />
-                        </div>
-                      ) : (
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Rank</TableHead>
-                              <TableHead>Item Name</TableHead>
-                              <TableHead className="text-right">Quantity Sold</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {topItemsData.length === 0 ? (
-                              <TableRow>
-                                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                                  No sales data for this period
-                                </TableCell>
-                              </TableRow>
-                            ) : (
-                              topItemsData.map((item, index) => (
-                                <TableRow key={index}>
-                                  <TableCell>
-                                    <Badge variant={index < 3 ? 'default' : 'outline'}>
-                                      #{index + 1}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell>{item.name}</TableCell>
-                                  <TableCell className="text-right">{item.quantity}</TableCell>
-                                </TableRow>
-                              ))
-                            )}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </ScrollArea>
-                  </>
-                )}
+                <TopItemsDialog
+                  isActive={activeReport === 'topitems'}
+                  topItemsData={topItemsData}
+                  dateFrom={dateFrom}
+                  dateTo={dateTo}
+                  isLoading={isLoading}
+                  onClose={() => setActiveReport('orders')}
+                />
               </div>
             </div>
           </TabsContent>
 
           <TabsContent value="menu" className="mt-0">
-            <div className="space-y-4">
-              <div className="flex gap-2">
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowAddDialog(true)}>Add Item</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowPriceDialog({open: true, id: null})}>Update Price</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteDialog({open: true, id: null})}>Delete Item</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowIngredientsDialog({open: true, id: null})}>Edit Ingredients</Button>
-              </div>
-
-              <ScrollArea className="h-[calc(100vh-280px)]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>id</TableHead>
-                      <TableHead>name</TableHead>
-                      <TableHead>category</TableHead>
-                      <TableHead>price</TableHead>
-                      <TableHead>availability</TableHead>
-                      <TableHead>start_date</TableHead>
-                      <TableHead>end_date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {products
-                      .slice()
-                      .sort((a, b) => Number(a.id) - Number(b.id))
-                      .map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>{item.id}</TableCell>
-                          <TableCell>{item.name}</TableCell>
-                          <TableCell className="capitalize">{item.category}</TableCell>
-                          <TableCell>{Number(item.price).toFixed(2)}</TableCell>
-                          <TableCell>
-                            <SmallCheckbox
-                              checked={menuAvailability[item.id]}
-                              onCheckedChange={() => toggleMenuAvailability(item.id)}
-                            />
-                          </TableCell>
-                          <TableCell>2000-01-01</TableCell>
-                          <TableCell>9999-12-31</TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
-            </div>
+            <MenuInventoryTab
+              products={products}
+              menuAvailability={menuAvailability}
+              onAddItem={() => setShowAddDialog(true)}
+              onUpdatePrice={() => setShowPriceDialog({open: true, id: null})}
+              onDeleteItem={() => setShowDeleteDialog({open: true, id: null})}
+              onEditIngredients={() => setShowIngredientsDialog({open: true, id: null})}
+              onToggleMenuAvailability={toggleMenuAvailability}
+            />
           </TabsContent>
 
           <TabsContent value="inventory" className="mt-0">
@@ -1613,161 +1435,28 @@ export function ManagerDashboard({
           </TabsContent>
 
           <TabsContent value="employees" className="mt-0">
-            <div className="space-y-4">
-              <div className="flex gap-2">
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowAddEmployeeDialog(true)}>Add Employee</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowUpdateRoleDialog({ open: true, id: null })}>Update Role</Button>
-                <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteEmployeeDialog({ open: true, id: null })}>Delete Employee</Button>
-                <Button
-                  variant="outline"
-                  className="h-9 px-3 text-sm"
-                  onClick={fetchEmployees}
-                  disabled={isLoading}
-                >
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Refresh
-                </Button>
-              </div>
-
-              {error && (
-                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
-                  {error}
-                </div>
-              )}
-
-              <ScrollArea className="h-[calc(100vh-280px)]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Role</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {employees.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={3} className="text-center text-muted-foreground">
-                          {isLoading ? "Loading..." : "No employees data"}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      employees.map((employee) => (
-                        <TableRow key={employee.id}>
-                          <TableCell>{employee.id}</TableCell>
-                          <TableCell>{employee.name}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{employee.role}</Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
-            </div>
+            <EmployeeManagementComponent
+              employees={employees}
+              isLoading={isLoading}
+              error={error}
+              currentUser={currentUser}
+              onFetchEmployees={fetchEmployees}
+              onSetError={setError}
+              onSetSuccessMessage={setSuccessMessage}
+            />
           </TabsContent>
         </div>
       </Tabs>
 
-      {/* Z-Report Confirmation */}
-      <AlertDialog open={showZConfirm} onOpenChange={setShowZConfirm}>
-        <AlertDialogContent className="max-w-lg">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Z-Report</AlertDialogTitle>
-            <AlertDialogDescription>
-              The Z-Report resets all daily totals to zero. Run only when closing for the day.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleZReportConfirm}>Run Z-Report</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Z-Report Dialog */}
-      <Dialog open={showZReport} onOpenChange={handleZReportClose}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          <div className="px-6 pt-6 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-2xl">Z-Report - End of Day ({getTodayString()})</DialogTitle>
-              <DialogDescription className="text-base">Final daily sales report. Closing will reset totals.</DialogDescription>
-            </DialogHeader>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-6 min-h-0">
-            <div className="space-y-6 py-4">
-              {isLoading ? (
-                <div className="flex items-center justify-center p-8">
-                  <RefreshCw className="w-8 h-8 animate-spin" />
-                </div>
-              ) : zReportData.length === 0 ? (
-                <div className="text-center text-muted-foreground p-8">
-                  No sales data for today
-                </div>
-              ) : (
-                <>
-                  {/* Summary row (hour === 999) */}
-                  {(() => {
-                    const summaryRow = zReportData.find(row => Number(row.hour) === 999);
-                    const hourlyRows = zReportData.filter(row => Number(row.hour) !== 999);
-
-                    return (
-                      <>
-                        {summaryRow && (
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="border rounded-lg p-4">
-                              <p className="text-muted-foreground text-sm">Total Orders</p>
-                              <p className="text-2xl">{summaryRow.orders}</p>
-                            </div>
-                            <div className="border rounded-lg p-4">
-                              <p className="text-muted-foreground text-sm">Total Revenue</p>
-                              <p className="text-2xl">${Number(summaryRow.revenue).toFixed(2)}</p>
-                            </div>
-                          </div>
-                        )}
-
-                        <Separator />
-
-                        <div>
-                          <h4 className="mb-3">Hourly Breakdown</h4>
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Hour</TableHead>
-                                <TableHead className="text-right">Orders</TableHead>
-                                <TableHead className="text-right">Revenue</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {hourlyRows.length === 0 ? (
-                                <TableRow>
-                                  <TableCell colSpan={3} className="text-center text-muted-foreground">
-                                    No hourly data
-                                  </TableCell>
-                                </TableRow>
-                              ) : (
-                                hourlyRows.map((data) => (
-                                  <TableRow key={data.hour}>
-                                    <TableCell>{formatHour(Number(data.hour))}</TableCell>
-                                    <TableCell className="text-right">{data.orders}</TableCell>
-                                    <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
-                                  </TableRow>
-                                ))
-                              )}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ZReportDialog
+        showZConfirm={showZConfirm}
+        setShowZConfirm={setShowZConfirm}
+        showZReport={showZReport}
+        handleZReportClose={handleZReportClose}
+        handleZReportConfirm={handleZReportConfirm}
+        isLoading={isLoading}
+        zReportData={zReportData}
+      />
 
       {/* Menu item Dialogs */}
       {/* ---------------- Add Item ---------------- */}
@@ -2323,224 +2012,6 @@ export function ManagerDashboard({
       </Dialog>
 
       {/* Employee Management Dialogs */}
-      {/* Add Employee Dialog */}
-      <Dialog open={showAddEmployeeDialog} onOpenChange={setShowAddEmployeeDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add New Employee</DialogTitle>
-            <DialogDescription>Create a new employee account</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Label>Name</Label>
-            <Input
-              placeholder="Employee full name"
-              value={newEmployee.name}
-              onChange={(e) => setNewEmployee({ ...newEmployee, name: e.target.value })}
-            />
-
-            <Label>Role</Label>
-            <Input
-              placeholder="e.g., manager, cashier"
-              value={newEmployee.role}
-              onChange={(e) => setNewEmployee({ ...newEmployee, role: e.target.value })}
-            />
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowAddEmployeeDialog(false);
-                  setNewEmployee({ name: "", role: "" });
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={async () => {
-                  try {
-                    if (!newEmployee.name || !newEmployee.role) {
-                      setError("Please provide both name and role");
-                      return;
-                    }
-
-                    const res = await fetch(API_ENDPOINTS.MANAGER.INSERT_EMPLOYEE, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      credentials: "include",
-                      body: JSON.stringify(newEmployee),
-                    });
-
-                    if (!res.ok) throw new Error("Failed to add employee");
-
-                    setSuccessMessage("Employee added successfully!");
-                    await fetchEmployees();
-                    setShowAddEmployeeDialog(false);
-                    setNewEmployee({ name: "", role: "" });
-                  } catch (err) {
-                    console.error(err);
-                    setError(err instanceof Error ? err.message : "Error adding employee");
-                  }
-                }}
-              >
-                Add Employee
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Update Role Dialog */}
-      <Dialog
-        open={showUpdateRoleDialog.open}
-        onOpenChange={(o) => setShowUpdateRoleDialog({ open: o, id: null })}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Update Employee Role</DialogTitle>
-            <DialogDescription>Change the role of an existing employee</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Label>Employee ID</Label>
-            <Input
-              type="number"
-              placeholder="e.g., 12345"
-              value={showUpdateRoleDialog.id || ""}
-              onChange={(e) =>
-                setShowUpdateRoleDialog({
-                  ...showUpdateRoleDialog,
-                  id: Number(e.target.value),
-                })
-              }
-            />
-
-            <Label>New Role</Label>
-            <Input
-              placeholder="e.g., manager, cashier"
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value)}
-            />
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowUpdateRoleDialog({ open: false, id: null });
-                  setNewRole("");
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={async () => {
-                  try {
-                    if (!showUpdateRoleDialog.id || !newRole) {
-                      setError("Please provide both employee ID and new role");
-                      return;
-                    }
-
-                    const res = await fetch(
-                      API_ENDPOINTS.MANAGER.UPDATE_EMPLOYEE_ROLE(showUpdateRoleDialog.id),
-                      {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        credentials: "include",
-                        body: JSON.stringify({ role: newRole }),
-                      }
-                    );
-
-                    if (!res.ok) throw new Error("Failed to update role");
-
-                    setSuccessMessage("Employee role updated successfully!");
-                    await fetchEmployees();
-                    setShowUpdateRoleDialog({ open: false, id: null });
-                    setNewRole("");
-                  } catch (err) {
-                    console.error(err);
-                    setError(err instanceof Error ? err.message : "Error updating role");
-                  }
-                }}
-              >
-                Update Role
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Employee Dialog */}
-      <Dialog
-        open={showDeleteEmployeeDialog.open}
-        onOpenChange={(o) => setShowDeleteEmployeeDialog({ open: o, id: null })}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Employee</DialogTitle>
-            <DialogDescription>
-              This will deactivate the employee account. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Label>Employee ID</Label>
-            <Input
-              type="number"
-              placeholder="e.g., 12345"
-              value={showDeleteEmployeeDialog.id || ""}
-              onChange={(e) =>
-                setShowDeleteEmployeeDialog({
-                  ...showDeleteEmployeeDialog,
-                  id: Number(e.target.value),
-                })
-              }
-            />
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button
-                variant="outline"
-                onClick={() => setShowDeleteEmployeeDialog({ open: false, id: null })}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={async () => {
-                  try {
-                    if (!showDeleteEmployeeDialog.id) {
-                      setError("Please enter an employee ID");
-                      return;
-                    }
-
-                    const res = await fetch(
-                      API_ENDPOINTS.MANAGER.DELETE_EMPLOYEE(showDeleteEmployeeDialog.id),
-                      {
-                        method: "DELETE",
-                        headers: { "Content-Type": "application/json" },
-                        credentials: "include",
-                        body: JSON.stringify({ currId: currentUser?.employee_id }),
-                      }
-                    );
-
-                    if (!res.ok) {
-                      const errorData = await res.json();
-                      throw new Error(errorData.error || "Failed to delete employee");
-                    }
-
-                    setSuccessMessage("Employee deleted successfully!");
-                    await fetchEmployees();
-                    setShowDeleteEmployeeDialog({ open: false, id: null });
-                  } catch (err) {
-                    console.error(err);
-                    setError(err instanceof Error ? err.message : "Error deleting employee");
-                  }
-                }}
-              >
-                Delete Employee
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-
 
     </div>
   );

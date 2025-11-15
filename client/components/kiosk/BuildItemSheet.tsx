@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { ItemCard } from "./ItemCard";
 import { Button } from "../ui/button";
 import { Progress } from "../ui/progress";
@@ -8,6 +8,7 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
 import { X, Check } from "lucide-react";
 import { Product } from "../../types";
+import { getMenuItemImage } from "../../utils/menuImages";
 
 interface BuildItemSheetProps {
   open: boolean;
@@ -30,7 +31,7 @@ const sides: Product[] = [
     description: "Prepared steamed white rice with soy sauce, eggs, peas, carrots and green onions",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_FriedRice.png"
+    image: getMenuItemImage("Fried Rice")
   },
   {
     id: "9",
@@ -38,7 +39,7 @@ const sides: Product[] = [
     description: "Stir-fried wheat noodles with onions, celery and cabbage",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_ChowMein.png"
+    image: getMenuItemImage("Chow Mein")
   },
   {
     id: "11",
@@ -46,7 +47,7 @@ const sides: Product[] = [
     description: "Healthy and delicious white rice from the stovetop",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_WhiteRice.png"
+    image: getMenuItemImage("White Steamed Rice")
   },
   {
     id: "10",
@@ -54,7 +55,7 @@ const sides: Product[] = [
     description: "A healthier side of hand-cut super greens (broccoli, kale, cabbage)",
     price: 4.40,
     category: "sides",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Vegetables_SuperGreens.png"
+    image: getMenuItemImage("Super Greens")
   }
 ];
 
@@ -65,7 +66,7 @@ const entrees: Product[] = [
     description: "Our signature sweet and spicy chicken",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png"
+    image: getMenuItemImage("Orange Chicken")
   },
   {
     id: "2",
@@ -73,7 +74,7 @@ const entrees: Product[] = [
     description: "Crispy beef, bell peppers and onions in a sweet-tangy sauce",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BeijingBeef.png"
+    image: getMenuItemImage("Beijing Beef")
   },
   {
     id: "4",
@@ -81,7 +82,7 @@ const entrees: Product[] = [
     description: "Tender beef and fresh broccoli in a ginger soy sauce",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BroccoliBeef.png"
+    image: getMenuItemImage("Broccoli Beef")
   },
   {
     id: "3",
@@ -89,7 +90,7 @@ const entrees: Product[] = [
     description: "Spicy chicken with peanuts and vegetables",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_KungPaoChicken.png"
+    image: getMenuItemImage("Kung Pao Chicken")
   },
   {
     id: "5",
@@ -97,7 +98,7 @@ const entrees: Product[] = [
     description: "Large tempura-battered shrimp, honey sauce and candied walnuts",
     price: 11.00,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Seafood_HoneyWalnutShrimp.png"
+    image: getMenuItemImage("Honey Walnut Shrimp")
   },
   {
     id: "6",
@@ -105,7 +106,7 @@ const entrees: Product[] = [
     description: "Grilled chicken thigh hand-sliced to order and served with teriyaki sauce",
     price: 9.20,
     category: "entrees",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_GrilledTeriyakiChicken.png"
+    image: getMenuItemImage("Grilled Teriyaki Chicken")
   }
 ];
 
@@ -184,57 +185,65 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   return (
-    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
-      <SheetContent side="right" className="w-full sm:max-w-4xl p-0 flex flex-col gap-0 h-full max-h-screen">
-        <SheetHeader className="border-b p-6 shrink-0">
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
+      <DialogContent
+        className="p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden"
+        style={{ width: '95vw', maxWidth: '1400px', height: '85vh' }}
+      >
+        <DialogHeader className="border-b p-4 shrink-0">
           <div className="flex items-center justify-between">
-            <SheetTitle>Build Your {config.name}</SheetTitle>
-            <Button variant="ghost" size="lg" onClick={handleCloseSheet} className="h-12">
+            <DialogTitle className="text-xl">Build Your {config.name}</DialogTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 px-4"
+              onClick={handleCloseSheet}
+            >
               Cancel
             </Button>
           </div>
-          <SheetDescription className="sr-only">
+          <DialogDescription className="sr-only">
             Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
-          </SheetDescription>
-          <Progress value={currentProgress} className="h-3 mt-4" />
-          <div className="flex items-center justify-between mt-4 gap-2">
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 1 ? "text-primary" : "text-muted-foreground"}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step > 1 ? "bg-primary text-primary-foreground" : step === 1 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+          </DialogDescription>
+          <Progress value={currentProgress} className="h-2 mt-3" />
+          <div className="flex items-center justify-between mt-3 gap-2">
+            <div className={`flex items-center gap-2 text-sm ${step >= 1 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+                step > 1 ? "bg-[#C8102E] text-white" : step === 1 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
-                {step > 1 ? <Check className="w-4 h-4" /> : "1"}
+                {step > 1 ? <Check className="w-3 h-3" /> : "1"}
               </div>
               <span className="hidden sm:inline">Side</span>
             </div>
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 2 ? "text-primary" : "text-muted-foreground"}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step > 2 ? "bg-primary text-primary-foreground" : step === 2 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+            <div className={`flex items-center gap-2 text-sm ${step >= 2 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+                step > 2 ? "bg-[#C8102E] text-white" : step === 2 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
-                {step > 2 ? <Check className="w-4 h-4" /> : "2"}
+                {step > 2 ? <Check className="w-3 h-3" /> : "2"}
               </div>
-              <span className="hidden sm:inline">Entrees</span>
+              <span className="hid 656667556den sm:inline">Entrees</span>
             </div>
-            <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-primary" : "text-muted-foreground"}`}>
+            <div className={`flex items-center gap-2 text-[15px] ${step >= 3 ? "text-[#C8102E]" : "text-muted-foreground"}`}>
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[14px] ${
-                step === 3 ? "bg-primary/20 text-primary border-2 border-primary" : "bg-muted text-muted-foreground"
+                step === 3 ? "bg-red-50 text-[#C8102E] border-2 border-[#C8102E]" : "bg-muted text-muted-foreground"
               }`}>
                 3
               </div>
               <span className="hidden sm:inline">Review</span>
             </div>
           </div>
-        </SheetHeader>
+        </DialogHeader>
 
         <div className="flex-1 overflow-y-auto">
-          <div className="p-6">
+          <div className="p-4">
             {/* Step 1: Choose Side */}
             {step === 1 && (
               <>
-                <div className="mb-6">
-                  <h3 className="mb-2">Choose Your Side</h3>
-                  <p className="text-muted-foreground">Select one option to continue</p>
+                <div className="mb-3">
+                  <h3 className="mb-1 text-base">Choose Your Side</h3>
+                  <p className="text-muted-foreground text-xs">Select one option to continue</p>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-4 gap-3">
                   {sides.map((side) => (
                     <ItemCard
                       key={side.id}
@@ -246,14 +255,14 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   ))}
                 </div>
                 {selectedSide && (
-                  <Card className="mt-6 p-4 bg-primary/5 border-primary/20">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shrink-0">
-                        <Check className="w-6 h-6 text-primary-foreground" />
+                  <Card className="mt-3 p-2 bg-red-50 border-[#C8102E]/30">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
+                        <Check className="w-4 h-4 text-white" />
                       </div>
                       <div className="flex-1">
-                        <p className="text-[14px] text-muted-foreground">Selected</p>
-                        <p className="font-medium">{selectedSide.name}</p>
+                        <p className="text-xs text-muted-foreground">Selected</p>
+                        <p className="font-medium text-sm">{selectedSide.name}</p>
                       </div>
                     </div>
                   </Card>
@@ -264,41 +273,41 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 2: Choose Entrees */}
             {step === 2 && (
               <>
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3>Choose {maxEntrees} Entree{maxEntrees > 1 ? "s" : ""}</h3>
-                    <Badge 
+                <div className="mb-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-base">Choose {maxEntrees} Entree{maxEntrees > 1 ? "s" : ""}</h3>
+                    <Badge
                       variant={selectedEntrees.length === maxEntrees ? "default" : "outline"}
-                      className="text-[16px] px-4 py-2"
+                      className="text-xs px-2 py-0.5"
                     >
                       {selectedEntrees.length} / {maxEntrees}
                     </Badge>
                   </div>
-                  <p className="text-muted-foreground">
-                    {selectedEntrees.length === 0 
+                  <p className="text-muted-foreground text-xs">
+                    {selectedEntrees.length === 0
                       ? "Tap items to add to your order"
                       : selectedEntrees.length < maxEntrees
                       ? `Select ${maxEntrees - selectedEntrees.length} more to continue`
                       : "Ready to continue!"}
                   </p>
                 </div>
-                
+
                 {selectedEntrees.length > 0 && (
-                  <Card className="p-4 mb-6 bg-primary/5 border-primary/20">
-                    <h4 className="text-[14px] text-muted-foreground mb-3">Your Selections</h4>
-                    <div className="flex flex-wrap gap-2">
+                  <Card className="p-2 mb-3 bg-red-50 border-[#C8102E]/30">
+                    <h4 className="text-xs text-muted-foreground mb-1.5">Your Selections</h4>
+                    <div className="flex flex-wrap gap-1.5">
                       {selectedEntrees.map((entree, index) => (
-                        <Badge 
+                        <Badge
                           key={`${entree.id}-${index}`}
-                          variant="secondary" 
-                          className="text-[14px] px-3 py-2 gap-2"
+                          variant="secondary"
+                          className="text-xs px-2 py-0.5 gap-1"
                         >
                           {entree.name}
-                          <button 
+                          <button
                             onClick={() => handleRemoveEntree(index)}
-                            className="ml-1 hover:text-destructive"
+                            className="ml-0.5 hover:text-destructive"
                           >
-                            <X className="w-4 h-4" />
+                            <X className="w-3 h-3" />
                           </button>
                         </Badge>
                       ))}
@@ -306,7 +315,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                   </Card>
                 )}
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-4 gap-3">
                   {entrees.map((entree) => (
                     <ItemCard
                       key={entree.id}
@@ -323,48 +332,48 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             {/* Step 3: Review */}
             {step === 3 && (
               <>
-                <h3 className="mb-6">Review Your Order</h3>
-                <Card className="p-6">
-                  <div className="space-y-6">
+                <h3 className="mb-4 text-lg">Review Your Order</h3>
+                <Card className="p-4">
+                  <div className="space-y-4">
                     <div>
-                      <h4 className="text-muted-foreground mb-3">Side</h4>
-                      <div className="flex items-center gap-4">
-                        <img 
-                          src={selectedSide?.image} 
+                      <h4 className="text-muted-foreground text-sm mb-2">Side</h4>
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={selectedSide?.image}
                           alt={selectedSide?.name}
-                          className="w-20 h-20 object-cover rounded"
+                          className="w-16 h-16 object-cover rounded"
                         />
                         <span>{selectedSide?.name}</span>
                       </div>
                     </div>
 
                     <div>
-                      <h4 className="text-muted-foreground mb-3">Entrees</h4>
-                      <div className="space-y-3">
+                      <h4 className="text-muted-foreground text-sm mb-2">Entrees</h4>
+                      <div className="space-y-2">
                         {selectedEntrees.map((entree, index) => (
-                          <div key={`${entree.id}-${index}`} className="flex items-center gap-4">
-                            <img 
-                              src={entree.image} 
+                          <div key={`${entree.id}-${index}`} className="flex items-center gap-3">
+                            <img
+                              src={entree.image}
                               alt={entree.name}
-                              className="w-20 h-20 object-cover rounded"
+                              className="w-16 h-16 object-cover rounded"
                             />
-                            <span>{entree.name}</span>
+                            <span className="text-sm">{entree.name}</span>
                             {entree.id === "5" && (
-                              <Badge variant="destructive">+$1.30</Badge>
+                              <Badge variant="destructive" className="text-xs">+$1.30</Badge>
                             )}
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    <div className="border-t pt-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <h4>Quantity</h4>
+                    <div className="border-t pt-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm">Quantity</h4>
                         <QuantityStepper value={quantity} onChange={setQuantity} />
                       </div>
-                      <div className="flex items-center justify-between text-[24px]">
+                      <div className="flex items-center justify-between text-xl">
                         <span>Total</span>
-                        <span>${calculateTotal().toFixed(2)}</span>
+                        <span className="font-bold">${calculateTotal().toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
@@ -375,31 +384,31 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         </div>
 
         {/* Bottom Action Bar */}
-        <div className="border-t p-6 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
-          <div className="flex items-center gap-4">
+        <div className="border-t p-4 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
+          <div className="flex items-center gap-3">
             {step > 1 && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="lg"
-                className="h-16 px-8 text-[18px]"
+                className="h-12 px-6 text-base"
                 onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
               >
                 Back
               </Button>
             )}
             {step < 3 ? (
-              <Button 
+              <Button
                 size="lg"
-                className="flex-1 h-16 text-[20px] shadow-lg"
+                className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
                 onClick={handleNext}
                 disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
               >
                 {step === 1 ? `Continue with ${selectedSide?.name || 'Side'}` : `Continue (${selectedEntrees.length}/${maxEntrees} selected)`}
               </Button>
             ) : (
-              <Button 
+              <Button
                 size="lg"
-                className="flex-1 h-16 text-[20px] shadow-lg"
+                className="flex-1 h-12 text-base shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
                 onClick={handleAddToCartClick}
               >
                 Add to Cart • ${calculateTotal().toFixed(2)}
@@ -407,8 +416,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             )}
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
-
