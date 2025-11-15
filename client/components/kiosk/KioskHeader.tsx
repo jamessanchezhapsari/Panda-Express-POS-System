@@ -110,21 +110,21 @@ export function KioskHeader({ onHome, onHelp, onAccessibility, showHomeButton = 
           <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg">
             <img src={pandaLogo} alt="Panda Express" className="w-8 h-8 rounded-full object-cover" />
           </div>
+        </div>
 
-          {/* Weather and Time - centered inline */}
-          <div className="flex items-center gap-4 ml-4 text-white/95">
-            {weather && (
-              <div className="flex items-center gap-2">
-                {getWeatherIcon(weather.weathercode)}
-                <span className="text-lg font-semibold">{Math.round(weather.temperature)}°C</span>
-              </div>
-            )}
+        {/* Weather and Time - centered */}
+        <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-4 text-white/95">
+          {weather && (
             <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5" />
-              <span className="text-lg font-semibold">
-                {currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
-              </span>
+              {getWeatherIcon(weather.weathercode)}
+              <span className="text-lg font-semibold">{Math.round(weather.temperature)}°C</span>
             </div>
+          )}
+          <div className="flex items-center gap-2">
+            <Clock className="w-5 h-5" />
+            <span className="text-lg font-semibold">
+              {currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
+            </span>
           </div>
         </div>
 

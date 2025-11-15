@@ -1,13 +1,12 @@
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
-import { Globe, Accessibility, Gift, ChevronRight, Award, Clock } from "lucide-react";
+import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { useLanguage } from "../../../../contexts/LanguageContext";
-import { API_ENDPOINTS } from "../../../../config";
+import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
-import WeatherWidget from "../../../../components/WeatherWidget";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -62,6 +61,8 @@ export function KioskHome() {
   const { currentLang, setLanguage } = useLanguage();
   const hasRedirected = useRef(false);
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Helper function for translating text
   const getTranslatedText = (key: string): string => {
@@ -81,6 +82,42 @@ export function KioskHome() {
       setShowLocationPermission(true);
     }
   }, []);
+
+  // Fetch weather data
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/weather`);
+        if (response.ok) {
+          const data = await response.json();
+          setWeather(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch weather:', error);
+      }
+    };
+    fetchWeather();
+    const interval = setInterval(fetchWeather, 600000); // Update every 10 minutes
+    return () => clearInterval(interval);
+  }, []);
+
+  // Update time every minute
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const getWeatherIcon = (code: number) => {
+    const iconClass = "w-5 h-5";
+    if (code === 0) return <Sun className={iconClass} />;
+    if (code >= 1 && code <= 3) return <CloudSun className={iconClass} />;
+    if (code >= 45 && code <= 48) return <CloudFog className={iconClass} />;
+    if (code >= 51 && code <= 67) return <CloudRain className={iconClass} />;
+    if (code >= 71 && code <= 86) return <Snowflake className={iconClass} />;
+    return <Sun className={iconClass} />;
+  };
 
   useEffect(() => {
     // Only redirect once when customer is detected and we haven't redirected yet
@@ -207,12 +244,17 @@ export function KioskHome() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-white/90">
-            <WeatherWidget compact />
+          <div className="flex items-center gap-4 text-white/95">
+            {weather && (
+              <div className="flex items-center gap-2">
+                {getWeatherIcon(weather.weathercode)}
+                <span className="text-lg font-semibold">{Math.round(weather.temperature)}°C</span>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5" />
               <span className="text-2xl font-semibold">
-                {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
+                {currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
               </span>
             </div>
           </div>
@@ -328,7 +370,7 @@ export function KioskHome() {
             </button>
 
             <div className="grid grid-cols-2 gap-4">
-              <button 
+              <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
                 className="group relative h-24 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
               >
