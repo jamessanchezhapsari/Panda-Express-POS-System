@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, MapPin } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 interface WeatherData {
   temperature: number;
@@ -56,8 +57,6 @@ const celsiusToFahrenheit = (celsius: number): number => {
   return (celsius * 9/5) + 32;
 };
 
-const BASE_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:8080";
-
 const WeatherWidget = () => {
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,11 +91,11 @@ const WeatherWidget = () => {
   useEffect(() => {
     const fetchWeather = async () => {
       try {
-        let url = `${BASE_URL}/api/weather`;
+        let url = `${API_BASE_URL}/api/weather`;
         if (location) {
           url += `?lat=${location.lat}&lon=${location.lon}`;
         }
-        
+
         const response = await fetch(url);
         if (!response.ok) {
           throw new Error("Failed to fetch weather data");
@@ -128,8 +127,8 @@ const WeatherWidget = () => {
     localStorage.setItem('temperatureUnit', newUnit);
   };
 
-  const displayTemp = weather 
-    ? unit === 'F' 
+  const displayTemp = weather
+    ? unit === 'F'
       ? Math.round(celsiusToFahrenheit(weather.temperature))
       : Math.round(weather.temperature)
     : null;
