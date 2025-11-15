@@ -1,12 +1,12 @@
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
-import { Globe, Accessibility, Gift, ChevronRight, Award, Clock } from "lucide-react";
+import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { useLanguage } from "../../../../contexts/LanguageContext";
 import { useAccessibility } from "../../../../contexts/AccessibilityContext";
-import { API_ENDPOINTS } from "../../../../config";
+import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
@@ -52,6 +52,7 @@ export function KioskHome() {
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [showLocationPermission, setShowLocationPermission] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
@@ -68,6 +69,8 @@ export function KioskHome() {
   } = useAccessibility();
   const hasRedirected = useRef(false);
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Helper function for translating text
   const getTranslatedText = (key: string): string => {
@@ -89,6 +92,48 @@ export function KioskHome() {
   const getTextSizeLabel = (label: string) => {
     if (currentLang === "en") return label;
     return textSizeLabelTranslations[label]?.[currentLang] || label;
+  // Show location permission modal only once on first load
+  useEffect(() => {
+    const hasAskedForLocation = localStorage.getItem('locationPermissionAsked');
+    if (!hasAskedForLocation) {
+      setShowLocationPermission(true);
+    }
+  }, []);
+
+  // Fetch weather data
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/weather`);
+        if (response.ok) {
+          const data = await response.json();
+          setWeather(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch weather:', error);
+      }
+    };
+    fetchWeather();
+    const interval = setInterval(fetchWeather, 600000); // Update every 10 minutes
+    return () => clearInterval(interval);
+  }, []);
+
+  // Update time every minute
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const getWeatherIcon = (code: number) => {
+    const iconClass = "w-5 h-5";
+    if (code === 0) return <Sun className={iconClass} />;
+    if (code >= 1 && code <= 3) return <CloudSun className={iconClass} />;
+    if (code >= 45 && code <= 48) return <CloudFog className={iconClass} />;
+    if (code >= 51 && code <= 67) return <CloudRain className={iconClass} />;
+    if (code >= 71 && code <= 86) return <Snowflake className={iconClass} />;
+    return <Sun className={iconClass} />;
   };
 
   useEffect(() => {
@@ -216,18 +261,22 @@ export function KioskHome() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-white/90">
+          <div className="flex items-center gap-4 text-white/95">
+            {weather && (
+              <div className="flex items-center gap-2">
+                {getWeatherIcon(weather.weathercode)}
+                <span className="text-lg font-semibold">{Math.round(weather.temperature)}°C</span>
+              </div>
+            )}
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4" />
-              <span className="text-lg">
-                {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
+              <Clock className="w-5 h-5" />
+              <span className="text-2xl font-semibold">
+                {currentTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
               </span>
             </div>
           </div>
         </div>
       </header>
-
-      <div className="h-2 bg-gradient-to-r from-[#C8102E] via-red-500 to-[#C8102E]" />
 
       <main className="relative flex-1 flex items-center px-8 py-4">
         <div className="w-full max-w-[1600px] mx-auto grid grid-cols-2 gap-8 items-center">
@@ -336,7 +385,7 @@ export function KioskHome() {
             </button>
 
             <div className="grid grid-cols-2 gap-4">
-              <button 
+              <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
                 className="group relative h-24 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
               >
@@ -544,6 +593,59 @@ export function KioskHome() {
                 Sign in
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showLocationPermission && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[150]">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-8 shadow-2xl">
+            <h2 className="text-4xl font-bold text-black mb-4">Weather Settings</h2>
+            <p className="text-lg text-gray-700 mb-8">
+              Would you like to show weather for this kiosk's location, or for your current device location?
+            </p>
+
+            <div className="space-y-3">
+              <button
+                onClick={() => {
+                  localStorage.setItem('locationPermissionAsked', 'true');
+                  localStorage.setItem('useDeviceLocation', 'false');
+                  setShowLocationPermission(false);
+                }}
+                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
+              >
+                📍 Use College Station Location
+              </button>
+
+              <button
+                onClick={() => {
+                  localStorage.setItem('locationPermissionAsked', 'true');
+                  localStorage.setItem('useDeviceLocation', 'true');
+                  setShowLocationPermission(false);
+                  // Trigger geolocation - browser will handle permission popup
+                  if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                      (position) => {
+                        console.log('Location acquired:', position.coords);
+                        window.location.reload(); // Reload to get weather for new location
+                      },
+                      (error) => {
+                        console.error('Location error:', error);
+                        // Fall back to default if user denies
+                        localStorage.setItem('useDeviceLocation', 'false');
+                      }
+                    );
+                  }
+                }}
+                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
+              >
+                🌍 Use My Device Location
+              </button>
+            </div>
+
+            <p className="text-xs text-gray-500 mt-6 text-center">
+              This setting will be saved and won't be asked again.
+            </p>
           </div>
         </div>
       )}

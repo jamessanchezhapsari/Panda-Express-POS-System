@@ -83,13 +83,16 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
 
   return (
-    <div className={`kiosk h-screen flex flex-col bg-background ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
-      <KioskHeader 
-        onHome={onBackToGateway} 
+    <div className={`kiosk h-screen flex flex-col bg-background 
+      ${highContrast ? 'high-contrast' : ''} 
+      ${colorBlindMode ? 'color-blind' : ''} 
+      text-size-${textSize}`}>
+      <KioskHeader
+        onHome={onBackToGateway}
         onAccessibility={() => setShowAccessibilityMenu(true)}
-        showHomeButton 
+        showHomeButton
       />
-
+      
       {customer && (
         <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
