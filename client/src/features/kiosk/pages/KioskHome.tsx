@@ -261,8 +261,6 @@ export function KioskHome() {
         </div>
       </header>
 
-      <div className="h-2 bg-gradient-to-r from-[#C8102E] via-red-500 to-[#C8102E]" />
-
       <main className="relative flex-1 flex items-center px-8 py-4">
         <div className="w-full max-w-[1600px] mx-auto grid grid-cols-2 gap-8 items-center">
           {/* Left Half - Featured Carousel */}
