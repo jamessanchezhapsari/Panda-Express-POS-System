@@ -22,8 +22,8 @@ export function CategoryTile({ name, description, image, onClick }: CategoryTile
         />
       </div>
       <div className="p-3 text-center">
-        <h3 className="mb-1 text-base font-medium">{name}</h3>
-        <p className="text-muted-foreground text-sm">{description}</p>
+        <h3 className="mb-1 text-base font-medium" data-i18n>{name}</h3>
+        <p className="text-muted-foreground text-sm" data-i18n>{description}</p>
       </div>
     </Card>
   );

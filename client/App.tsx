@@ -8,6 +8,7 @@ import { ManagerPage } from "./pages/ManagerPage";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CustomerProvider } from "./contexts/CustomerContext";
 import { OrderProvider, useOrders } from "./contexts/OrderContext";
+import { LanguageProvider } from "./contexts/LanguageContext";
 import { KioskHome } from "./src/features/kiosk/pages/KioskHome";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
@@ -83,21 +84,23 @@ function ManagerRoute() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <CustomerProvider>
-          <OrderProvider>
-            <Routes>
-              <Route path="/" element={<GatewayRoute />} />
-              <Route path="/kiosk" element={<KioskHomeRoute />} />
-              <Route path="/kiosk/order" element={<KioskOrderRoute />} />
-              <Route path="/login" element={<LoginRoute />} />
-              <Route path="/cashier" element={<CashierRoute />} />
-              <Route path="/manager" element={<ManagerRoute />} />
-            </Routes>
-            <Toaster />
-          </OrderProvider>
-        </CustomerProvider>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <CustomerProvider>
+            <OrderProvider>
+              <Routes>
+                <Route path="/" element={<GatewayRoute />} />
+                <Route path="/kiosk" element={<KioskHomeRoute />} />
+                <Route path="/kiosk/order" element={<KioskOrderRoute />} />
+                <Route path="/login" element={<LoginRoute />} />
+                <Route path="/cashier" element={<CashierRoute />} />
+                <Route path="/manager" element={<ManagerRoute />} />
+              </Routes>
+              <Toaster />
+            </OrderProvider>
+          </CustomerProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }
