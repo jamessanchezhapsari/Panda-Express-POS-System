@@ -5,6 +5,7 @@ import { Card } from "../ui/card";
 import { AlertCircle, Clock } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
 
 interface InactivityModalProps {
   open: boolean;
@@ -15,6 +16,13 @@ interface InactivityModalProps {
 export function InactivityModal({ open, onInteract, onTimeout }: InactivityModalProps) {
   const [countdown, setCountdown] = useState(10);
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const dialogClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
 
   // Translate modal when it opens
   useEffect(() => {
@@ -57,7 +65,10 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent className="w-full sm:max-w-xl p-0 flex flex-col pointer-events-none" onClick={(e) => e.stopPropagation()}>
+      <DialogContent
+        className={`${dialogClasses} w-full sm:max-w-xl p-0 flex flex-col pointer-events-none`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <DialogHeader className="border-b p-6 shrink-0">
           <DialogTitle className="text-2xl text-center" data-i18n>Are you there?</DialogTitle>
           <DialogDescription className="sr-only" data-i18n>

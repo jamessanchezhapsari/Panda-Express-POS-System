@@ -9,6 +9,7 @@ import { Separator } from "../ui/separator";
 import { CreditCard, Smartphone, Gift } from "lucide-react";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Checkout": { es: "Pagar", fr: "Passe la Commande", zh: "结账" },
@@ -58,6 +59,13 @@ const tipOptions = [
 
 export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheetProps) {
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const sheetClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
   const [selectedPayment, setSelectedPayment] = useState<string>("card");
   const [selectedTip, setSelectedTip] = useState<number>(0);
   const [email, setEmail] = useState("");
@@ -77,9 +85,9 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col">
+      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-3xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
         <SheetHeader className="border-b p-6 shrink-0">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <SheetTitle>{translateDynamicString("Checkout", currentLang)}</SheetTitle>
             <Button variant="ghost" size="lg" onClick={onClose} className="h-12">
               {translateDynamicString("Back", currentLang)}
@@ -116,7 +124,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                             selectedPayment === method.id ? "text-primary-foreground" : "text-foreground"
                           }`} />
                         </div>
-                        <h4 className="text-[16px]">{translateDynamicString(method.translationKey, currentLang)}</h4>
+                        <h4 className="text-base">{translateDynamicString(method.translationKey, currentLang)}</h4>
                       </div>
                     </Card>
                   );
@@ -133,7 +141,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                     key={option.value}
                     variant={selectedTip === option.value ? "default" : "outline"}
                     size="lg"
-                    className="h-16 text-[18px]"
+                    className="h-16 text-lg"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -163,7 +171,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                     placeholder="your@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-14 text-[18px]"
+                    className="h-14 text-lg"
                   />
                 </div>
               </Card>
@@ -189,7 +197,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                     </div>
                   )}
                   <Separator />
-                  <div className="flex items-center justify-between text-[24px]">
+                  <div className="flex items-center justify-between text-3xl">
                     <span>{translateDynamicString("Total", currentLang)}</span>
                     <span>${total.toFixed(2)}</span>
                   </div>
@@ -203,7 +211,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
         <div className="border-t p-6 bg-card shrink-0">
           <Button 
             size="lg"
-            className="w-full h-16 text-[20px]"
+            className="w-full h-16 text-xl"
             onClick={() => {
               handleComplete();
             }}
