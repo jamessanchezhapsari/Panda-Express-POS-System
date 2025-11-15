@@ -5,7 +5,6 @@ import { CartItem } from "../types";
 import { ScrollArea } from "../components/ui/scroll-area";
 import { useState } from "react";
 import { useCustomer } from "../contexts/CustomerContext";
-import WeatherWidget from "../components/WeatherWidget";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -83,16 +82,11 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
 
   return (
     <div className="h-screen flex flex-col bg-background">
-      <KioskHeader 
-        onHome={onBackToGateway} 
+      <KioskHeader
+        onHome={onBackToGateway}
         onAccessibility={() => setShowAccessibilityMenu(true)}
-        showHomeButton 
+        showHomeButton
       />
-      <div className="absolute top-4 right-4 z-20">
-        <WeatherWidget />
-      </div>
-
-      <KioskHeader onHome={onBackToGateway} showHomeButton />
 
       {customer && (
         <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
