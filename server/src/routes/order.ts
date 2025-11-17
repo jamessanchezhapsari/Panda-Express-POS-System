@@ -302,4 +302,32 @@ router.patch("/:id/status", requireAuth(), async (req, res) => {
   }
 });
 
+
+// Get all unfinished orders (status == 0)
+router.get("/unfinished/", requireAuth(), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Get unfinished orders`);
+
+  try {
+    console.log(`  Querying database...`);
+    const result = await pool.query<any>(
+      `SELECT o.*, c.full_name as customer_name
+             FROM "order" o
+             LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+             WHERE o.order_status = "In Progress"
+             ORDER BY o.order_timestamp DESC`
+    );
+
+    console.log(`  [OK] Query successful`);
+    console.log(`  Orders found: ${result.rows.length}`);
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(`  [ERROR] Error fetching unfinished orders:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch unfinished orders" });
+  }
+});
+
+
 export default router;
