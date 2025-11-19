@@ -14,16 +14,16 @@ export function CategoryTile({ name, description, image, onClick }: CategoryTile
       className="cursor-pointer hover:shadow-lg transition-all hover:scale-105 active:scale-95 overflow-hidden border-2 hover:border-[#C8102E] min-h-[160px]"
       onClick={onClick}
     >
-      <div className="aspect-video relative overflow-hidden bg-muted">
+      <div className="h-46 relative overflow-hidden bg-white rounded">
         <ImageWithFallback
           src={image}
           alt={name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain object-top"
         />
       </div>
-      <div className="p-3 text-center">
-        <h3 className="mb-1 text-base font-medium">{name}</h3>
-        <p className="text-muted-foreground text-sm">{description}</p>
+      <div className="p-2 text-center -mt-1">
+        <h3 className="mb-1 text-base font-medium" data-i18n>{name}</h3>
+        <p className="text-muted-foreground text-sm" data-i18n>{description}</p>
       </div>
     </Card>
   );

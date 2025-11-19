@@ -1,10 +1,11 @@
-import { KioskHeader } from "../components/kiosk/KioskHeader";
-import { CategoryTile } from "../components/kiosk/CategoryTile";
-import { CartButton } from "../components/kiosk/CartButton";
+import { KioskHeader } from "@/components/kiosk/KioskHeader";
+import { CategoryTile } from "@/components/kiosk/CategoryTile";
+import { CartButton } from "@/components/kiosk/CartButton";
 import { CartItem } from "../types";
-import { ScrollArea } from "../components/ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState } from "react";
 import { useCustomer } from "../contexts/CustomerContext";
+import { useAccessibility } from "../contexts/AccessibilityContext";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -78,19 +79,28 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
 
   return (
-    <div className="h-screen flex flex-col bg-background">
-      <KioskHeader onHome={onBackToGateway} showHomeButton />
-
+    <div className={`kiosk h-screen flex flex-col bg-background 
+      ${highContrast ? 'high-contrast' : ''} 
+      ${colorBlindMode ? 'color-blind' : ''} 
+      text-size-${textSize}`}>
+      <KioskHeader
+        onHome={onBackToGateway}
+        onAccessibility={() => setShowAccessibilityMenu(true)}
+        showHomeButton
+      />
+      
       {customer && (
         <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-bold text-red-700">Welcome, {customer.full_name.split(" ")[0]}!</h2>
+              <h2 className="text-2xl font-bold text-red-700" data-i18n>Welcome, {customer.full_name.split(" ")[0]}!</h2>
             </div>
             <div className="bg-white rounded-lg px-4 py-2 shadow-md">
-              <p className="text-xs text-gray-600">Earned Points</p>
+              <p className="text-xs text-gray-600" data-i18n>Earned Points</p>
               <p className="text-2xl font-bold text-red-700">{customer.points}</p>
             </div>
           </div>
@@ -100,7 +110,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       <ScrollArea className="flex-1">
         <div className="p-4 pb-24">
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-center mb-6 text-2xl">What would you like today?</h1>
+            <h1 className="text-center mb-6 text-2xl" data-i18n>What would you like today?</h1>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {categories.map((category) => (

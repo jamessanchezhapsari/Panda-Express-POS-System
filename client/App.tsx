@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import { Toaster } from "./components/ui/sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { DemoGatewayPage } from "./pages/DemoGatewayPage";
 import { KioskFlowManager } from "./pages/KioskFlowManager";
 import { LoginPage } from "./pages/LoginPage";
@@ -8,6 +8,8 @@ import { ManagerPage } from "./pages/ManagerPage";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CustomerProvider } from "./contexts/CustomerContext";
 import { OrderProvider, useOrders } from "./contexts/OrderContext";
+import { LanguageProvider } from "./contexts/LanguageContext";
+import { AccessibilityProvider } from "./contexts/AccessibilityContext";
 import { KioskHome } from "./src/features/kiosk/pages/KioskHome";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
@@ -83,21 +85,25 @@ function ManagerRoute() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <CustomerProvider>
-          <OrderProvider>
-            <Routes>
-              <Route path="/" element={<GatewayRoute />} />
-              <Route path="/kiosk" element={<KioskHomeRoute />} />
-              <Route path="/kiosk/order" element={<KioskOrderRoute />} />
-              <Route path="/login" element={<LoginRoute />} />
-              <Route path="/cashier" element={<CashierRoute />} />
-              <Route path="/manager" element={<ManagerRoute />} />
-            </Routes>
-            <Toaster />
-          </OrderProvider>
-        </CustomerProvider>
-      </AuthProvider>
+      <AccessibilityProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <CustomerProvider>
+              <OrderProvider>
+                <Routes>
+                  <Route path="/" element={<GatewayRoute />} />
+                  <Route path="/kiosk" element={<KioskHomeRoute />} />
+                  <Route path="/kiosk/order" element={<KioskOrderRoute />} />
+                  <Route path="/login" element={<LoginRoute />} />
+                  <Route path="/cashier" element={<CashierRoute />} />
+                  <Route path="/manager" element={<ManagerRoute />} />
+                </Routes>
+                <Toaster />
+              </OrderProvider>
+            </CustomerProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      </AccessibilityProvider>
     </BrowserRouter>
   );
 }

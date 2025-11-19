@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CashierLogin } from "../components/CashierLogin";
+import { CashierLogin } from "@/components/CashierLogin";
 import { User } from "../types";
 
 interface LoginPageProps {

@@ -1,6 +1,6 @@
-import { ComboSelection } from "./components/ComboBuilder";
-import { Product } from "./components/ProductCard";
-import { OrderDetails } from "./components/CheckoutForm";
+import { ComboSelection } from "@/components/ComboBuilder";
+import { Product } from "@/components/ProductCard";
+import { OrderDetails } from "@/components/CheckoutForm";
 
 export interface CartItem {
   product: Product;

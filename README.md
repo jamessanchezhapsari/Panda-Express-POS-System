@@ -120,6 +120,21 @@ project3/
   - Filter and search orders
   - Analytics and charts
 
+### Kiosk Features
+- **Customer Login & Rewards:**
+  - Customer authentication via email/password
+  - Earn points on orders (calculated on pre-tax subtotal)
+  - Points display on home page
+- **Reactive Weather Widget:**
+  - Real-time weather display for College Station, TX
+  - Weather icons that change based on conditions (sunny, cloudy, rainy, snowy, etc.)
+  - Temperature toggle button - Click to switch between Celsius (°C) and Fahrenheit (°F)
+  - Automatic locale detection - Defaults to °F for US/US territories, °C for other regions
+  - User preference persistence via localStorage
+  - Available on both idle page and ordering page
+  - Updates weather data every 10 minutes
+  - Smooth animations and responsive design
+
 ### API Features
 - RESTful API endpoints
 - JWT-based authentication
@@ -148,7 +163,25 @@ npm install
 cd server && npm install && cd ..
 ```
 
-3. Set up environment variables:
+3. Install weather widget dependencies:
+
+The reactive weather widget requires additional packages:
+
+**Backend:**
+```bash
+cd server
+npm install node-fetch
+npm install --save-dev @types/node-fetch
+cd ..
+```
+
+**Frontend:**
+The weather widget uses Lucide React icons, which should already be installed. If not:
+```bash
+npm install lucide-react
+```
+
+4. Set up environment variables:
 ```bash
 cp .env.example server/.env
 # Edit server/.env with your database credentials and secrets
@@ -341,6 +374,21 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 - `DELETE /employee/:id/delete` - Delete employee
 - `GET /sales/day` - Get sales by day
 - `GET /sales/item` - Get sales by item
+
+### Weather Routes (`/api/weather`)
+- `GET /api/weather` - Get current weather data for College Station, TX
+  - **Query Parameters** (optional):
+    - `lat` - Latitude (default: 30.6280 for College Station)
+    - `lon` - Longitude (default: -96.3344 for College Station)
+  - **Response:**
+    ```json
+    {
+      "temperature": 72.5,
+      "weathercode": 0,
+      "condition": "Sunny"
+    }
+    ```
+  - Uses Open-Meteo API for weather data
 
 (Additional endpoints in `/server/src/routes/`)
 
