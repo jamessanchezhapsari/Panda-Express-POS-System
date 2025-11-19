@@ -2,10 +2,12 @@ import { Router } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { pool } from "../db.js";
+import { OAuth2Client} from "google-auth-library";
 
 const r = Router();
 const CUSTOMER_COOKIE = "c_tok";
 const AUTH_SECRET = process.env.AUTH_SECRET!;
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 function setCookie(res: any, payload: object) {
   const token = jwt.sign(payload, AUTH_SECRET, { expiresIn: "30d" });
@@ -88,6 +90,71 @@ r.post("/login", async (req, res) => {
   console.log(`  [SUCCESS] Login successful`);
   res.json({ customer: { id: u.user_id, email: u.email, full_name: u.full_name, points: u.points } });
 });
+
+//// Google Authentication
+r.post("/login/google", async (req, res) => {
+  const { credential } = req.body;
+
+  if (!credential)
+    return res.status(400).json({ error: "missing_credential" });
+
+  // 1. Verify token with Google
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    payload = ticket.getPayload();
+  } catch (e) {
+    console.error("Google token error:", e);
+    return res.status(401).json({ error: "invalid_google_token" });
+  }
+
+  const email = payload?.email;
+  const fullName = payload?.name;
+
+  if (!email)
+    return res.status(400).json({ error: "no_email_from_google" });
+
+  // 2. Lookup user in DB
+  const q = `
+    SELECT user_id, full_name, role, is_active, points
+    FROM app_user2
+    WHERE email=$1
+    LIMIT 1
+  `;
+  const { rows } = await pool.query(q, [email]);
+  let user = rows[0];
+
+  // 3. If not found → create user
+  if (!user) {
+    const insert = `
+      INSERT INTO app_user2 (email, password_hash, full_name, role, is_active)
+      VALUES ($1, 'GooglePassword', $2, 'customer', true)
+      RETURNING user_id, password_hash, full_name, role, is_active, points;
+    `;
+    const result = await pool.query(insert, [email, fullName]);
+    user = result.rows[0];
+  }
+
+  // 4. Log user in (same as password method)
+  setCookie(res, {
+    id: user.user_id,
+    role: "customer",
+    email,
+    full_name: user.full_name,
+    points: user.points,
+  });
+
+  res.json({ customer: {
+    id: user.user_id,
+    email,
+    full_name: user.full_name,
+    points: user.points
+  }});
+});
+
 
 r.post("/logout", (_req, res) => {
   res.clearCookie(CUSTOMER_COOKIE, {

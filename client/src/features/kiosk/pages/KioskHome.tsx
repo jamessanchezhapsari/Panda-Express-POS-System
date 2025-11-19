@@ -9,7 +9,14 @@ import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
 
-const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
+const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+declare global {
+  interface Window {
+    google: any;
+  }
+}
 
 export function KioskHome() {
   const dishes = [
@@ -68,6 +75,27 @@ export function KioskHome() {
     maxTextSize
   } = useAccessibility();
   const hasRedirected = useRef(false);
+  
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+
+  const handleGoogleLogin = async (response: any) => {
+    const credential = response.credential;
+
+    const r = await fetch(`${BASE}/api/customer/login/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ credential }),
+    });
+
+    if (!r.ok) {
+      setErrMsg("Google login failed");
+      return;
+    }
+
+    const data = await r.json();
+    setCustomer(data.customer);
+    navigate("/kiosk/order");
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -147,6 +175,29 @@ export function KioskHome() {
       hasRedirected.current = false;
     }
   }, [customer, navigate, location.pathname]);
+
+  /// google login
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // wait for Google library
+      const google = window.google;
+      if (google && googleBtnRef.current) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleLogin,
+        });
+
+        google.accounts.id.renderButton(
+          googleBtnRef.current,
+          { theme: "outline", size: "large", shape: "pill" }
+        );
+
+        clearInterval(interval);
+      }
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, [openSignIn]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -566,6 +617,10 @@ export function KioskHome() {
               onChange={e => setPwd(e.target.value)}
               autoComplete="new-password"
             />
+            
+            <div ref={googleBtnRef}></div>
+
+            {errMsg && <div className="text-red-600 mb-2">{errMsg}</div>}
             {errMsg && <div className="text-red-600 mb-2">{getTranslatedText(errMsg)}</div>}
             <div className="flex justify-end gap-2">
               <button className="px-4 py-2 rounded-lg bg-neutral-200" onClick={() => setOpenSignIn(false)} data-i18n>Cancel</button>
