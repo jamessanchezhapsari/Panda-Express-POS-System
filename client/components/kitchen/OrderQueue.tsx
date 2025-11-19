@@ -1,118 +1,234 @@
-import { useState, useEffect } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "../ui/button";
-import { POSMenuButton } from "../POSMenuButton";
-import { CurrentOrder } from "../CurrentOrder";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { ScrollArea } from "../ui/scroll-area";
-import { CheckoutForm } from "../CheckoutForm";
-import { ComboBuilder } from "../ComboBuilder";
-import { LogOut } from "lucide-react";
 import { Order } from "./types";
-import { API_ENDPOINTS } from "../../config";
-import { getMenuItemImage } from "../../utils/menuImages";
-import pandaLogo from "../assets/panda-logo.svg";
+import { API_ENDPOINTS, API_BASE_URL } from "../../config";
+import pandaLogo from "../../assets/panda-logo.svg";
 
 export default function KitchenDisplay(): JSX.Element {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Refs must be declared at the top level
+  const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<number | undefined>(undefined);
+  const reconnectAttemptRef = useRef<number>(0);
+
   useEffect(() => {
     async function fetchOrders() {
       try {
-
+        setError(null);
         setLoading(true);
-        const orderQueue = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include"})
-        const data: Order[] = await orderQueue.json();
+        const orderQueue = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
 
+        if (!orderQueue.ok) {
+          let body: any;
+          try { body = await orderQueue.json(); } catch { body = await orderQueue.text(); }
+          const msg = typeof body === "object" ? JSON.stringify(body) : String(body);
+          throw new Error(`Fetch failed: ${orderQueue.status} ${orderQueue.statusText} - ${msg}`);
+        }
+
+        const data = await orderQueue.json();
         console.log("Orders:", data);
-        setOrders(data);
+
+        if (Array.isArray(data)) {
+          setOrders(data as Order[]);
+        } else {
+          setOrders([]);
+          setError("Server returned unexpected data for orders");
+          console.error("Unexpected orders payload:", data);
+        }
 
       } catch (err) {
         console.error("Failed to fetch orders:", err);
+        setError((err as Error)?.message ?? "Failed to fetch orders");
       } finally{
         setLoading(false);
       }
     }
 
     fetchOrders();
-    const interval = setInterval(fetchOrders, 5000);
 
-    return () => clearInterval(interval);
+    // WebSocket for real-time updates
+    const parsed = (() => {
+      try {
+        return new URL(API_BASE_URL as string);
+      } catch {
+        return null;
+      }
+    })();
+
+    const wsUrl = parsed
+      ? `${parsed.protocol === "https:" ? "wss:" : "ws:"}//${parsed.host}`
+      : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+
+    function connect() {
+      console.log("Attempting WS connect to", wsUrl, "attempt", reconnectAttemptRef.current);
+      const socket = new WebSocket(wsUrl);
+      socketRef.current = socket;
+
+      socket.addEventListener("open", () => {
+        console.log("WS connected to", wsUrl);
+        reconnectAttemptRef.current = 0;
+      });
+
+      socket.addEventListener("message", (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg?.type === "orders" && Array.isArray(msg.data)) {
+            setOrders(msg.data as Order[]);
+            setLoading(false);
+          }
+        } catch (e) {
+          console.error("Invalid WS message:", e);
+        }
+      });
+
+      socket.addEventListener("error", (e) => {
+        console.error("WS error:", e);
+        setError("WebSocket connection error");
+      });
+
+      socket.addEventListener("close", (ev) => {
+        console.warn("WS closed", ev.code, ev.reason);
+        reconnectAttemptRef.current += 1;
+        const delay = Math.min(30000, 500 * 2 ** reconnectAttemptRef.current);
+        reconnectTimerRef.current = window.setTimeout(() => connect(), delay);
+      });
+    }
+
+    connect();
+
+    return () => {
+      try {
+        const s = socketRef.current;
+        if (s && s.readyState === WebSocket.OPEN) s.close();
+        if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
+      } catch (e) {}
+    };
   }, []);
 
   async function markAsCompleted(id: number) {
-    await fetch(API_ENDPOINTS.ORDER.STATUS(id), {
-      method: "PATCH",
-      body: JSON.stringify({status: "completed"})
-    });
+    try {
+      const res = await fetch(API_ENDPOINTS.ORDER.STATUS(id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "completed" })
+      });
 
-    setOrders(prev => prev.filter(order => order.ID !== id));
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      setOrders(prev => prev.filter(order => order.id !== id));
+    } catch (err) {
+      console.error("Failed to update order status:", err);
+      setError((err as Error)?.message ?? "Failed to update order status");
+    }
   }
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.header}>Kitchen Display</h1>
-
-      <div style={styles.grid}>
-        {orders.map((order) => (
-          <div key={order.ID} style={styles.card}>
-            <div style={styles.row}>
-              <h2>Order #{order.ID}</h2>
-              <span>Name {order.Customer_Name}</span>
-            </div>
-
-            { /*
-            <ul>
-              {order.items.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-            */}
-
-            <button style={styles.button} onClick={() => markAsCompleted(order.ID)}>
-              Complete
-            </button>
+    <div className="h-screen flex flex-col bg-background">
+      <header className="border-b bg-background">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
+            <h1 className="text-xl font-semibold">Kitchen Display System</h1>
           </div>
-        ))}
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {orders.length} {orders.length === 1 ? 'order' : 'orders'} in queue
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full">
+          <div className="p-6">
+            {loading && (
+              <div className="flex items-center justify-center py-12">
+                <p className="text-muted-foreground">Loading orders...</p>
+              </div>
+            )}
+
+            {error && (
+              <div className="bg-destructive/15 text-destructive px-4 py-3 rounded-md mb-4">
+                Error: {error}
+              </div>
+            )}
+
+            {!loading && !error && orders.length === 0 && (
+              <div className="flex items-center justify-center py-12">
+                <p className="text-muted-foreground">No orders to display</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {orders.map((order) => (
+                <Card key={order.id} className="hover:shadow-lg transition-shadow">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">Order #{order.id}</CardTitle>
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(order.order_timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-1 min-h-5">
+                      {order.customer_name && order.customer_name !== "Customer One"
+                        ? `Customer: ${order.customer_name}`
+                        : '\u00A0'}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {/* Order Items */}
+                    {order.combos && order.combos.length > 0 ? (
+                      <div className="space-y-2 mb-4">
+                        {order.combos.map((combo, idx) => (
+                          <div key={combo.combo_id} className="text-sm">
+                            <div className="font-semibold text-foreground mb-1">
+                              {combo.combo_name}
+                            </div>
+                            <ul className="space-y-0.5 ml-2">
+                              {combo.items.map((item, itemIdx) => (
+                                <li key={itemIdx} className="text-muted-foreground">
+                                  {item.quantity > 1 && `${item.quantity}x `}
+                                  {item.name}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground mb-4">
+                        No items
+                      </div>
+                    )}
+
+                    <Button
+                      onClick={() => markAsCompleted(order.id)}
+                      className="w-full hover:opacity-90"
+                      style={{ backgroundColor: '#030212', color: 'white' }}
+                      size="lg"
+                    >
+                      Mark Complete
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </ScrollArea>
       </div>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    padding: 20,
-    background: "#111",
-    color: "white",
-    height: "100vh",
-  },
-  header: {
-    marginBottom: 20,
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-    gap: 20,
-  },
-  card: {
-    background: "#222",
-    padding: 20,
-    borderRadius: 12,
-    border: "1px solid #444",
-  },
-  row: {
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  button: {
-    marginTop: 10,
-    padding: "10px 15px",
-    border: "none",
-    borderRadius: 8,
-    background: "#28a745",
-    color: "white",
-    fontSize: 18,
-    cursor: "pointer",
-  },
-};
