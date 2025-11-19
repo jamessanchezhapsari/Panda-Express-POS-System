@@ -308,12 +308,7 @@ export function KioskHome() {
                   <ImageWithFallback
                     src={dish.src}
                     alt={dish.alt}
-                    className="w-full h-full object-cover scale-105"
-                    style={
-                      index === 2
-                        ? { objectPosition: '50% 5%', transform: 'translateY(-13%)' }
-                        : undefined
-                    }
+                    className="w-full h-full object-cover object-center scale-[1.6]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
                   <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/40 via-transparent to-transparent" />
