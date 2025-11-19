@@ -1,8 +1,8 @@
-import { KioskHeader } from "../components/kiosk/KioskHeader";
-import { CategoryTile } from "../components/kiosk/CategoryTile";
-import { CartButton } from "../components/kiosk/CartButton";
+import { KioskHeader } from "@/components/kiosk/KioskHeader";
+import { CategoryTile } from "@/components/kiosk/CategoryTile";
+import { CartButton } from "@/components/kiosk/CartButton";
 import { CartItem } from "../types";
-import { ScrollArea } from "../components/ui/scroll-area";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState } from "react";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
