@@ -1,5 +1,5 @@
 import { createServer } from "http";
-import { WebSocketServer } from "ws";
+import { WebSocketServer, WebSocket } from "ws";
 import pool from "./db.js";
 
 let wss: WebSocketServer | null = null;
@@ -8,7 +8,7 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
   if (wss) return wss;
   wss = new WebSocketServer({ server });
 
-  wss.on("connection", async (socket) => {
+  wss.on("connection", async (socket: WebSocket) => {
     console.log("[WS] Client connected");
     // Send current unfinished orders on connect
     try {
@@ -77,7 +77,7 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
     socket.on("close", () => console.log("[WS] Client disconnected"));
   });
 
-  wss.on("error", (err) => console.error("[WS] Server error:", err));
+  wss.on("error", (err: Error) => console.error("[WS] Server error:", err));
 
   console.log("[WS] WebSocket server initialized");
   return wss;
@@ -144,8 +144,8 @@ export async function broadcastUnfinishedOrders() {
     );
 
     const payload = JSON.stringify({ type: "orders", data: ordersWithItems });
-    wss.clients.forEach((client) => {
-      if (client.readyState === client.OPEN) client.send(payload);
+    wss.clients.forEach((client: WebSocket) => {
+      if (client.readyState === WebSocket.OPEN) client.send(payload);
     });
   } catch (err) {
     console.error("[WS] Failed to broadcast orders:", err);
