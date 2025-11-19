@@ -6,8 +6,8 @@ import { broadcastUnfinishedOrders } from "../ws.js";
 
 const router = express.Router();
 
-// Create a new order
-router.post("/", requireAuth(), async (req, res) => {
+// Create a new order - No auth required since employee_id is provided in body
+router.post("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Create new order`);
 

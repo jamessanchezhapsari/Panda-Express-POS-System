@@ -51,7 +51,8 @@ COMBO_TYPES = {
     1: {"name": "Bowl", "entrees": 1, "sides": 1, "base_price": 8.50},
     2: {"name": "Plate", "entrees": 2, "sides": 1, "base_price": 10.10},
     3: {"name": "Bigger Plate", "entrees": 3, "sides": 1, "base_price": 11.70},
-    4: {"name": "Family Meal", "entrees": 3, "sides": 2, "base_price": 44.00}
+    4: {"name": "Family Meal", "entrees": 3, "sides": 2, "base_price": 44.00},
+    5: {"name": "A La Carte", "entrees": 0, "sides": 0, "base_price": 0.00}
 }
 
 PAYMENT_TYPES = ["cash", "card", "mobile"]

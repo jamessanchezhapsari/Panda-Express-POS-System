@@ -52,10 +52,7 @@ console.log("Credentials Enabled: true");
 
 app.use(
   cors({
-    origin: (process.env.FRONTEND_ORIGINS ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
+    origin: ENV.FRONTEND_ORIGINS,
     credentials: true,
   })
 );
