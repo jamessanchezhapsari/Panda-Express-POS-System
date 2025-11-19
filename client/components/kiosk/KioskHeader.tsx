@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
-import { HelpCircle, Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
+import { Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -130,14 +130,6 @@ export function KioskHeader({ onHome, onHelp, onAccessibility, showHomeButton = 
 
         {/* Right side: buttons */}
         <div className="relative flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="default"
-            className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white"
-            onClick={onHelp}
-          >
-            <HelpCircle className="w-5 h-5" />
-          </Button>
 
           {/* Language selector */}
           <div className="relative">
