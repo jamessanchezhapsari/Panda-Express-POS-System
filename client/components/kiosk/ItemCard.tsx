@@ -31,15 +31,15 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </div>
       )}
 
-      <div className="w-full h-28 mb-3 flex items-center justify-center overflow-hidden bg-white p-2 rounded">
+      <div className="w-full h-36 mb-2 flex items-start justify-center overflow-hidden bg-white rounded">
         <ImageWithFallback
           src={image}
           alt={name}
-          className="w-full h-full object-contain"
+          className="w-full h-full object-contain object-top"
         />
       </div>
 
-      <div className="text-center">
+      <div className="text-center pt-1">
         <h4 className="text-sm font-medium line-clamp-2">{displayName || name}</h4>
         {calories && (
           <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
