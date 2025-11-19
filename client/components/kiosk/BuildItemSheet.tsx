@@ -260,10 +260,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCloseSheet()}>
       <DialogContent
-        className={`${accessibilityClasses} p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden max-h-[98vh] overflow-y-auto`}
-        style={{ width: '95vw', maxWidth: '1400px', maxHeight: '98vh', display: 'flex', flexDirection: 'column' }}
+        className={`${accessibilityClasses} p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden min-h-0 max-h-[90vh]`}
+        style={{ width: '85vw', maxWidth: '1150px', maxHeight: 'min(90vh,1200px)', height: 'auto' }}
       >
-        <DialogHeader className="border-b p-3 shrink-0 overflow-y-auto max-h-[25vh]">
+        <DialogHeader className="border-b p-3 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="text-lg">{translateDynamicString("Build Your", currentLang)} {getTranslatedComboType(config.name, currentLang)}</DialogTitle>
             <Button
@@ -370,24 +370,33 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 </div>
 
                 {selectedEntrees.length > 0 && (
-                  <Card className="p-2 mb-2 bg-red-50 border-[#C8102E]/30">
-                    <h4 className="text-xs text-muted-foreground mb-1">{translateDynamicString("Selections", currentLang)}</h4>
-                    <div className="flex flex-wrap gap-1">
-                      {selectedEntrees.map((entree, index) => (
-                        <Badge
-                          key={`${entree.id}-${index}`}
-                          variant="secondary"
-                          className="text-xs px-2 py-0.5 gap-1"
-                        >
-                          <span>{getTranslatedProductName(entree.name, currentLang)}</span>
-                          <button
-                            onClick={() => handleRemoveEntree(index)}
-                            className="ml-0.5 hover:text-destructive"
-                          >
-                            <X className="w-2.5 h-2.5" />
-                          </button>
-                        </Badge>
-                      ))}
+                  <Card className="sticky top-3 z-10 p-2 mb-2 bg-red-50 border-[#C8102E]/30">
+                    <div className="flex items-start gap-3">
+                      <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0 mt-1">
+                        <Check className="w-3 h-3 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 w-full">
+                          <h4 className="text-xs text-muted-foreground mb-0 flex-shrink-0">{translateDynamicString("Selections", currentLang)}</h4>
+                          <div className="flex flex-wrap gap-1 items-center">
+                            {selectedEntrees.map((entree, index) => (
+                              <Badge
+                                key={`${entree.id}-${index}`}
+                                variant="secondary"
+                                className="text-xs px-2 py-0.5 gap-1"
+                              >
+                                <span>{getTranslatedProductName(entree.name, currentLang)}</span>
+                                <button
+                                  onClick={() => handleRemoveEntree(index)}
+                                  className="ml-0.5 hover:text-destructive"
+                                >
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </Card>
                 )}
@@ -399,6 +408,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                       name={entree.name}
                       displayName={getTranslatedProductName(entree.name, currentLang)}
                       image={entree.image}
+                      selected={selectedEntrees.some(e => e.id === entree.id)}
                       premium={entree.id === "5"}
                       onClick={() => handleSelectEntree(entree)}
                     />
@@ -480,7 +490,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
               onClick={handleNext}
               disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
             >
-              {step === 1 
+              {step === 1
                 ? translateDynamicString("Continue", currentLang)
                 : `${translateDynamicString("Continue", currentLang)} ${selectedEntrees.length}/${maxEntrees} ${translateDynamicString("selected", currentLang).toLowerCase()}`
               }

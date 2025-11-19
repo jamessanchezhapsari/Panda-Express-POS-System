@@ -6,15 +6,6 @@ import { XIcon } from "lucide-react";
 
 import { cn } from "./utils";
 
-// Import accessibility context - wrap with try/catch for safety
-let useAccessibility: any = null;
-try {
-  useAccessibility = require("../../contexts/AccessibilityContext").useAccessibility;
-} catch (e) {
-  // Fallback if context not available
-  useAccessibility = () => ({ highContrast: false, colorBlindMode: false, textSize: 0 });
-}
-
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -60,9 +51,6 @@ function DialogContent({
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
-  const { highContrast, colorBlindMode, textSize } = useAccessibility();
-  const accessibilityClasses = `kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`;
-
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -77,9 +65,7 @@ function DialogContent({
         )}
         {...props}
       >
-        <div className={accessibilityClasses} style={{ width: '100%', height: '100%' }}>
-          {children}
-        </div>
+        {children}
         <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-2 right-2 rounded-md opacity-70 transition-all hover:opacity-100 active:opacity-100 active:bg-accent focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none min-w-[44px] min-h-[44px] flex items-center justify-center touch-none select-none">
           <XIcon className="w-6 h-6" />
           <span className="sr-only">Close</span>

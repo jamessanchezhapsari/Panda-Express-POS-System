@@ -64,9 +64,10 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
   };
 
   return (
-    <Dialog open={open} onOpenChange={() => {}}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setCountdown(10); onInteract(); } }}>
       <DialogContent
-        className={`${dialogClasses} w-full sm:max-w-xl p-0 flex flex-col pointer-events-none`}
+        className={`${dialogClasses} w-full sm:max-w-xl p-0 flex flex-col pointer-events-none min-h-0 max-h-[90vh] overflow-y-auto`}
+        style={{ maxHeight: 'min(90vh, 700px)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <DialogHeader className="border-b p-6 shrink-0">
@@ -76,7 +77,7 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 flex items-center justify-center p-8 pointer-events-auto">
+        <div className="flex flex-col items-center justify-center p-8 pointer-events-auto">
           <div className="max-w-md w-full text-center space-y-6">
             {/* Alert Icon */}
             <div className="w-24 h-24 mx-auto rounded-full bg-yellow-100 flex items-center justify-center">
@@ -103,8 +104,8 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
             </Card>
 
             {/* Action Button */}
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="w-full h-16 text-xl font-bold pointer-events-auto"
               onClick={handleInteract}
               data-i18n
