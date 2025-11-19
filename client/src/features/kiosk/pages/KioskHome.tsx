@@ -75,7 +75,7 @@ export function KioskHome() {
     maxTextSize
   } = useAccessibility();
   const hasRedirected = useRef(false);
-  
+
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const handleGoogleLogin = async (response: any) => {
@@ -96,6 +96,8 @@ export function KioskHome() {
     const data = await r.json();
     setCustomer(data.customer);
     navigate("/kiosk/order");
+  };
+
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -617,8 +619,14 @@ export function KioskHome() {
               onChange={e => setPwd(e.target.value)}
               autoComplete="new-password"
             />
-            
-            <div ref={googleBtnRef}></div>
+
+            <div className="mb-6">
+              <div
+                ref={googleBtnRef}
+                className="inline-flex items-center justify-center w-full rounded-md border-2 border-neutral-300 p-1 focus-within:ring-2 focus-within:ring-[#C8102E]"
+                aria-label="Sign in with Google"
+              ></div>
+            </div>
 
             {errMsg && <div className="text-red-600 mb-2">{errMsg}</div>}
             {errMsg && <div className="text-red-600 mb-2">{getTranslatedText(errMsg)}</div>}
