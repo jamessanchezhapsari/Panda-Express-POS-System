@@ -31,7 +31,7 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </div>
       )}
 
-      <div className="w-full h-20 mb-3 flex items-center justify-center overflow-hidden bg-muted">
+      <div className="w-full h-28 mb-3 flex items-center justify-center overflow-hidden bg-white p-2 rounded">
         <ImageWithFallback
           src={image}
           alt={name}
