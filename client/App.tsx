@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import { Toaster } from "./components/ui/sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { DemoGatewayPage } from "./pages/DemoGatewayPage";
 import { KioskFlowManager } from "./pages/KioskFlowManager";
 import { LoginPage } from "./pages/LoginPage";
