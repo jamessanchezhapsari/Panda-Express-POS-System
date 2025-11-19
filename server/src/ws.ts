@@ -19,7 +19,57 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
            WHERE o.order_status = 'In Progress'
            ORDER BY o.order_timestamp DESC`
       );
-      socket.send(JSON.stringify({ type: "orders", data: result.rows }));
+
+      // Fetch items for each order
+      const ordersWithItems = await Promise.all(
+        result.rows.map(async (order: any) => {
+          const itemsResult = await pool.query(
+            `SELECT
+              oc.id as combo_id,
+              oc.combo_type_id,
+              ct.name as combo_name,
+              ci.menu_item_id,
+              mi.name as item_name,
+              ci.item_type,
+              COUNT(*) as quantity
+            FROM order_combo oc
+            JOIN combo_type ct ON ct.id = oc.combo_type_id
+            JOIN combo_item ci ON ci.combo_id = oc.id
+            JOIN menu_item mi ON mi.id = ci.menu_item_id
+            WHERE oc.order_id = $1
+            GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, ci.item_type
+            ORDER BY oc.id, ci.item_type`,
+            [order.id]
+          );
+
+          // Group items by combo
+          const combos = itemsResult.rows.reduce((acc: any[], item: any) => {
+            let combo = acc.find((c) => c.combo_id === item.combo_id);
+            if (!combo) {
+              combo = {
+                combo_id: item.combo_id,
+                combo_type_id: item.combo_type_id,
+                combo_name: item.combo_name,
+                items: [],
+              };
+              acc.push(combo);
+            }
+            combo.items.push({
+              name: item.item_name,
+              type: item.item_type,
+              quantity: parseInt(item.quantity),
+            });
+            return acc;
+          }, []);
+
+          return {
+            ...order,
+            combos,
+          };
+        })
+      );
+
+      socket.send(JSON.stringify({ type: "orders", data: ordersWithItems }));
     } catch (err) {
       console.error("[WS] Failed to send initial orders:", err);
     }
@@ -43,7 +93,57 @@ export async function broadcastUnfinishedOrders() {
          WHERE o.order_status = 'In Progress'
          ORDER BY o.order_timestamp DESC`
     );
-    const payload = JSON.stringify({ type: "orders", data: result.rows });
+
+    // Fetch items for each order
+    const ordersWithItems = await Promise.all(
+      result.rows.map(async (order: any) => {
+        const itemsResult = await pool.query(
+          `SELECT
+            oc.id as combo_id,
+            oc.combo_type_id,
+            ct.name as combo_name,
+            ci.menu_item_id,
+            mi.name as item_name,
+            ci.item_type,
+            COUNT(*) as quantity
+          FROM order_combo oc
+          JOIN combo_type ct ON ct.id = oc.combo_type_id
+          JOIN combo_item ci ON ci.combo_id = oc.id
+          JOIN menu_item mi ON mi.id = ci.menu_item_id
+          WHERE oc.order_id = $1
+          GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, ci.item_type
+          ORDER BY oc.id, ci.item_type`,
+          [order.id]
+        );
+
+        // Group items by combo
+        const combos = itemsResult.rows.reduce((acc: any[], item: any) => {
+          let combo = acc.find((c) => c.combo_id === item.combo_id);
+          if (!combo) {
+            combo = {
+              combo_id: item.combo_id,
+              combo_type_id: item.combo_type_id,
+              combo_name: item.combo_name,
+              items: [],
+            };
+            acc.push(combo);
+          }
+          combo.items.push({
+            name: item.item_name,
+            type: item.item_type,
+            quantity: parseInt(item.quantity),
+          });
+          return acc;
+        }, []);
+
+        return {
+          ...order,
+          combos,
+        };
+      })
+    );
+
+    const payload = JSON.stringify({ type: "orders", data: ordersWithItems });
     wss.clients.forEach((client) => {
       if (client.readyState === client.OPEN) client.send(payload);
     });

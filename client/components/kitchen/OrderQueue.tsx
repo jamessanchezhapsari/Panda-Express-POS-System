@@ -72,6 +72,7 @@ export default function KitchenDisplay(): JSX.Element {
       socket.addEventListener("open", () => {
         console.log("WS connected to", wsUrl);
         reconnectAttemptRef.current = 0;
+        setError(null); // Clear any connection errors
       });
 
       socket.addEventListener("message", (ev) => {
@@ -80,6 +81,7 @@ export default function KitchenDisplay(): JSX.Element {
           if (msg?.type === "orders" && Array.isArray(msg.data)) {
             setOrders(msg.data as Order[]);
             setLoading(false);
+            setError(null); // Clear any errors on successful message
           }
         } catch (e) {
           console.error("Invalid WS message:", e);
@@ -88,7 +90,7 @@ export default function KitchenDisplay(): JSX.Element {
 
       socket.addEventListener("error", (e) => {
         console.error("WS error:", e);
-        setError("WebSocket connection error");
+        // Don't set error state, let it retry silently
       });
 
       socket.addEventListener("close", (ev) => {
@@ -171,7 +173,7 @@ export default function KitchenDisplay(): JSX.Element {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {orders.map((order) => (
-                <Card key={order.id} className="hover:shadow-lg transition-shadow">
+                <Card key={order.id} className="hover:shadow-lg transition-shadow flex flex-col">
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-lg">Order #{order.id}</CardTitle>
@@ -188,35 +190,38 @@ export default function KitchenDisplay(): JSX.Element {
                         : '\u00A0'}
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    {/* Order Items */}
-                    {order.combos && order.combos.length > 0 ? (
-                      <div className="space-y-2 mb-4">
-                        {order.combos.map((combo, idx) => (
-                          <div key={combo.combo_id} className="text-sm">
-                            <div className="font-semibold text-foreground mb-1">
-                              {combo.combo_name}
+                  <CardContent className="flex flex-col flex-1">
+                    {/* Order Items - flex-1 to take available space */}
+                    <div className="flex-1">
+                      {order.combos && order.combos.length > 0 ? (
+                        <div className="space-y-2">
+                          {order.combos.map((combo, idx) => (
+                            <div key={combo.combo_id} className="text-sm">
+                              <div className="font-semibold text-foreground mb-1">
+                                {combo.combo_name}
+                              </div>
+                              <ul className="space-y-0.5 ml-2">
+                                {combo.items.map((item, itemIdx) => (
+                                  <li key={itemIdx} className="text-muted-foreground">
+                                    {item.quantity > 1 && `${item.quantity}x `}
+                                    {item.name}
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
-                            <ul className="space-y-0.5 ml-2">
-                              {combo.items.map((item, itemIdx) => (
-                                <li key={itemIdx} className="text-muted-foreground">
-                                  {item.quantity > 1 && `${item.quantity}x `}
-                                  {item.name}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground mb-4">
-                        No items
-                      </div>
-                    )}
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-muted-foreground">
+                          No items
+                        </div>
+                      )}
+                    </div>
 
+                    {/* Button at bottom */}
                     <Button
                       onClick={() => markAsCompleted(order.id)}
-                      className="w-full hover:opacity-90"
+                      className="w-full hover:opacity-90 mt-4"
                       style={{ backgroundColor: '#030212', color: 'white' }}
                       size="lg"
                     >
