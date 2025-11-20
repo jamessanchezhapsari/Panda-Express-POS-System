@@ -1,23 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState } from "react";
 import { KioskHomePage } from "./KioskHomePage";
-import { BuildItemSheet, ComboSelection } from "@/components/kiosk/BuildItemSheet";
-import { ComboSelection as CashierComboSelection } from "@/components/ComboBuilder";
-import { CartSheet } from "@/components/kiosk/CartSheet";
-import { UpsellSheet } from "@/components/kiosk/UpsellSheet";
-import { CheckoutSheet } from "@/components/kiosk/CheckoutSheet";
-import { SuccessSheet } from "@/components/kiosk/SuccessSheet";
-import { InactivityModal } from "@/components/kiosk/InactivityModal";
+import { BuildItemSheet, ComboSelection } from "../components/kiosk/BuildItemSheet";
+import { ComboSelection as CashierComboSelection } from "../components/ComboBuilder";
+import { CartSheet } from "../components/kiosk/CartSheet";
+import { UpsellSheet } from "../components/kiosk/UpsellSheet";
+import { CheckoutSheet } from "../components/kiosk/CheckoutSheet";
+import { SuccessSheet } from "../components/kiosk/SuccessSheet";
 import { CartItem, Product } from "../types";
 import { toast } from "sonner";
-import { useCustomer } from "../contexts/CustomerContext";
-import { useLanguage } from "../contexts/LanguageContext";
-import { useAccessibility } from "../contexts/AccessibilityContext";
-import { translatePage } from "../utils/translate";
-
-const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
-
-// Stable reference for event listener cleanup
-let handleInteractionCallback: ((event: Event) => void) | null = null;
 
 interface KioskFlowManagerProps {
   onBackToGateway: () => void;
@@ -53,25 +43,9 @@ const comboProducts: Record<string, Product> = {
   }
 };
 
-// Translation dictionary for toast messages
-const toastTranslations: Record<string, Record<string, string>> = {
-  "Category coming soon!": { es: "¡Categoría próximamente!", fr: "Catégorie bientôt!", zh: "类别即将推出！" },
-  "Added to cart!": { es: "¡Agregado al carrito!", fr: "Ajouté au panier!", zh: "已添加到购物车！" },
-  "Bundle added!": { es: "¡Paquete agregado!", fr: "Paquet ajouté!", zh: "捆绑已添加！" },
-  "Item removed": { es: "Artículo eliminado", fr: "Élément supprimé", zh: "项目已移除" }
-};
-
-function translateDynamicString(text: string, lang: string): string {
-  if (lang === "en") return text;
-  return toastTranslations[text]?.[lang] || text;
-}
-
 export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
-  const { customer, updatePoints, logout } = useCustomer();
-  const { currentLang, setLanguage } = useLanguage();
-  const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
-
+  
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
   const [currentComboType, setCurrentComboType] = useState<ComboType>(null);
@@ -81,180 +55,27 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [successOpen, setSuccessOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
   const [showUpsell, setShowUpsell] = useState(true);
-  const [pointsEarned, setPointsEarned] = useState(0);
-
-  // Inactivity modal state
-  const [showInactivityModal, setShowInactivityModal] = useState(false);
-  const inactivityTimeoutRefVar = useRef<NodeJS.Timeout | null>(null);
-
-  // Store timeout IDs for cleanup
-  const [redirectTimeoutId, setRedirectTimeoutId] = useState<NodeJS.Timeout | null>(null);
-  const [statusTimeoutId, setStatusTimeoutId] = useState<NodeJS.Timeout | null>(null);
-
-  const resetAccessibilityAndLanguage = useCallback(() => {
-    resetToDefaults();
-    localStorage.setItem("kiosk-language", "en");
-    setLanguage("en");
-  }, [resetToDefaults, setLanguage]);
-
-  const navigateToGateway = useCallback(() => {
-    resetAccessibilityAndLanguage();
-    onBackToGateway();
-  }, [resetAccessibilityAndLanguage, onBackToGateway]);
-
-  // Clear any pending timeouts when their ids change and on unmount
-  useEffect(() => {
-    return () => {
-      if (redirectTimeoutId) {
-        clearTimeout(redirectTimeoutId);
-      }
-      if (statusTimeoutId) {
-        clearTimeout(statusTimeoutId);
-      }
-      if (inactivityTimeoutRefVar.current) {
-        clearTimeout(inactivityTimeoutRefVar.current);
-      }
-    };
-  }, [redirectTimeoutId, statusTimeoutId]);
-
-  // On mount, reset cart and close modals, and translate if needed
-  useEffect(() => {
-    setCart([]);
-    setShowUpsell(true);
-    setBuildItemOpen(false);
-    setCartOpen(false);
-    setUpsellOpen(false);
-    setCheckoutOpen(false);
-    setSuccessOpen(false);
-    setShowInactivityModal(false);
-    setCurrentComboType(null);
-    
-    // If not English, translate page content
-    if (currentLang !== "en") {
-      setTimeout(() => {
-        translatePage(currentLang);
-      }, 150);
-    }
-  }, []); // Run only once on mount
-
-  // Translate page when language changes
-  useEffect(() => {
-    if (currentLang !== "en") {
-      setTimeout(() => {
-        translatePage(currentLang);
-      }, 100);
-    }
-  }, [currentLang]);
-
-  // Set up inactivity detection when component mounts (only once)
-  useEffect(() => {
-    const handleInteraction = () => {
-      // Always reset timer when user interacts
-      if (inactivityTimeoutRefVar.current) {
-        clearTimeout(inactivityTimeoutRefVar.current);
-      }
-
-      // Set new timeout for 20 seconds
-      const timeout = setTimeout(() => {
-        setShowInactivityModal(true);
-      }, 20000); // 20 seconds
-
-      inactivityTimeoutRefVar.current = timeout;
-    };
-
-    // Initialize timer on first mount
-    handleInteraction();
-
-    // Store reference for cleanup
-    handleInteractionCallback = handleInteraction;
-
-    // Listen for user interactions
-    document.addEventListener("click", handleInteraction);
-    document.addEventListener("touchstart", handleInteraction);
-    document.addEventListener("keydown", handleInteraction);
-
-    // Only cleanup on unmount
-    return () => {
-      document.removeEventListener("click", handleInteraction);
-      document.removeEventListener("touchstart", handleInteraction);
-      document.removeEventListener("keydown", handleInteraction);
-      handleInteractionCallback = null;
-    };
-  }, []); // Empty dependency - only runs once on mount
-
-  const handleInactivityTimeout = () => {
-    // Clear all timeouts immediately
-    if (inactivityTimeoutRefVar.current) {
-      clearTimeout(inactivityTimeoutRefVar.current);
-      inactivityTimeoutRefVar.current = null;
-    }
-    if (redirectTimeoutId) {
-      clearTimeout(redirectTimeoutId);
-      setRedirectTimeoutId(null);
-    }
-    if (statusTimeoutId) {
-      clearTimeout(statusTimeoutId);
-      setStatusTimeoutId(null);
-    }
-    
-    // Close modal
-    setShowInactivityModal(false);
-    
-    // Clear the cart
-    setCart([]);
-    setShowUpsell(true);
-    setBuildItemOpen(false);
-    setCartOpen(false);
-    setUpsellOpen(false);
-    setCheckoutOpen(false);
-    setSuccessOpen(false);
-    
-    // Logout customer if logged in (fire and forget - don't await)
-    if (customer) {
-      logout();
-    }
-    
-    // Return kiosk to gateway with default accessibility settings
-    navigateToGateway();
-  };
-
-  const handleInactivityInteract = () => {
-    // User clicked "I am here!" - reset timer and close modal
-    setShowInactivityModal(false);
-    
-    // Clear existing timeout
-    if (inactivityTimeoutRefVar.current) {
-      clearTimeout(inactivityTimeoutRefVar.current);
-    }
-    
-    // Set new timeout for 20 seconds
-    const timeout = setTimeout(() => {
-      setShowInactivityModal(true);
-    }, 20000);
-    
-    inactivityTimeoutRefVar.current = timeout;
-  };
 
   const handleSelectCategory = (category: string) => {
     if (category === "bowl" || category === "plate" || category === "bigger-plate") {
       setCurrentComboType(category);
       setBuildItemOpen(true);
     } else {
-      toast.info(translateDynamicString("Category coming soon!", currentLang));
+      toast.info("Category coming soon!");
     }
   };
 
   const handleAddComboToCart = (selections: ComboSelection) => {
     if (!currentComboType) return;
-
+    
     const baseProduct = comboProducts[currentComboType];
-
+    
     // Calculate price with premium charges
     const premiumCount = selections.entrees.filter(e => e.id === "5").length;
     const actualPrice = baseProduct.price + (premiumCount * 1.30);
-
+    
     const comboWithPrice = { ...baseProduct, price: actualPrice };
-
+    
     const newItem: CartItem = {
       product: comboWithPrice,
       quantity: selections.quantity,
@@ -272,7 +93,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }
       return newCart;
     });
-    toast.success(translateDynamicString("Added to cart!", currentLang));
+    toast.success("Added to cart!");
     setBuildItemOpen(false);
   };
 
@@ -286,10 +107,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       category: "bundles",
       image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172"
     };
-
+    
     setCart(prev => [...prev, { product: bundleProduct, quantity: 1 }]);
     setShowUpsell(false);
-    toast.success(translateDynamicString("Bundle added!", currentLang));
+    toast.success("Bundle added!");
     setUpsellOpen(false);
   };
 
@@ -312,7 +133,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
   const handleRemoveItem = (index: number) => {
     setCart(prev => prev.filter((_, i) => i !== index));
-    toast.success(translateDynamicString("Item removed", currentLang));
+    toast.success("Item removed");
   };
 
   const handleCheckout = () => {
@@ -320,158 +141,42 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setCheckoutOpen(true);
   };
 
-const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?: string) => {
-    const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
+  const handleCompleteCheckout = (paymentMethod: string, tip: number, email?: string) => {
+    // Generate order number
+    const newOrderNumber = Math.floor(100 + Math.random() * 900).toString();
+    
+    console.log("Order completed:", {
+      orderNumber: newOrderNumber,
+      paymentMethod,
+      tip,
+      email,
+      cart,
+      total: cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0) + tip
+    });
 
-    try {
-      // Calculate the total with tax (matching CheckoutSheet calculation)
-      // IMPORTANT: Points should ONLY be calculated from subtotal, not including tip
-      const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-      const tax = subtotal * 0.0825;
-      const finalTotal = subtotal + tax + tip;
-
-      const items = cart.map(item => {
-        const isCombo = item.product.category === "combos";
-        if (isCombo && item.comboSelections) {
-          const sides = (item.comboSelections as any).sides ?? ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
-          const comboItems = [
-            ...sides.map((s: any) => ({ menu_item_id: Number(String(s.id).replace(/\D/g, "")), quantity: 1 })),
-            ...(item.comboSelections as any).entrees.map((e: any) => ({ menu_item_id: Number(String(e.id).replace(/\D/g, "")), quantity: 1 }))
-          ];
-          const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
-          return { combo_type_id: comboTypeId, combo_items: comboItems };
-        } else {
-          return { combo_type_id: 5, combo_items: [{ menu_item_id: Number(String(item.product.id).replace(/\D/g, "")), quantity: item.quantity }] };
-        }
-      });
-
-      console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Tip: $${tip.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
-      console.log(`[KioskFlowManager] Checkout - Cart items:`, JSON.stringify(cart, null, 2));
-      console.log(`[KioskFlowManager] Checkout - Formatted items:`, JSON.stringify(items, null, 2));
-
-      const res = await fetch(`${BASE}/api/kiosk/orders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ 
-          items, 
-          customer_id: customer?.id, 
-          total_price: finalTotal, 
-          tip_amount: tip,
-          subtotal_for_points: subtotal 
-        })
-      });
-
-      if (!res.ok) throw new Error("order_failed");
-
-      const data = await res.json();
-      const newOrderNumber = String(data.order_id ?? fallbackOrderNumber);
-      const earned = data.points_earned || Math.round(subtotal * 100 || 0);
-
-      setOrderNumber(newOrderNumber);
-      setPointsEarned(earned);
-      setCheckoutOpen(false);
-      setSuccessOpen(true);
-
-      const orderId = data.order_id;
-
-      // Update customer points if logged in
-      if (customer && earned > 0) {
-        const newPoints = customer.points + earned;
-        updatePoints(newPoints);
-      }
-
-      console.log(`[KioskFlowManager] Order success! Points earned: ${earned}`);
-      // Redirect to home after 7 seconds
-      const redirectTimeout = setTimeout(async () => {
-        console.log(`[KioskFlowManager] 7 second timeout on success screen - redirecting to home and logging off`);
-        setCart([]);
-        setShowUpsell(true);
-        setSuccessOpen(false);
-
-        // Logout customer and redirect to idle page
-        if (customer) {
-          await logout();
-        }
-        // Return kiosk to gateway with default accessibility/accessibility
-        navigateToGateway();
-      }, 7000); // 7 seconds
-      setRedirectTimeoutId(redirectTimeout);
-
-      if (orderId) {
-        const statusTimeout = setTimeout(() => {
-          fetch(`${BASE}/api/order/${orderId}/status`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ status: "Completed" })
-          }).catch(err => console.error("Failed to update order status:", err));
-        }, 15 * 60 * 1000);
-        setStatusTimeoutId(statusTimeout);
-      }
-    } catch (error) {
-      console.error('Checkout failed:', error);
-      setOrderNumber(fallbackOrderNumber);
-      setCheckoutOpen(false);
-      setSuccessOpen(true);
-
-      const redirectTimeout = setTimeout(async () => {
-        setCart([]);
-        setShowUpsell(true);
-        setSuccessOpen(false);
-
-        // Logout customer and redirect to idle page
-        if (customer) {
-          await logout();
-        }
-        navigateToGateway();
-      }, 7000); // 7 seconds
-      setRedirectTimeoutId(redirectTimeout);
-    }
+    setOrderNumber(newOrderNumber);
+    setCheckoutOpen(false);
+    setSuccessOpen(true);
   };
 
   const handleStartNewOrder = () => {
-    console.log("[KioskFlowManager] User closed success modal - clearing timeouts and resetting for new order");
-    // Clear any pending timeouts
-    if (redirectTimeoutId) {
-      clearTimeout(redirectTimeoutId);
-      setRedirectTimeoutId(null);
-    }
-    if (statusTimeoutId) {
-      clearTimeout(statusTimeoutId);
-      setStatusTimeoutId(null);
-    }
-
     setCart([]);
     setShowUpsell(true);
     setSuccessOpen(false);
-
-    // Logout customer after order completion (simulating real kiosk)
-    if (customer) {
-      logout();
-    }
-    
-    // Reset language to English when user closes success modal
-    localStorage.setItem("kiosk-language", "en");
-    setLanguage("en");
-    
-    // Reset accessibility settings to defaults
-    resetToDefaults();
   };
 
   return (
-    <div className={`kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
+    <>
       <KioskHomePage
         cart={cart}
         onSelectCategory={handleSelectCategory}
         onViewCart={handleViewCart}
-        onBackToGateway={navigateToGateway}
+        onBackToGateway={onBackToGateway}
       />
 
       {/* Build Item Sheet */}
       {currentComboType && (
         <BuildItemSheet
-          key={`build-${currentLang}`}
           open={buildItemOpen}
           onClose={() => setBuildItemOpen(false)}
           comboType={currentComboType}
@@ -491,7 +196,6 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
 
       {/* Upsell Sheet */}
       <UpsellSheet
-        key={`upsell-${currentLang}`}
         open={upsellOpen}
         onAddBundle={handleAddBundle}
         onSkip={handleSkipUpsell}
@@ -499,7 +203,6 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
 
       {/* Checkout Sheet */}
       <CheckoutSheet
-        key={`checkout-${checkoutOpen}`}
         open={checkoutOpen}
         onClose={() => {
           setCheckoutOpen(false);
@@ -511,21 +214,12 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
 
       {/* Success Sheet */}
       <SuccessSheet
-        key={`success-${currentLang}`}
         open={successOpen}
         onClose={handleStartNewOrder}
         orderNumber={orderNumber}
         estimatedTime={15}
-        customerName={customer?.full_name.split(" ")[0]}
-        pointsEarned={pointsEarned}
       />
-
-      {/* Inactivity Modal */}
-      <InactivityModal
-        open={showInactivityModal}
-        onInteract={handleInactivityInteract}
-        onTimeout={handleInactivityTimeout}
-      />
-    </div>
+    </>
   );
 }
+

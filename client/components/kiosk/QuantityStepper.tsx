@@ -20,7 +20,7 @@ export function QuantityStepper({ value, onChange, min = 1, max = 10 }: Quantity
       >
         <Minus className="w-5 h-5" />
       </Button>
-      <span className="text-2xl font-medium min-w-[3ch] text-center" data-i18n>{value}</span>
+      <span className="text-[24px] font-medium min-w-[3ch] text-center">{value}</span>
       <Button
         variant="outline"
         size="lg"

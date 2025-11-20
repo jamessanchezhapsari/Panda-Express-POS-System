@@ -9,10 +9,6 @@ import order from "./routes/order.js";
 import comboTypes from "./routes/combo-types.js";
 import manager from "./routes/manager.js";
 import inventory from "./routes/inventory.js";
-import kiosk from "./routes/kiosk.js";
-import customer from "./routes/customer.js";
-import translate from "./routes/translate.js";
-import weather from "./routes/weather.js";
 
 const app = express();
 
@@ -51,7 +47,7 @@ console.log("Credentials Enabled: true");
 
 app.use(
   cors({
-    origin: (process.env.FRONTEND_ORIGINS ?? "").split(",").map(s => s.trim()).filter(Boolean),
+    origin: ENV.FRONTEND_ORIGINS,
     credentials: true,
   })
 );
@@ -64,9 +60,6 @@ console.log("  /api/order");
 console.log("  /api/combo-types");
 console.log("  /api/manager");
 console.log("  /api/inventory");
-console.log("  /api/kiosk");
-console.log("  /api/customer");
-console.log("  /api/weather");
 
 app.use("/api/auth", auth);
 app.use("/api/menu-items", menu);
@@ -74,10 +67,6 @@ app.use("/api/order", order);
 app.use("/api/combo-types", comboTypes);
 app.use("/api/manager", manager);
 app.use("/api/inventory", inventory);
-app.use("/api/kiosk", kiosk);
-app.use("/api/customer", customer);
-app.use("/api/translate", translate);
-app.use("/api/weather", weather);
 
 // Health check endpoint for UptimeRobot and other monitoring services
 app.head("/", (req, res) => {

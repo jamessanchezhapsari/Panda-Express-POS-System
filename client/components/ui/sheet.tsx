@@ -6,15 +6,6 @@ import { XIcon } from "lucide-react";
 
 import { cn } from "./utils";
 
-// Import accessibility context - wrap with try/catch for safety
-let useAccessibility: any = null;
-try {
-  useAccessibility = require("../../contexts/AccessibilityContext").useAccessibility;
-} catch (e) {
-  // Fallback if context not available
-  useAccessibility = () => ({ highContrast: false, colorBlindMode: false, textSize: 0 });
-}
-
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -61,9 +52,6 @@ function SheetContent({
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
 }) {
-  const { highContrast, colorBlindMode, textSize } = useAccessibility();
-  const accessibilityClasses = `kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`;
-
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -83,9 +71,7 @@ function SheetContent({
         )}
         {...props}
       >
-        <div className={accessibilityClasses} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', gap: 'inherit' }}>
-          {children}
-        </div>
+        {children}
         <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
           <XIcon className="size-4" />
           <span className="sr-only">Close</span>

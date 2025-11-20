@@ -18,8 +18,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
+  // Check for existing session on mount
   useEffect(() => {
-    setIsLoading(false);
+    const checkSession = async () => {
+      try {
+        const response = await fetch(API_ENDPOINTS.AUTH.ME, {
+          credentials: "include",
+        });
+
+        if (response.ok) {
+          const userData = await response.json();
+          setUser(userData.user);
+        }
+      } catch (error) {
+        console.error("Error checking session:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkSession();
   }, []);
 
   const login = (loggedInUser: User) => {
