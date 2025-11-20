@@ -6,6 +6,7 @@ import { CurrentOrder } from "@/components/CurrentOrder";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { ComboBuilder } from "@/components/ComboBuilder";
+import { OrderConfirmationDialog } from "@/components/OrderConfirmationDialog";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
@@ -45,6 +46,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [processingOrder, setProcessingOrder] = useState(false);
+  const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string } | null>(null);
 
   // Helper function to get combo images
   const getComboImage = (comboId: number): string => {
@@ -238,6 +241,16 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     });
   };
 
+  const handleCloseOrderConfirmation = () => {
+    setOrderConfirmation(null);
+  };
+
+  const handlePrintReceipt = () => {
+    // For now, just show an alert. In a real implementation, this would trigger printing
+    alert(`Printing receipt for order ${orderConfirmation?.orderNumber}`);
+    handleCloseOrderConfirmation();
+  };
+
   const handleCheckout = () => {
     if (cart.length === 0) return;
     setCheckoutOpen(true);
@@ -246,6 +259,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const handleOrderConfirm = async (orderDetails: OrderDetails) => {
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
+    setProcessingOrder(true);
     try {
       // Transform cart items into the new API format
       const orderItems = cart.map(item => {
@@ -331,12 +345,20 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         total: totalPrice,
       };
 
+      // Show order confirmation dialog
+      setOrderConfirmation({
+        orderId: newOrder.id,
+        orderNumber: `#${String(apiResponse.order_id || Date.now()).padStart(4, '0')}`
+      });
+
       onOrderComplete(newOrder);
       setCart([]);
       setCheckoutOpen(false);
     } catch (err) {
       console.error("Error creating order:", err);
       alert(`Failed to create order: ${err instanceof Error ? err.message : "Please try again."}`);
+    } finally {
+      setProcessingOrder(false);
     }
   };
 
@@ -348,8 +370,22 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     { value: "drinks", label: "Drinks" }
   ];
 
-  const sides = products.filter(p => p.category === "sides");
-  const entrees = products.filter(p => p.category === "entrees");
+  const sides = products
+    .filter(p => p.category === "sides")
+    .sort((a, b) => {
+      // Extract numeric ID for sorting
+      const aNum = parseInt(a.id.replace(/[^\d]/g, '')) || 0;
+      const bNum = parseInt(b.id.replace(/[^\d]/g, '')) || 0;
+      return aNum - bNum;
+    });
+  const entrees = products
+    .filter(p => p.category === "entrees")
+    .sort((a, b) => {
+      // Extract numeric ID for sorting
+      const aNum = parseInt(a.id.replace(/[^\d]/g, '')) || 0;
+      const bNum = parseInt(b.id.replace(/[^\d]/g, '')) || 0;
+      return aNum - bNum;
+    });
 
   return (
     <div className="h-screen flex flex-col bg-background">
@@ -437,6 +473,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         onClose={() => setCheckoutOpen(false)}
         items={cart}
         onConfirm={handleOrderConfirm}
+        processing={processingOrder}
       />
 
       {selectedCombo && (
@@ -453,6 +490,15 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           editMode={editingComboIndex !== null}
           initialSelections={editingComboIndex !== null ? cart[editingComboIndex].comboSelections : undefined}
           onUpdateCart={updateComboInCart}
+        />
+      )}
+
+      {orderConfirmation && (
+        <OrderConfirmationDialog
+          open={!!orderConfirmation}
+          onClose={handleCloseOrderConfirmation}
+          orderNumber={orderConfirmation.orderNumber}
+          onPrintReceipt={handlePrintReceipt}
         />
       )}
     </div>

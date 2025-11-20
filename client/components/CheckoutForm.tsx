@@ -7,7 +7,7 @@ import { Textarea } from "./ui/textarea";
 import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Product } from "./ProductCard";
-import { CreditCard, Banknote, Smartphone, Check } from "lucide-react";
+import { CreditCard, Banknote, Smartphone, Check, Loader2 } from "lucide-react";
 import { ComboSelection } from "./ComboBuilder";
 
 interface CartItem {
@@ -21,6 +21,7 @@ interface CheckoutFormProps {
   onClose: () => void;
   items: CartItem[];
   onConfirm: (orderDetails: OrderDetails) => void;
+  processing?: boolean;
 }
 
 export interface OrderDetails {
@@ -34,7 +35,7 @@ export interface OrderDetails {
   amountTendered?: number;
 }
 
-export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormProps) {
+export function CheckoutForm({ open, onClose, items, onConfirm, processing = false }: CheckoutFormProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [amountTendered, setAmountTendered] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
@@ -53,6 +54,8 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (processing) return;
+
     // For cash, validate that enough money was tendered
     if (paymentMethod === "cash" && tenderedAmount < totalPrice) {
       return;
@@ -69,7 +72,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
       amountTendered: paymentMethod === "cash" ? tenderedAmount : totalPrice
     });
 
-    handleClose();
+    // Don't close the dialog here - let the parent handle it after processing
   };
 
   const canComplete = paymentMethod !== "" && (paymentMethod !== "cash" || tenderedAmount >= totalPrice);
@@ -272,10 +275,17 @@ export function CheckoutForm({ open, onClose, items, onConfirm }: CheckoutFormPr
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!canComplete}
+              disabled={!canComplete || processing}
               className="h-14 px-8 text-base flex-1"
             >
-              Complete Payment
+              {processing ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Processing Order...
+                </>
+              ) : (
+                "Complete Payment"
+              )}
             </Button>
           </div>
         </DialogFooter>
