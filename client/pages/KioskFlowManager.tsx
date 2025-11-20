@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { KioskHomePage } from "./KioskHomePage";
 import { BuildItemSheet, ComboSelection } from "@/components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "@/components/ComboBuilder";
@@ -17,6 +17,7 @@ import { translatePage } from "../utils/translate";
 import {
   getMenuItemsByCategory,
   FAMILY_MEAL_ITEMS,
+  type QuickAddCategory,
 } from "@/data/kioskItems";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
@@ -65,37 +66,10 @@ const comboProducts: Record<string, Product> = {
   }
 };
 
-  // Load menu items on mount
-  useEffect(() => {
-    const loadMenuItems = async () => {
-      try {
-        const [sides, entrees, appetizers, drinks] = await Promise.all([
-          getMenuItemsByCategory('side'),
-          getMenuItemsByCategory('entree'),
-          getMenuItemsByCategory('appetizer'),
-          getMenuItemsByCategory('drink')
-        ]);
-        setSideItems(sides);
-        setEntreeItems(entrees);
-        setAppetizerItems(appetizers);
-        setDrinkItems(drinks);
-      } catch (error) {
-        console.error('Failed to load menu items:', error);
-      } finally {
-        setMenuItemsLoading(false);
-      }
-    };
-
-    loadMenuItems();
-  }, []);
-
-  const quickAddProducts: Record<QuickAddCategory, Product[]> = {
-    "family-meal": FAMILY_MEAL_ITEMS,
-    sides: sideItems,
-    appetizers: appetizerItems,
-    drinks: drinkItems,
-    entrees: entreeItems,
-  };const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: string }> = {
+const quickAddDescriptions: Record<
+  QuickAddCategory,
+  { title: string; subtitle: string }
+> = {
   "family-meal": {
     title: "Family Meals",
     subtitle: "Shareable favorites for the whole group",
@@ -143,6 +117,41 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [appetizerItems, setAppetizerItems] = useState<Product[]>([]);
   const [drinkItems, setDrinkItems] = useState<Product[]>([]);
   const [menuItemsLoading, setMenuItemsLoading] = useState(true);
+
+  // Load menu items on mount
+  useEffect(() => {
+    const loadMenuItems = async () => {
+      try {
+        const [sides, entrees, appetizers, drinks] = await Promise.all([
+          getMenuItemsByCategory("side"),
+          getMenuItemsByCategory("entree"),
+          getMenuItemsByCategory("appetizer"),
+          getMenuItemsByCategory("drink"),
+        ]);
+        setSideItems(sides);
+        setEntreeItems(entrees);
+        setAppetizerItems(appetizers);
+        setDrinkItems(drinks);
+      } catch (error) {
+        console.error("Failed to load menu items:", error);
+      } finally {
+        setMenuItemsLoading(false);
+      }
+    };
+
+    loadMenuItems();
+  }, []);
+
+  const quickAddProducts = useMemo<Record<QuickAddCategory, Product[]>>(
+    () => ({
+      "family-meal": FAMILY_MEAL_ITEMS,
+      sides: sideItems,
+      appetizers: appetizerItems,
+      drinks: drinkItems,
+      entrees: entreeItems,
+    }),
+    [sideItems, entreeItems, appetizerItems, drinkItems],
+  );
 
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
