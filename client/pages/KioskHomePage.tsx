@@ -129,14 +129,18 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
           }
         }
 
+        // Deduplicate category cards that conflict with combo IDs (avoid duplicate tiles)
+        const comboIds = new Set<string>(combos.map((c) => String(c.id)));
+        const filteredCategoryList = categoryList.filter((c) => !comboIds.has(String(c.id)));
+
         if (mounted) {
           setComboCards(combos);
-          setCategoryCards(categoryList);
+          setCategoryCards(filteredCategoryList);
 
-          // Update price map for any computed prices
+          // Update price map for any computed prices (use filtered categories)
           setPrices((prev) => {
             const next = { ...prev };
-            categoryList.forEach((c) => {
+            filteredCategoryList.forEach((c) => {
               if (c.price) next[c.id] = c.price;
             });
             combos.forEach((c) => {
