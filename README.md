@@ -278,7 +278,7 @@ This project is configured for **two separate services** on Render:
 
 **Frontend Service (`pos-system-client`):**
 - `VITE_API_URL` - **MANUALLY SET** to your backend URL (e.g., `https://pos-system-api-ss41.onrender.com`)
-- `VITE_GOOGLE_CLIENT_ID` - Same Google OAuth client ID so the kiosk can initialize the Google Sign-In button
+- `VITE_GOOGLE_CLIENT_ID` - Optional; if omitted the frontend fetches the ID from the backend's `GOOGLE_CLIENT_ID` at runtime, but setting it avoids the extra request
 
 > **Note**: After deploying both services, get their URLs from Render dashboard and manually set `VITE_API_URL` and `FRONTEND_ORIGINS`.
 

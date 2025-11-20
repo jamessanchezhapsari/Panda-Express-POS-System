@@ -91,6 +91,17 @@ r.post("/login", async (req, res) => {
   res.json({ customer: { id: u.user_id, email: u.email, full_name: u.full_name, points: u.points } });
 });
 
+// Expose Google OAuth client ID so frontend can initialize Sign-In even without build-time env
+r.get("/google-client-id", (_req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    return res
+      .status(404)
+      .json({ error: "google_client_id_not_configured" });
+  }
+  res.json({ clientId });
+});
+
 //// Google Authentication
 r.post("/login/google", async (req, res) => {
   const { credential } = req.body;

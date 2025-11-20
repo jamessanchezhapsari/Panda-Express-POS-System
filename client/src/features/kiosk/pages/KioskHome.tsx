@@ -11,7 +11,8 @@ import { translatePage } from "../../../../utils/translate";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const BUILD_TIME_GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ?? null;
 
 declare global {
   interface Window {
@@ -61,6 +62,9 @@ export function KioskHome() {
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [showLocationPermission, setShowLocationPermission] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(
+    BUILD_TIME_GOOGLE_CLIENT_ID
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
@@ -174,14 +178,45 @@ export function KioskHome() {
     }
   }, [customer, navigate, location.pathname]);
 
+  // Fetch Google client ID at runtime if it wasn't embedded at build time
+  useEffect(() => {
+    if (googleClientId) return;
+
+    let cancelled = false;
+    const fetchClientId = async () => {
+      try {
+        const res = await fetch(`${BASE}/api/customer/google-client-id`);
+        if (!res.ok) {
+          console.error("Failed to fetch Google client ID");
+          return;
+        }
+        const data = await res.json();
+        if (!cancelled && data?.clientId) {
+          setGoogleClientId(data.clientId);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Unable to load Google client ID", err);
+        }
+      }
+    };
+
+    fetchClientId();
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId]);
+
   /// google login
   useEffect(() => {
+    if (!googleClientId) return;
+
     const interval = setInterval(() => {
       // wait for Google library
       const google = window.google;
       if (google && googleBtnRef.current) {
         google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
+          client_id: googleClientId,
           callback: handleGoogleLogin,
         });
 
@@ -195,7 +230,7 @@ export function KioskHome() {
     }, 100);
 
     return () => clearInterval(interval);
-  }, [openSignIn]);
+  }, [openSignIn, googleClientId]);
 
   useEffect(() => {
     const interval = setInterval(() => {
