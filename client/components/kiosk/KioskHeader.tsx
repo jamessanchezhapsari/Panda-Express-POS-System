@@ -1,16 +1,15 @@
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
-import { HelpCircle, Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
+import { Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 import { API_BASE_URL } from "../../config";
+import AccessibilityDialog from "./AccessibilityDialog";
 
 interface KioskHeaderProps {
   onHome?: () => void;
-  onHelp?: () => void;
-  onAccessibility?: () => void;
   showHomeButton?: boolean;
 }
 
@@ -21,12 +20,13 @@ const availableLanguages = [
   { code: "zh", label: "中文" },
 ];
 
-export function KioskHeader({ onHome, onHelp, onAccessibility, showHomeButton = false }: KioskHeaderProps) {
+export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps) {
   const { customer, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const [showDropdown, setShowDropdown] = useState(false);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
 
   const handleHomeClick = async () => {
     // Reset language to English before going home
@@ -130,14 +130,6 @@ export function KioskHeader({ onHome, onHelp, onAccessibility, showHomeButton = 
 
         {/* Right side: buttons */}
         <div className="relative flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="default"
-            className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white"
-            onClick={onHelp}
-          >
-            <HelpCircle className="w-5 h-5" />
-          </Button>
 
           {/* Language selector */}
           <div className="relative">
@@ -171,11 +163,16 @@ export function KioskHeader({ onHome, onHelp, onAccessibility, showHomeButton = 
             variant="ghost"
             size="default"
             className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white font-bold text-lg hover:scale-110 transition-transform"
-            onClick={onAccessibility}
+            onClick={() => setShowAccessibilityMenu(true)}
             aria-label="Accessibility options"
           >
             <Accessibility className="w-6 h-6" />
           </Button>
+
+          <AccessibilityDialog
+            open={showAccessibilityMenu}
+            onClose={() => setShowAccessibilityMenu(false)}
+          />
         </div>
       </div>
     </header>
