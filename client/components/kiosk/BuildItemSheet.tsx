@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { ItemCard } from "./ItemCard";
 import { Button } from "../ui/button";
@@ -8,9 +8,17 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
 import { X, Check } from "lucide-react";
 import { Product } from "../../types";
-import { SIDE_ITEMS, ENTREE_ITEMS } from "@/data/kioskItems";
+import { getMenuItemsByCategory } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+
+interface ComboType {
+  id: number;
+  name: string;
+  num_entrees: number;
+  num_sides: number;
+  base_price: number;
+}
 
 interface BuildItemSheetProps {
   open: boolean;
@@ -57,45 +65,20 @@ function translateDynamicString(text: string, lang: string): string {
   return dynamicTranslations[text]?.[lang] || text;
 }
 
-
-const sides = SIDE_ITEMS;
-const entrees = ENTREE_ITEMS;
-
-const comboConfig = {
-  bowl: { name: "Bowl", basePrice: 8.30, entreeCount: 1 },
-  plate: { name: "Plate", basePrice: 11.00, entreeCount: 2 },
-  "bigger-plate": { name: "Bigger Plate", basePrice: 13.40, entreeCount: 3 }
-};
-
-// Combo type translations
-const comboTypeTranslations: Record<string, Record<string, string>> = {
-  "Bowl": { es: "Cuenco", fr: "Bol", zh: "碗" },
-  "Plate": { es: "Plato", fr: "Assiette", zh: "盘" },
-  "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" }
-};
-
-function getTranslatedComboType(englishName: string, lang: string): string {
-  if (lang === "en") return englishName;
-  return comboTypeTranslations[englishName]?.[lang] || englishName;
+function getTranslatedComboType(comboType: string, lang: string): string {
+  const translations: Record<string, Record<string, string>> = {
+    "Bowl": { es: "Tazón", fr: "Bol", zh: "碗" },
+    "Plate": { es: "Plato", fr: "Assiette", zh: "盘" },
+    "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" }
+  };
+  if (lang === "en") return comboType;
+  return translations[comboType]?.[lang] || comboType;
 }
 
-// Product name translations
-const productNameTranslations: Record<string, Record<string, string>> = {
-  "Fried Rice": { es: "Arroz Frito", fr: "Riz Frit", zh: "炒米" },
-  "Chow Mein": { es: "Chow Mein", fr: "Chow Mein", zh: "炒面" },
-  "White Rice": { es: "Arroz Blanco", fr: "Riz Blanc", zh: "白米" },
-  "Super Greens": { es: "Super Greens", fr: "Super Greens", zh: "超级绿菜" },
-  "Orange Chicken": { es: "Pollo a la Naranja", fr: "Poulet à l'Orange", zh: "橙鸡" },
-  "Beijing Beef": { es: "Res de Beijing", fr: "Boeuf de Pékin", zh: "北京牛肉" },
-  "Broccoli Beef": { es: "Res con Brócoli", fr: "Boeuf aux Brocoli", zh: "西兰花牛肉" },
-  "Kung Pao Chicken": { es: "Pollo Kung Pao", fr: "Poulet Kung Pao", zh: "宫保鸡丁" },
-  "Honey Walnut Shrimp": { es: "Camarón con Miel y Nueces", fr: "Crevette Miel et Noix", zh: "蜜汁核桃虾" },
-  "Grilled Teriyaki Chicken": { es: "Pollo Teriyaki a la Parrilla", fr: "Poulet Teriyaki Grillé", zh: "烤照烧鸡" }
-};
-
-function getTranslatedProductName(englishName: string, lang: string): string {
-  if (lang === "en") return englishName;
-  return productNameTranslations[englishName]?.[lang] || englishName;
+function getTranslatedProductName(productName: string, lang: string): string {
+  // This would need to be implemented with actual product translations
+  // For now, return the original name
+  return productName;
 }
 
 export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildItemSheetProps) {
@@ -103,6 +86,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const [selectedSide, setSelectedSide] = useState<Product | undefined>();
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
   const [quantity, setQuantity] = useState(1);
+  const [sides, setSides] = useState<Product[]>([]);
+  const [entrees, setEntrees] = useState<Product[]>([]);
+  const [comboTypes, setComboTypes] = useState<ComboType[]>([]);
+  const [loading, setLoading] = useState(true);
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const accessibilityClasses = [
@@ -112,8 +99,38 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
 
-  const config = comboConfig[comboType];
-  const maxEntrees = config.entreeCount;
+  // Load menu items and combo types on mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [sidesData, entreesData, comboTypesData] = await Promise.all([
+          getMenuItemsByCategory('side'),
+          getMenuItemsByCategory('entree'),
+          fetch('/api/combo-types').then(res => res.json())
+        ]);
+        setSides(sidesData);
+        setEntrees(entreesData);
+        setComboTypes(comboTypesData);
+      } catch (error) {
+        console.error('Failed to load data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (open) {
+      loadData();
+    }
+  }, [open]);
+
+  // Find the current combo config
+  const comboConfig = comboTypes.find(ct => ct.name.toLowerCase().replace(' ', '-') === comboType) || {
+    name: comboType === 'bowl' ? 'Bowl' : comboType === 'plate' ? 'Plate' : 'Bigger Plate',
+    base_price: comboType === 'bowl' ? 8.30 : comboType === 'plate' ? 11.00 : 13.40,
+    num_entrees: comboType === 'bowl' ? 1 : comboType === 'plate' ? 2 : 3
+  };
+
+  const maxEntrees = comboConfig.num_entrees;
   const currentProgress = (step / 3) * 100;
 
   const handleSelectSide = (side: Product) => {
@@ -162,7 +179,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
   const calculateTotal = () => {
     const premiumCount = selectedEntrees.filter(e => e.id === "5").length;
-    return (config.basePrice + premiumCount * 1.30) * quantity;
+    return (comboConfig.base_price + premiumCount * 1.30) * quantity;
   };
 
   const handleCloseSheet = () => {
@@ -182,7 +199,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
       >
         <DialogHeader className="border-b p-3 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <DialogTitle className="text-lg">{translateDynamicString("Build Your", currentLang)} {getTranslatedComboType(config.name, currentLang)}</DialogTitle>
+            <DialogTitle className="text-lg">{translateDynamicString("Build Your", currentLang)} {getTranslatedComboType(comboConfig.name, currentLang)}</DialogTitle>
             <Button
               variant="outline"
               size="sm"
@@ -193,7 +210,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             </Button>
           </div>
           <DialogDescription className="sr-only">
-            Customize your {config.name} by selecting a side and {config.entreeCount} entree{config.entreeCount > 1 ? "s" : ""}
+            Customize your {comboConfig.name} by selecting a side and {comboConfig.num_entrees} entree{comboConfig.num_entrees > 1 ? "s" : ""}
           </DialogDescription>
           <Progress value={currentProgress} className="h-1.5 mt-2" />
           <div className="flex flex-wrap items-center justify-between mt-2 gap-2">
@@ -226,163 +243,174 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
         <div className="flex-1 min-h-0 overflow-y-auto w-full">
           <div className="p-3 space-y-3">
-            {/* Step 1: Choose Side */}
-            {step === 1 && (
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#C8102E] mx-auto mb-2"></div>
+                  <p className="text-sm text-muted-foreground">Loading menu items...</p>
+                </div>
+              </div>
+            ) : (
               <>
-                <div className="mb-2">
-                  <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}</h3>
-                  <p className="text-muted-foreground text-xs">{translateDynamicString("Select one option to continue", currentLang)}</p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                  {sides.map((side) => (
-                    <ItemCard
-                      key={side.id}
-                      name={side.name}
-                      displayName={getTranslatedProductName(side.name, currentLang)}
-                      image={side.image}
-                      selected={selectedSide?.id === side.id}
-                      onClick={() => handleSelectSide(side)}
-                    />
-                  ))}
-                </div>
-                {selectedSide && (
-                  <Card className="mt-2 p-2 bg-red-50 border-[#C8102E]/30">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-xs text-muted-foreground">{translateDynamicString("Selected", currentLang)}</p>
-                        <p className="font-medium text-xs">{getTranslatedProductName(selectedSide.name, currentLang)}</p>
-                      </div>
+                {/* Step 1: Choose Side */}
+                {step === 1 && (
+                  <>
+                    <div className="mb-2">
+                      <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}</h3>
+                      <p className="text-muted-foreground text-xs">{translateDynamicString("Select one option to continue", currentLang)}</p>
                     </div>
-                  </Card>
-                )}
-              </>
-            )}
-
-            {/* Step 2: Choose Entrees */}
-            {step === 2 && (
-              <>
-                <div className="mb-2">
-                  <div className="flex items-center justify-between mb-0.5">
-                    <h3 className="text-sm">{translateDynamicString(`Choose ${maxEntrees} Entree${maxEntrees > 1 ? "s" : ""}`, currentLang)}</h3>
-                    <Badge
-                      variant={selectedEntrees.length === maxEntrees ? "default" : "outline"}
-                      className="text-xs px-2 py-0.5"
-                    >
-                      {selectedEntrees.length} / {maxEntrees}
-                    </Badge>
-                  </div>
-                  <p className="text-muted-foreground text-xs">
-                    {translateDynamicString(
-                      selectedEntrees.length === 0
-                        ? "Tap items to add to your order"
-                        : selectedEntrees.length < maxEntrees
-                        ? `Select ${maxEntrees - selectedEntrees.length} more to continue`
-                        : "Ready to continue!",
-                      currentLang
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                      {sides.map((side) => (
+                        <ItemCard
+                          key={side.id}
+                          name={side.name}
+                          displayName={getTranslatedProductName(side.name, currentLang)}
+                          image={side.image}
+                          selected={selectedSide?.id === side.id}
+                          onClick={() => handleSelectSide(side)}
+                        />
+                      ))}
+                    </div>
+                    {selectedSide && (
+                      <Card className="mt-2 p-2 bg-red-50 border-[#C8102E]/30">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
+                            <Check className="w-3 h-3 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-xs text-muted-foreground">{translateDynamicString("Selected", currentLang)}</p>
+                            <p className="font-medium text-xs">{getTranslatedProductName(selectedSide.name, currentLang)}</p>
+                          </div>
+                        </div>
+                      </Card>
                     )}
-                  </p>
-                </div>
+                  </>
+                )}
 
-                {selectedEntrees.length > 0 && (
-                  <Card className="sticky top-3 z-10 p-2 mb-2 bg-red-50 border-[#C8102E]/30">
-                    <div className="flex items-start gap-3">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0 mt-1">
-                        <Check className="w-3 h-3 text-white" />
+                {/* Step 2: Choose Entrees */}
+                {step === 2 && (
+                  <>
+                    <div className="mb-2">
+                      <div className="flex items-center justify-between mb-0.5">
+                        <h3 className="text-sm">{translateDynamicString(`Choose ${maxEntrees} Entree${maxEntrees > 1 ? "s" : ""}`, currentLang)}</h3>
+                        <Badge
+                          variant={selectedEntrees.length === maxEntrees ? "default" : "outline"}
+                          className="text-xs px-2 py-0.5"
+                        >
+                          {selectedEntrees.length} / {maxEntrees}
+                        </Badge>
                       </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 w-full">
-                          <h4 className="text-xs text-muted-foreground mb-0 flex-shrink-0">{translateDynamicString("Selections", currentLang)}</h4>
-                          <div className="flex flex-wrap gap-1 items-center">
+                      <p className="text-muted-foreground text-xs">
+                        {translateDynamicString(
+                          selectedEntrees.length === 0
+                            ? "Tap items to add to your order"
+                            : selectedEntrees.length < maxEntrees
+                            ? `Select ${maxEntrees - selectedEntrees.length} more to continue`
+                            : "Ready to continue!",
+                          currentLang
+                        )}
+                      </p>
+                    </div>
+
+                    {selectedEntrees.length > 0 && (
+                      <Card className="sticky top-3 z-10 p-2 mb-2 bg-red-50 border-[#C8102E]/30">
+                        <div className="flex items-start gap-3">
+                          <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0 mt-1">
+                            <Check className="w-3 h-3 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 w-full">
+                              <h4 className="text-xs text-muted-foreground mb-0 flex-shrink-0">{translateDynamicString("Selections", currentLang)}</h4>
+                              <div className="flex flex-wrap gap-1 items-center">
+                                {selectedEntrees.map((entree, index) => (
+                                  <Badge
+                                    key={`${entree.id}-${index}`}
+                                    variant="secondary"
+                                    className="text-xs px-2 py-0.5 gap-1"
+                                  >
+                                    <span>{getTranslatedProductName(entree.name, currentLang)}</span>
+                                    <button
+                                      onClick={() => handleRemoveEntree(index)}
+                                      className="ml-0.5 hover:text-destructive"
+                                    >
+                                      <X className="w-2.5 h-2.5" />
+                                    </button>
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    )}
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                      {entrees.map((entree) => (
+                        <ItemCard
+                          key={entree.id}
+                          name={entree.name}
+                          displayName={getTranslatedProductName(entree.name, currentLang)}
+                          image={entree.image}
+                          selected={selectedEntrees.some(e => e.id === entree.id)}
+                          premium={entree.id === "5"}
+                          onClick={() => handleSelectEntree(entree)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Step 3: Review */}
+                {step === 3 && (
+                  <>
+                    <h3 className="mb-3 text-sm">{translateDynamicString("Review Your Order", currentLang)}</h3>
+                    <Card className="p-3">
+                      <div className="space-y-2">
+                        <div>
+                          <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Side", currentLang)}</h4>
+                          <div className="flex items-center gap-2">
+                            <img
+                              src={selectedSide?.image}
+                              alt={selectedSide?.name}
+                              className="w-12 h-12 object-cover rounded"
+                            />
+                            <span className="text-sm">{getTranslatedProductName(selectedSide?.name || "", currentLang)}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Entrees", currentLang)}</h4>
+                          <div className="space-y-1">
                             {selectedEntrees.map((entree, index) => (
-                              <Badge
-                                key={`${entree.id}-${index}`}
-                                variant="secondary"
-                                className="text-xs px-2 py-0.5 gap-1"
-                              >
-                                <span>{getTranslatedProductName(entree.name, currentLang)}</span>
-                                <button
-                                  onClick={() => handleRemoveEntree(index)}
-                                  className="ml-0.5 hover:text-destructive"
-                                >
-                                  <X className="w-2.5 h-2.5" />
-                                </button>
-                              </Badge>
+                              <div key={`${entree.id}-${index}`} className="flex items-center gap-2">
+                                <img
+                                  src={entree.image}
+                                  alt={entree.name}
+                                  className="w-12 h-12 object-cover rounded"
+                                />
+                                <span className="text-xs">{getTranslatedProductName(entree.name, currentLang)}</span>
+                                {entree.id === "5" && (
+                                  <Badge variant="destructive" className="text-xs">+$1.30</Badge>
+                                )}
+                              </div>
                             ))}
                           </div>
                         </div>
-                      </div>
-                    </div>
-                  </Card>
-                )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                  {entrees.map((entree) => (
-                    <ItemCard
-                      key={entree.id}
-                      name={entree.name}
-                      displayName={getTranslatedProductName(entree.name, currentLang)}
-                      image={entree.image}
-                      selected={selectedEntrees.some(e => e.id === entree.id)}
-                      premium={entree.id === "5"}
-                      onClick={() => handleSelectEntree(entree)}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-
-            {/* Step 3: Review */}
-            {step === 3 && (
-              <>
-                <h3 className="mb-3 text-sm">{translateDynamicString("Review Your Order", currentLang)}</h3>
-                <Card className="p-3">
-                  <div className="space-y-2">
-                    <div>
-                      <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Side", currentLang)}</h4>
-                      <div className="flex items-center gap-2">
-                        <img
-                          src={selectedSide?.image}
-                          alt={selectedSide?.name}
-                          className="w-12 h-12 object-cover rounded"
-                        />
-                        <span className="text-sm">{getTranslatedProductName(selectedSide?.name || "", currentLang)}</span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Entrees", currentLang)}</h4>
-                      <div className="space-y-1">
-                        {selectedEntrees.map((entree, index) => (
-                          <div key={`${entree.id}-${index}`} className="flex items-center gap-2">
-                            <img
-                              src={entree.image}
-                              alt={entree.name}
-                              className="w-12 h-12 object-cover rounded"
-                            />
-                            <span className="text-xs">{getTranslatedProductName(entree.name, currentLang)}</span>
-                            {entree.id === "5" && (
-                              <Badge variant="destructive" className="text-xs">+$1.30</Badge>
-                            )}
+                        <div className="border-t pt-2">
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-xs">{translateDynamicString("Quantity", currentLang)}</h4>
+                            <QuantityStepper value={quantity} onChange={setQuantity} />
                           </div>
-                        ))}
+                          <div className="flex items-center justify-between text-lg">
+                            <span className="text-sm">{translateDynamicString("Total", currentLang)}</span>
+                            <span className="font-bold text-sm">${calculateTotal().toFixed(2)}</span>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="border-t pt-2">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-xs">{translateDynamicString("Quantity", currentLang)}</h4>
-                        <QuantityStepper value={quantity} onChange={setQuantity} />
-                      </div>
-                      <div className="flex items-center justify-between text-lg">
-                        <span className="text-sm">{translateDynamicString("Total", currentLang)}</span>
-                        <span className="font-bold text-sm">${calculateTotal().toFixed(2)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
+                    </Card>
+                  </>
+                )}
               </>
             )}
           </div>

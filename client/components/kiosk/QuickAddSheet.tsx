@@ -25,6 +25,7 @@ interface QuickAddSheetProps {
   title: string;
   subtitle?: string;
   products: Product[];
+  loading?: boolean;
   onClose: () => void;
   onSelectProduct: (product: Product) => void;
 }
@@ -34,6 +35,7 @@ export function QuickAddSheet({
   title,
   subtitle,
   products,
+  loading = false,
   onClose,
   onSelectProduct,
 }: QuickAddSheetProps) {
@@ -76,17 +78,26 @@ export function QuickAddSheet({
 
         <div className="flex-1 min-h-0 overflow-y-auto w-full">
           <div className="p-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-              {products.map((product) => (
-                <ItemCard
-                  key={product.id}
-                  name={product.name}
-                  image={product.image}
-                  displayName={product.name}
-                  onClick={() => onSelectProduct(product)}
-                />
-              ))}
-            </div>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#C8102E] mx-auto mb-2"></div>
+                  <p className="text-sm text-muted-foreground">Loading menu items...</p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                {products.map((product) => (
+                  <ItemCard
+                    key={product.id}
+                    name={product.name}
+                    image={product.image}
+                    displayName={product.name}
+                    onClick={() => onSelectProduct(product)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

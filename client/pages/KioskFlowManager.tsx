@@ -15,12 +15,8 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
 import { translatePage } from "../utils/translate";
 import {
-  APPETIZER_ITEMS,
-  DRINK_ITEMS,
-  ENTREE_ITEMS,
+  getMenuItemsByCategory,
   FAMILY_MEAL_ITEMS,
-  QuickAddCategory,
-  SIDE_ITEMS,
 } from "@/data/kioskItems";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
@@ -69,15 +65,37 @@ const comboProducts: Record<string, Product> = {
   }
 };
 
-const quickAddProducts: Record<QuickAddCategory, Product[]> = {
-  "family-meal": FAMILY_MEAL_ITEMS,
-  sides: SIDE_ITEMS,
-  appetizers: APPETIZER_ITEMS,
-  drinks: DRINK_ITEMS,
-  entrees: ENTREE_ITEMS,
-};
+  // Load menu items on mount
+  useEffect(() => {
+    const loadMenuItems = async () => {
+      try {
+        const [sides, entrees, appetizers, drinks] = await Promise.all([
+          getMenuItemsByCategory('side'),
+          getMenuItemsByCategory('entree'),
+          getMenuItemsByCategory('appetizer'),
+          getMenuItemsByCategory('drink')
+        ]);
+        setSideItems(sides);
+        setEntreeItems(entrees);
+        setAppetizerItems(appetizers);
+        setDrinkItems(drinks);
+      } catch (error) {
+        console.error('Failed to load menu items:', error);
+      } finally {
+        setMenuItemsLoading(false);
+      }
+    };
 
-const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: string }> = {
+    loadMenuItems();
+  }, []);
+
+  const quickAddProducts: Record<QuickAddCategory, Product[]> = {
+    "family-meal": FAMILY_MEAL_ITEMS,
+    sides: sideItems,
+    appetizers: appetizerItems,
+    drinks: drinkItems,
+    entrees: entreeItems,
+  };const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: string }> = {
   "family-meal": {
     title: "Family Meals",
     subtitle: "Shareable favorites for the whole group",
@@ -118,6 +136,13 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const { customer, updatePoints, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
+
+  // Menu items state
+  const [sideItems, setSideItems] = useState<Product[]>([]);
+  const [entreeItems, setEntreeItems] = useState<Product[]>([]);
+  const [appetizerItems, setAppetizerItems] = useState<Product[]>([]);
+  const [drinkItems, setDrinkItems] = useState<Product[]>([]);
+  const [menuItemsLoading, setMenuItemsLoading] = useState(true);
 
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
@@ -177,7 +202,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setSuccessOpen(false);
     setShowInactivityModal(false);
     setCurrentComboType(null);
-    
+
     // If not English, translate page content
     if (currentLang !== "en") {
       setTimeout(() => {
@@ -245,10 +270,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(statusTimeoutId);
       setStatusTimeoutId(null);
     }
-    
+
     // Close modal
     setShowInactivityModal(false);
-    
+
     // Clear the cart
     setCart([]);
     setShowUpsell(true);
@@ -257,12 +282,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setUpsellOpen(false);
     setCheckoutOpen(false);
     setSuccessOpen(false);
-    
+
     // Logout customer if logged in (fire and forget - don't await)
     if (customer) {
       logout();
     }
-    
+
     // Return kiosk to gateway with default accessibility settings
     navigateToGateway();
   };
@@ -270,17 +295,17 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const handleInactivityInteract = () => {
     // User clicked "I am here!" - reset timer and close modal
     setShowInactivityModal(false);
-    
+
     // Clear existing timeout
     if (inactivityTimeoutRefVar.current) {
       clearTimeout(inactivityTimeoutRefVar.current);
     }
-    
+
     // Set new timeout for 20 seconds
     const timeout = setTimeout(() => {
       setShowInactivityModal(true);
     }, 20000);
-    
+
     inactivityTimeoutRefVar.current = timeout;
   };
 
@@ -288,7 +313,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     (item: CartItem) => {
       setCart((prev) => {
         const newCart = [...prev, item];
-        if (prev.length === 0 && showUpsell) {
+        if (prev.length === 0 && showUpsell && item.product.category === "combos") {
           setTimeout(() => setUpsellOpen(true), 100);
         }
         return newCart;
@@ -424,12 +449,12 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ 
-          items, 
-          customer_id: customer?.id, 
-          total_price: finalTotal, 
+        body: JSON.stringify({
+          items,
+          customer_id: customer?.id,
+          total_price: finalTotal,
           tip_amount: tip,
-          subtotal_for_points: subtotal 
+          subtotal_for_points: subtotal
         })
       });
 
@@ -521,11 +546,11 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
     if (customer) {
       logout();
     }
-    
+
     // Reset language to English when user closes success modal
     localStorage.setItem("kiosk-language", "en");
     setLanguage("en");
-    
+
     // Reset accessibility settings to defaults
     resetToDefaults();
   };
@@ -557,6 +582,7 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
           title={quickAddDescriptions[quickAddCategory].title}
           subtitle={quickAddDescriptions[quickAddCategory].subtitle}
           products={quickAddProducts[quickAddCategory]}
+          loading={menuItemsLoading}
           onSelectProduct={handleQuickAddProduct}
         />
       )}
