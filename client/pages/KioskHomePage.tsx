@@ -5,6 +5,9 @@ import { CartItem } from "../types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
+import { getMenuItemsByCategory, FAMILY_MEAL_ITEMS } from "@/data/kioskItems";
+import { API_ENDPOINTS } from "@/config";
+import { useEffect, useState } from "react";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -75,21 +78,94 @@ const categories = [
 ];
 
 export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
+  const [prices, setPrices] = useState<Record<string, string>>({
+    bowl: "$8.30+",
+    plate: "$11.00+",
+    "bigger-plate": "$13.40+",
+    "family-meal": "$38.00+",
+    sides: "$4.40+",
+    appetizers: "$2.00+",
+    drinks: "$2.50+",
+    entrees: "$9.20+",
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    const loadPrices = async () => {
+      try {
+        const [sides, entrees, appetizers, drinks] = await Promise.all([
+          getMenuItemsByCategory("side"),
+          getMenuItemsByCategory("entree"),
+          getMenuItemsByCategory("appetizer"),
+          getMenuItemsByCategory("drink"),
+        ]);
+
+        const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+        let comboTypes: any[] = [];
+        if (comboRes.ok) {
+          try {
+            comboTypes = await comboRes.json();
+          } catch (err) {
+            console.error("Failed to parse combo types JSON", err);
+          }
+        }
+
+        const min = (arr: any[]) => {
+          if (!arr || arr.length === 0) return NaN;
+          const values = arr.map((p) => parseFloat(String(p.price))).filter((n) => !isNaN(n));
+          return values.length ? Math.min(...values) : NaN;
+        };
+
+        const newPrices: Record<string, string> = { ...prices };
+        const sideMin = min(sides);
+        if (!isNaN(sideMin)) newPrices.sides = `$${sideMin.toFixed(2)}+`;
+        const entreeMin = min(entrees);
+        if (!isNaN(entreeMin)) newPrices.entrees = `$${entreeMin.toFixed(2)}+`;
+        const appMin = min(appetizers);
+        if (!isNaN(appMin)) newPrices.appetizers = `$${appMin.toFixed(2)}+`;
+        const drinkMin = min(drinks);
+        if (!isNaN(drinkMin)) newPrices.drinks = `$${drinkMin.toFixed(2)}+`;
+
+        // family meal
+        if (FAMILY_MEAL_ITEMS && FAMILY_MEAL_ITEMS.length > 0) {
+          const famPrice = FAMILY_MEAL_ITEMS[0].price;
+          newPrices["family-meal"] = `$${parseFloat(String(famPrice)).toFixed(2)}+`;
+        }
+
+        // combos
+        if (comboTypes && comboTypes.length > 0) {
+          comboTypes.forEach((ct) => {
+            const key = ct.name.toLowerCase().replace(/ /g, "-");
+            const val = parseFloat(String(ct.base_price));
+            if (!isNaN(val)) newPrices[key] = `$${val.toFixed(2)}+`;
+          });
+        }
+
+        if (mounted) setPrices(newPrices);
+      } catch (error) {
+        console.error("Failed to load prices for kiosk home:", error);
+      }
+    };
+    loadPrices();
+    return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
 
   return (
-    <div className={`kiosk h-screen flex flex-col bg-background 
-      ${highContrast ? 'high-contrast' : ''} 
-      ${colorBlindMode ? 'color-blind' : ''} 
+    <div className={`kiosk h-screen flex flex-col bg-background
+      ${highContrast ? 'high-contrast' : ''}
+      ${colorBlindMode ? 'color-blind' : ''}
       text-size-${textSize}`}>
       <KioskHeader
         onHome={onBackToGateway}
         showHomeButton
       />
-      
+
       {customer && (
         <div className="bg-gradient-to-r from-red-50 to-red-100 border-b-2 border-red-300 px-6 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -114,7 +190,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
                 <CategoryTile
                   key={category.id}
                   name={category.name}
-                  description={`${category.description} • ${category.price}`}
+                  description={`${category.description} • ${prices[category.id] ?? category.price}`}
                   image={category.image}
                   onClick={() => onSelectCategory(category.id)}
                 />

@@ -19,6 +19,7 @@ import {
   FAMILY_MEAL_ITEMS,
   type QuickAddCategory,
 } from "@/data/kioskItems";
+import { API_ENDPOINTS } from "@/config";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -38,8 +39,8 @@ const QUICK_ADD_CATEGORIES: QuickAddCategory[] = [
   "entrees",
 ];
 
-// Combo base products for cart
-const comboProducts: Record<string, Product> = {
+// Combo base products for cart (will be populated from API on mount)
+const defaultComboProducts: Record<string, Product> = {
   bowl: {
     id: "combo1",
     name: "Bowl",
@@ -117,6 +118,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [appetizerItems, setAppetizerItems] = useState<Product[]>([]);
   const [drinkItems, setDrinkItems] = useState<Product[]>([]);
   const [menuItemsLoading, setMenuItemsLoading] = useState(true);
+  const [comboProductsState, setComboProductsState] = useState<Record<string, Product>>(defaultComboProducts);
 
   // Load menu items on mount
   useEffect(() => {
@@ -132,6 +134,36 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         setEntreeItems(entrees);
         setAppetizerItems(appetizers);
         setDrinkItems(drinks);
+        // Fetch combo types to populate combo base prices
+        try {
+          const res = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+          if (res.ok) {
+            const comboTypes = await res.json();
+            const updated: Record<string, Product> = { ...defaultComboProducts };
+            comboTypes.forEach((ct: any, idx: number) => {
+              const key = ct.name.toLowerCase().replace(/ /g, "-");
+              const base = parseFloat(String(ct.base_price));
+              if (!isNaN(base) && updated[key]) {
+                updated[key] = { ...updated[key], price: base };
+              } else if (!isNaN(base)) {
+                // create a minimal product entry if missing
+                updated[key] = {
+                  id: `combo-${idx}`,
+                  name: ct.name,
+                  description: `${ct.num_sides} Side & ${ct.num_entrees} Entree`,
+                  price: base,
+                  category: "combos",
+                  image: updated[key]?.image ?? "",
+                };
+              }
+            });
+            setComboProductsState(updated);
+          } else {
+            console.error("Failed to fetch combo types:", res.status);
+          }
+        } catch (err) {
+          console.error("Error fetching combo types:", err);
+        }
       } catch (error) {
         console.error("Failed to load menu items:", error);
       } finally {
@@ -349,7 +381,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const handleAddComboToCart = (selections: ComboSelection) => {
     if (!currentComboType) return;
 
-    const baseProduct = comboProducts[currentComboType];
+    const baseProduct = comboProductsState[currentComboType];
 
     // Calculate price with premium charges
     const premiumCount = selections.entrees.filter(e => e.id === "5").length;
