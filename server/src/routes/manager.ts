@@ -465,7 +465,7 @@ router.patch("/inventory/:id/quantity", async (req, res) => {
 
 
 
-router.post("menu-item/insert", async (req, res) => {
+router.post("/menu-item/insert", async (req, res) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [MANAGER] Insert new menu item`);
 
@@ -484,8 +484,6 @@ router.post("menu-item/insert", async (req, res) => {
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to create menu item" });
   }
-
-});
 
 // Update menu item availability
 router.patch("/menu-item/:id/availability", async (req, res) => {
@@ -565,6 +563,43 @@ router.patch("/menu-item/:id/price", async (req, res) => {
   }
 });
 */
+
+// Update menu item availability
+router.patch("/menu-item/:id/availability", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Update menu item availability`);
+
+  try {
+    const { id } = req.params;
+    const { availability } = req.body;
+
+    console.log(`  Menu Item ID: ${id}`);
+    console.log(`  New availability: ${availability}`);
+
+    if (typeof availability !== "boolean") {
+      console.log(`  [FAIL] Invalid availability value`);
+      return res.status(400).json({ error: "Availability must be a boolean" });
+    }
+
+    console.log(`  Updating database...`);
+    const result = await pool.query<MenuItem>(
+      "UPDATE menu_item SET availability = $1 WHERE id = $2 RETURNING *",
+      [availability, id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Menu item not found`);
+      return res.status(404).json({ error: "Menu item not found" });
+    }
+
+    console.log(`  [SUCCESS] Menu item availability updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating menu item availability:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update menu item availability" });
+  }
+});
 
 router.post("/employee/insert", async (req, res) => {
   const timestamp = new Date().toISOString();

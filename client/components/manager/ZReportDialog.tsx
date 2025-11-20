@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Printer } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -136,6 +136,22 @@ export function ZReportDialog({
                   })()}
                 </>
               )}
+            </div>
+          </div>
+
+          <div className="px-6 pb-6 shrink-0 border-t">
+            <div className="flex justify-between items-center pt-4">
+              <p className="text-sm text-muted-foreground">
+                Print this report for your records
+              </p>
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                disabled={isLoading || zReportData.length === 0}
+              >
+                <Printer className="w-4 h-4" />
+                Print Z-Report
+              </button>
             </div>
           </div>
         </DialogContent>

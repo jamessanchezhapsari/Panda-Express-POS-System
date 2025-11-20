@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import http from "http";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { ENV } from "./env.js";
@@ -51,7 +52,7 @@ console.log("Credentials Enabled: true");
 
 app.use(
   cors({
-    origin: (process.env.FRONTEND_ORIGINS ?? "").split(",").map(s => s.trim()).filter(Boolean),
+    origin: ENV.FRONTEND_ORIGINS,
     credentials: true,
   })
 );
@@ -115,7 +116,12 @@ app.use(
   }
 );
 
-app.listen(ENV.PORT, () => {
+// Create an HTTP server and attach WS to it
+const server = http.createServer(app);
+import { initWebSocket } from "./ws.js";
+initWebSocket(server as any);
+
+server.listen(ENV.PORT, () => {
   console.log("\n--------------------------------------------------");
   console.log("SERVER STARTED");
   console.log("--------------------------------------------------");

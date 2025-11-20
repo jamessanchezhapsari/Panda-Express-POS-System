@@ -19,6 +19,8 @@ export const API_ENDPOINTS = {
     CREATE: `${API_BASE_URL}/api/order`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
+    UNFINISHED: `${API_BASE_URL}/api/order/unfinished`,
+    STATUS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/status`,
   },
   MENU_ITEMS: {
     ALL: `${API_BASE_URL}/api/menu-items`,

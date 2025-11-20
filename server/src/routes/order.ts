@@ -2,11 +2,12 @@ import express from "express";
 import pool from "../db.js";
 import { Order } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
+import { broadcastUnfinishedOrders } from "../ws.js";
 
 const router = express.Router();
 
-// Create a new order
-router.post("/", requireAuth(), async (req, res) => {
+// Create a new order - No auth required since employee_id is provided in body
+router.post("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Create new order`);
 
@@ -40,7 +41,7 @@ router.post("/", requireAuth(), async (req, res) => {
       `INSERT INTO "order" (employee_id, order_type, total_price, order_status, order_timestamp)
        VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
        RETURNING id`,
-      [employee_id, 1, 0, "In Progress"] // mark as In Progress, will be completed from kitchen display
+      [employee_id, 1, 0, "In Progress"]
     );
     const orderId = orderRes.rows[0].id;
     console.log(`  [OK] Order created with ID: ${orderId}`);
@@ -127,7 +128,6 @@ router.post("/", requireAuth(), async (req, res) => {
         );
 
         // 5. Validate stock availability
-        // Error if insufficient ingredients
         for (const ing of ingredients.rows) {
           const inv = await client.query(
             `SELECT quantity FROM inventory WHERE id = $1`,
@@ -168,8 +168,6 @@ router.post("/", requireAuth(), async (req, res) => {
       [orderId, order.payment.method, totalPrice]
     );
 
-    // Note: Order stays as 'In Progress' - will be marked completed from kitchen display
-
     // Commit transaction
     console.log(`  Committing transaction...`);
     await client.query("COMMIT");
@@ -177,8 +175,12 @@ router.post("/", requireAuth(), async (req, res) => {
     console.log(`  [SUCCESS] Order creation successful`);
 
     res.status(201).json({ success: true, order_id: orderId });
+
+    // Notify connected kitchen displays
+    broadcastUnfinishedOrders().catch((e) =>
+      console.error("[WS] Broadcast error:", e)
+    );
   } catch (error: any) {
-    // Rollback on error
     console.log(`  [WARN] Error occurred, rolling back transaction...`);
     await client.query("ROLLBACK");
     console.log(`  [OK] Transaction rolled back`);
@@ -191,40 +193,78 @@ router.post("/", requireAuth(), async (req, res) => {
   }
 });
 
-// Get order by ID
-router.get("/:id", requireAuth(), async (req, res) => {
+// Get all unfinished orders (status == In Progress)
+router.get("/unfinished", async (req, res) => {
   const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [ORDER] Get order by ID`);
+  console.log(`\n[${timestamp}] [ORDER] Get unfinished orders`);
 
   try {
-    const { id } = req.params;
-    console.log(`  Order ID: ${id}`);
     console.log(`  Querying database...`);
-
-    const result = await pool.query<Order>(
-      `SELECT * FROM "order" WHERE id = $1`,
-      [id]
+    const result = await pool.query<any>(
+      `SELECT o.*, c.full_name as customer_name
+             FROM "order" o
+             LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+             WHERE o.order_status = 'In Progress'
+             ORDER BY o.order_timestamp DESC`
     );
 
     console.log(`  [OK] Query successful`);
-    console.log(`  Rows found: ${result.rows.length}`);
+    console.log(`  Orders found: ${result.rows.length}`);
 
-    if (result.rows.length === 0) {
-      console.log(`  [FAIL] Order not found`);
-      return res.status(404).json({ error: "Order not found" });
-    }
+    // Fetch items for each order
+    const ordersWithItems = await Promise.all(
+      result.rows.map(async (order: any) => {
+        const itemsResult = await pool.query(
+          `SELECT
+            oc.id as combo_id,
+            oc.combo_type_id,
+            ct.name as combo_name,
+            ci.menu_item_id,
+            mi.name as item_name,
+            ci.item_type,
+            COUNT(*) as quantity
+          FROM order_combo oc
+          JOIN combo_type ct ON ct.id = oc.combo_type_id
+          JOIN combo_item ci ON ci.combo_id = oc.id
+          JOIN menu_item mi ON mi.id = ci.menu_item_id
+          WHERE oc.order_id = $1
+          GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, ci.item_type
+          ORDER BY oc.id, ci.item_type`,
+          [order.id]
+        );
 
-    const order = result.rows[0];
-    console.log(`  [OK] Returning order:`);
-    console.log(`    Type: ${order.order_type}`);
-    console.log(`    Status: ${order.order_status}`);
-    console.log(`    Total: $${order.total_price}`);
+        // Group items by combo
+        const combos = itemsResult.rows.reduce((acc: any[], item: any) => {
+          let combo = acc.find((c) => c.combo_id === item.combo_id);
+          if (!combo) {
+            combo = {
+              combo_id: item.combo_id,
+              combo_type_id: item.combo_type_id,
+              combo_name: item.combo_name,
+              items: [],
+            };
+            acc.push(combo);
+          }
+          combo.items.push({
+            name: item.item_name,
+            type: item.item_type,
+            quantity: parseInt(item.quantity),
+          });
+          return acc;
+        }, []);
 
-    res.json(order);
+        return {
+          ...order,
+          combos,
+        };
+      })
+    );
+
+    res.json(ordersWithItems);
   } catch (error) {
-    console.error(`  [ERROR] Error fetching order:`, error);
+    console.error(`  [ERROR] Error fetching unfinished orders:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
-    res.status(500).json({ error: "Failed to fetch order" });
+    res.status(500).json({ error: "Failed to fetch unfinished orders" });
   }
 });
 
@@ -264,7 +304,7 @@ router.get("/recent/:limit", async (req, res) => {
 });
 
 // Update order status
-router.patch("/:id/status", requireAuth(), async (req, res) => {
+router.patch("/:id/status", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Update order status`);
 
@@ -281,9 +321,9 @@ router.patch("/:id/status", requireAuth(), async (req, res) => {
     console.log(`  New status: ${status}`);
 
     const result = await pool.query(
-      `UPDATE "order" 
-       SET order_status = $1 
-       WHERE id = $2 
+      `UPDATE "order"
+       SET order_status = $1
+       WHERE id = $2
        RETURNING *`,
       [status, id]
     );
@@ -295,10 +335,52 @@ router.patch("/:id/status", requireAuth(), async (req, res) => {
 
     console.log(`  [OK] Order status updated`);
     res.json(result.rows[0]);
+
+    // Broadcast to WS clients after status update
+    broadcastUnfinishedOrders().catch((e) =>
+      console.error("[WS] Broadcast error:", e)
+    );
   } catch (error) {
     console.error(`  [ERROR] Error updating order status:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
     res.status(500).json({ error: "Failed to update order status" });
+  }
+});
+
+// Get order by ID (catch-all parameterized route should come last)
+router.get("/:id", requireAuth(), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Get order by ID`);
+
+  try {
+    const { id } = req.params;
+    console.log(`  Order ID: ${id}`);
+    console.log(`  Querying database...`);
+
+    const result = await pool.query<Order>(
+      `SELECT * FROM "order" WHERE id = $1`,
+      [id]
+    );
+
+    console.log(`  [OK] Query successful`);
+    console.log(`  Rows found: ${result.rows.length}`);
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Order not found`);
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = result.rows[0];
+    console.log(`  [OK] Returning order:`);
+    console.log(`    Type: ${order.order_type}`);
+    console.log(`    Status: ${order.order_status}`);
+    console.log(`    Total: $${order.total_price}`);
+
+    res.json(order);
+  } catch (error) {
+    console.error(`  [ERROR] Error fetching order:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch order" });
   }
 });
 

@@ -90,3 +90,4 @@ export interface SalesByDay {
   revenue: number;
   orders: number;
 }
+

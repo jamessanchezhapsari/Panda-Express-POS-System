@@ -5,6 +5,7 @@ import { KioskFlowManager } from "./pages/KioskFlowManager";
 import { LoginPage } from "./pages/LoginPage";
 import { CashierPage } from "./pages/CashierPage";
 import { ManagerPage } from "./pages/ManagerPage";
+import KitchenPage from "./pages/KitchenPage";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CustomerProvider } from "./contexts/CustomerContext";
 import { OrderProvider, useOrders } from "./contexts/OrderContext";
@@ -25,7 +26,7 @@ function GatewayRoute() {``
   );
 }
 
-// Kiosk idle/home screen 
+// Kiosk idle/home screen
 function KioskHomeRoute() {
   return <KioskHome />;
 }
@@ -97,6 +98,7 @@ export default function App() {
                   <Route path="/login" element={<LoginRoute />} />
                   <Route path="/cashier" element={<CashierRoute />} />
                   <Route path="/manager" element={<ManagerRoute />} />
+                  <Route path="/kitchen" element={<KitchenPage />} />
                 </Routes>
                 <Toaster />
               </OrderProvider>

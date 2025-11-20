@@ -1,0 +1,277 @@
+import { useState, useEffect, useRef } from "react";
+import { Button } from "../ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { ScrollArea } from "../ui/scroll-area";
+import { Order } from "./types";
+import { API_ENDPOINTS, API_BASE_URL } from "../../config";
+import pandaLogo from "../../assets/panda-logo.svg";
+
+export default function KitchenDisplay(): JSX.Element {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Refs must be declared at the top level
+  const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<number | undefined>(undefined);
+  const reconnectAttemptRef = useRef<number>(0);
+
+  // Update current time every 30 seconds to refresh age indicators
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Calculate order age in minutes
+  function getOrderAge(orderTimestamp: Date | string): number {
+    const orderDate = new Date(orderTimestamp);
+    const diffMs = currentTime.getTime() - orderDate.getTime();
+    return Math.floor(diffMs / 60000); // Convert to minutes
+  }
+
+  // Get CSS classes based on order age
+  function getAgeIndicatorClass(ageMinutes: number): string {
+    if (ageMinutes < 5) return "border-t-4 border-green-500";
+    if (ageMinutes < 15) return "border-t-4 border-yellow-500";
+    return "border-t-4 border-red-500";
+  }
+
+  // Get age badge color
+  function getAgeBadgeClass(ageMinutes: number): string {
+    if (ageMinutes < 5) return "bg-green-100 text-green-800";
+    if (ageMinutes < 15) return "bg-yellow-100 text-yellow-800";
+    return "bg-red-100 text-red-800";
+  }
+
+  useEffect(() => {
+    async function fetchOrders() {
+      try {
+        setError(null);
+        setLoading(true);
+        const orderQueue = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+
+        if (!orderQueue.ok) {
+          let body: any;
+          try { body = await orderQueue.json(); } catch { body = await orderQueue.text(); }
+          const msg = typeof body === "object" ? JSON.stringify(body) : String(body);
+          throw new Error(`Fetch failed: ${orderQueue.status} ${orderQueue.statusText} - ${msg}`);
+        }
+
+        const data = await orderQueue.json();
+        console.log("Orders:", data);
+
+        if (Array.isArray(data)) {
+          setOrders(data as Order[]);
+        } else {
+          setOrders([]);
+          setError("Server returned unexpected data for orders");
+          console.error("Unexpected orders payload:", data);
+        }
+
+      } catch (err) {
+        console.error("Failed to fetch orders:", err);
+        setError((err as Error)?.message ?? "Failed to fetch orders");
+      } finally{
+        setLoading(false);
+      }
+    }
+
+    fetchOrders();
+
+    // WebSocket for real-time updates
+    const parsed = (() => {
+      try {
+        return new URL(API_BASE_URL as string);
+      } catch {
+        return null;
+      }
+    })();
+
+    const wsUrl = parsed
+      ? `${parsed.protocol === "https:" ? "wss:" : "ws:"}//${parsed.host}`
+      : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+
+    function connect() {
+      console.log("Attempting WS connect to", wsUrl, "attempt", reconnectAttemptRef.current);
+      const socket = new WebSocket(wsUrl);
+      socketRef.current = socket;
+
+      socket.addEventListener("open", () => {
+        console.log("WS connected to", wsUrl);
+        reconnectAttemptRef.current = 0;
+        setError(null); // Clear any connection errors
+      });
+
+      socket.addEventListener("message", (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg?.type === "orders" && Array.isArray(msg.data)) {
+            setOrders(msg.data as Order[]);
+            setLoading(false);
+            setError(null); // Clear any errors on successful message
+          }
+        } catch (e) {
+          console.error("Invalid WS message:", e);
+        }
+      });
+
+      socket.addEventListener("error", (e) => {
+        console.error("WS error:", e);
+        // Don't set error state, let it retry silently
+      });
+
+      socket.addEventListener("close", (ev) => {
+        console.warn("WS closed", ev.code, ev.reason);
+        reconnectAttemptRef.current += 1;
+        const delay = Math.min(30000, 500 * 2 ** reconnectAttemptRef.current);
+        reconnectTimerRef.current = window.setTimeout(() => connect(), delay);
+      });
+    }
+
+    connect();
+
+    return () => {
+      try {
+        const s = socketRef.current;
+        if (s && s.readyState === WebSocket.OPEN) s.close();
+        if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
+      } catch (e) {}
+    };
+  }, []);
+
+  async function markAsCompleted(id: number) {
+    try {
+      const res = await fetch(API_ENDPOINTS.ORDER.STATUS(id), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "completed" })
+      });
+
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      setOrders(prev => prev.filter(order => order.id !== id));
+    } catch (err) {
+      console.error("Failed to update order status:", err);
+      setError((err as Error)?.message ?? "Failed to update order status");
+    }
+  }
+
+  return (
+    <div className="h-screen flex flex-col bg-background">
+      <header className="border-b bg-background">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
+            <h1 className="text-xl font-semibold">Kitchen Display System</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {orders.length} {orders.length === 1 ? 'order' : 'orders'} in queue
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full">
+          <div className="p-6">
+            {loading && (
+              <div className="flex items-center justify-center py-12">
+                <p className="text-muted-foreground">Loading orders...</p>
+              </div>
+            )}
+
+            {error && (
+              <div className="bg-destructive/15 text-destructive px-4 py-3 rounded-md mb-4">
+                Error: {error}
+              </div>
+            )}
+
+            {!loading && !error && orders.length === 0 && (
+              <div className="flex items-center justify-center py-12">
+                <p className="text-muted-foreground">No orders to display</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {orders.map((order) => {
+                const ageMinutes = getOrderAge(order.order_timestamp);
+                return (
+                <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">Order #{order.id}</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
+                          {ageMinutes}m
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {new Date(order.order_timestamp).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-1 min-h-5">
+                      {order.customer_name && order.customer_name !== "Customer One"
+                        ? `Customer: ${order.customer_name}`
+                        : '\u00A0'}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex flex-col flex-1">
+                    {/* Order Items - flex-1 to take available space */}
+                    <div className="flex-1">
+                      {order.combos && order.combos.length > 0 ? (
+                        <div className="space-y-2">
+                          {order.combos.map((combo, idx) => (
+                            <div key={combo.combo_id} className="text-sm">
+                              <div className="font-semibold text-foreground mb-1">
+                                {combo.combo_name}
+                              </div>
+                              <ul className="space-y-0.5 ml-2">
+                                {combo.items.map((item, itemIdx) => (
+                                  <li key={itemIdx} className="text-muted-foreground">
+                                    {item.quantity > 1 && `${item.quantity}x `}
+                                    {item.name}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-muted-foreground">
+                          No items
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Button at bottom */}
+                    <Button
+                      onClick={() => markAsCompleted(order.id)}
+                      className="w-full hover:opacity-90 mt-4"
+                      style={{ backgroundColor: '#030212', color: 'white' }}
+                      size="lg"
+                    >
+                      Mark Complete
+                    </Button>
+                  </CardContent>
+                </Card>
+              )})}
+            </div>
+          </div>
+        </ScrollArea>
+      </div>
+    </div>
+  );
+}

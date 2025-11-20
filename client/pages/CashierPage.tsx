@@ -6,6 +6,7 @@ import { CurrentOrder } from "@/components/CurrentOrder";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { ComboBuilder } from "@/components/ComboBuilder";
+import { OrderConfirmationDialog } from "@/components/OrderConfirmationDialog";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
@@ -45,6 +46,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [processingOrder, setProcessingOrder] = useState(false);
+  const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string } | null>(null);
 
   // Helper function to get combo images
   const getComboImage = (comboId: number): string => {
@@ -83,20 +86,25 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           const comboTypes = await comboResponse.json();
           console.log("Combo types:", comboTypes);
 
-          // Transform combo types to Product format
-          comboProducts = comboTypes.map((combo: any) => ({
-            id: `combo${combo.id}`,
-            name: combo.name,
-            description: `${combo.num_sides} Side${combo.num_sides > 1 ? 's' : ''} & ${combo.num_entrees} Entree${combo.num_entrees > 1 ? 's' : ''}`,
-            price: Number(combo.base_price),
-            category: "combos",
-            image: getComboImage(combo.id),
-            popular: true,
-            comboConfig: {
-              num_entrees: combo.num_entrees,
-              num_sides: combo.num_sides,
-            }
-          }));
+          // Transform combo types to Product format, excluding A La Carte (id: 5)
+          comboProducts = comboTypes
+            .filter((combo: any) => {
+              console.log(`Checking combo: id=${combo.id}, name=${combo.name}`);
+              return combo.id !== 5 && combo.id !== "5"; // Exclude A La Carte (check both number and string)
+            })
+            .map((combo: any) => ({
+              id: `combo${combo.id}`,
+              name: combo.name,
+              description: `${combo.num_sides} Side${combo.num_sides > 1 ? 's' : ''} & ${combo.num_entrees} Entree${combo.num_entrees > 1 ? 's' : ''}`,
+              price: Number(combo.base_price),
+              category: "combos",
+              image: getComboImage(combo.id),
+              popular: true,
+              comboConfig: {
+                num_entrees: combo.num_entrees,
+                num_sides: combo.num_sides,
+              }
+            }));
           console.log("Combo products:", comboProducts);
         }
 
@@ -233,6 +241,16 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     });
   };
 
+  const handleCloseOrderConfirmation = () => {
+    setOrderConfirmation(null);
+  };
+
+  const handlePrintReceipt = () => {
+    // For now, just show an alert. In a real implementation, this would trigger printing
+    alert(`Printing receipt for order ${orderConfirmation?.orderNumber}`);
+    handleCloseOrderConfirmation();
+  };
+
   const handleCheckout = () => {
     if (cart.length === 0) return;
     setCheckoutOpen(true);
@@ -241,6 +259,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const handleOrderConfirm = async (orderDetails: OrderDetails) => {
     const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
+    setProcessingOrder(true);
     try {
       // Transform cart items into the new API format
       const orderItems = cart.map(item => {
@@ -326,12 +345,20 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         total: totalPrice,
       };
 
+      // Show order confirmation dialog
+      setOrderConfirmation({
+        orderId: newOrder.id,
+        orderNumber: `#${String(apiResponse.order_id || Date.now()).padStart(4, '0')}`
+      });
+
       onOrderComplete(newOrder);
       setCart([]);
       setCheckoutOpen(false);
     } catch (err) {
       console.error("Error creating order:", err);
       alert(`Failed to create order: ${err instanceof Error ? err.message : "Please try again."}`);
+    } finally {
+      setProcessingOrder(false);
     }
   };
 
@@ -343,8 +370,22 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     { value: "drinks", label: "Drinks" }
   ];
 
-  const sides = products.filter(p => p.category === "sides");
-  const entrees = products.filter(p => p.category === "entrees");
+  const sides = products
+    .filter(p => p.category === "sides")
+    .sort((a, b) => {
+      // Extract numeric ID for sorting
+      const aNum = parseInt(a.id.replace(/[^\d]/g, '')) || 0;
+      const bNum = parseInt(b.id.replace(/[^\d]/g, '')) || 0;
+      return aNum - bNum;
+    });
+  const entrees = products
+    .filter(p => p.category === "entrees")
+    .sort((a, b) => {
+      // Extract numeric ID for sorting
+      const aNum = parseInt(a.id.replace(/[^\d]/g, '')) || 0;
+      const bNum = parseInt(b.id.replace(/[^\d]/g, '')) || 0;
+      return aNum - bNum;
+    });
 
   return (
     <div className="h-screen flex flex-col bg-background">
@@ -397,6 +438,12 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
                     <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                       {products
                         .filter(product => product.category === category.value)
+                        .sort((a, b) => {
+                          // Extract numeric ID for sorting
+                          const aNum = parseInt(a.id.replace(/[^\d]/g, '')) || 0;
+                          const bNum = parseInt(b.id.replace(/[^\d]/g, '')) || 0;
+                          return aNum - bNum;
+                        })
                         .map(product => (
                           <POSMenuButton key={product.id} product={product} onAdd={() => addToCart(product)} />
                         ))}
@@ -426,6 +473,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         onClose={() => setCheckoutOpen(false)}
         items={cart}
         onConfirm={handleOrderConfirm}
+        processing={processingOrder}
       />
 
       {selectedCombo && (
@@ -442,6 +490,15 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           editMode={editingComboIndex !== null}
           initialSelections={editingComboIndex !== null ? cart[editingComboIndex].comboSelections : undefined}
           onUpdateCart={updateComboInCart}
+        />
+      )}
+
+      {orderConfirmation && (
+        <OrderConfirmationDialog
+          open={!!orderConfirmation}
+          onClose={handleCloseOrderConfirmation}
+          orderNumber={orderConfirmation.orderNumber}
+          onPrintReceipt={handlePrintReceipt}
         />
       )}
     </div>
