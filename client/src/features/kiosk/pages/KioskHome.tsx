@@ -8,6 +8,7 @@ import { useLanguage } from "../../../../contexts/LanguageContext";
 import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
+import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -66,13 +67,8 @@ export function KioskHome() {
   const { currentLang, setLanguage } = useLanguage();
   const {
     highContrast,
-    setHighContrast,
     colorBlindMode,
-    setColorBlindMode,
     textSize,
-    setTextSize,
-    textSizeLabels,
-    maxTextSize
   } = useAccessibility();
   const hasRedirected = useRef(false);
 
@@ -361,12 +357,7 @@ export function KioskHome() {
                   <ImageWithFallback
                     src={dish.src}
                     alt={dish.alt}
-                    className="w-full h-full object-cover scale-105"
-                    style={
-                      index === 2
-                        ? { objectPosition: '50% 5%', transform: 'translateY(-13%)' }
-                        : undefined
-                    }
+                    className="w-full h-full object-cover object-center scale-[1.6]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
                   <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/40 via-transparent to-transparent" />
@@ -483,82 +474,10 @@ export function KioskHome() {
         </div>
       </footer>
 
-      {showAccessibilityMenu && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowAccessibilityMenu(false)}>
-          <div className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-4xl font-bold text-black mb-6" data-i18n>Accessibility Options</h2>
-
-            <div className="space-y-4">
-              <button
-                onClick={() => setHighContrast(!highContrast)}
-                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-2xl font-bold" data-i18n>High Contrast Mode</div>
-                    <div className="text-white/70" data-i18n>Better visibility for low vision</div>
-                  </div>
-                  <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${highContrast ? 'bg-green-500' : 'bg-neutral-600'}`}>
-                    <span className="text-2xl">{highContrast ? '✓' : '○'}</span>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                onClick={() => setColorBlindMode(!colorBlindMode)}
-                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-2xl font-bold" data-i18n>Color Blind Mode</div>
-                    <div className="text-white/70" data-i18n>Adjusted colors for color blindness</div>
-                  </div>
-                  <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${colorBlindMode ? 'bg-green-500' : 'bg-neutral-600'}`}>
-                    <span className="text-2xl">{colorBlindMode ? '✓' : '○'}</span>
-                  </div>
-                </div>
-              </button>
-
-              <div
-                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-2xl font-bold" data-i18n>Text Size</div>
-                    <div className="text-white/70" data-i18n>Increase text size for readability</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setTextSize(Math.max(0, textSize - 1))}
-                      disabled={textSize === 0}
-                      className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors"
-                      aria-label="Decrease text size"
-                    >
-                      <span className="text-4xl font-mono">-</span>
-                    </button>
-                    <div className="w-32 text-center text-xl font-bold" data-i18n>{getTextSizeLabel(textSizeLabels[textSize])}</div>
-                    <button
-                      onClick={() => setTextSize(Math.min(maxTextSize, textSize + 1))}
-                      disabled={textSize === maxTextSize}
-                      className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors"
-                      aria-label="Increase text size"
-                    >
-                      <span className="text-4xl font-mono">+</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowAccessibilityMenu(false)}
-              className="w-full mt-6 bg-[#C8102E] text-white rounded-2xl p-6 text-2xl font-bold hover:scale-[1.02] transition-all" data-i18n
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+      <AccessibilityDialog 
+        open={showAccessibilityMenu}
+        onClose={() => setShowAccessibilityMenu(false)}
+      />
 
       {showLanguageMenu && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowLanguageMenu(false)}>

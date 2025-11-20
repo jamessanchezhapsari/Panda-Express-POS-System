@@ -3,7 +3,6 @@ import { CategoryTile } from "@/components/kiosk/CategoryTile";
 import { CartButton } from "@/components/kiosk/CartButton";
 import { CartItem } from "../types";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useState } from "react";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
 
@@ -80,7 +79,6 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
-  const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
 
   return (
     <div className={`kiosk h-screen flex flex-col bg-background 
@@ -89,7 +87,6 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       text-size-${textSize}`}>
       <KioskHeader
         onHome={onBackToGateway}
-        onAccessibility={() => setShowAccessibilityMenu(true)}
         showHomeButton
       />
       
