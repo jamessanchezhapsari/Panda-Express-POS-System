@@ -93,6 +93,7 @@ export function QuickAddSheet({
                     name={product.name}
                     image={product.image}
                     displayName={product.name}
+                    price={Number((product as any).price ?? NaN)}
                     onClick={() => onSelectProduct(product)}
                   />
                 ))}
