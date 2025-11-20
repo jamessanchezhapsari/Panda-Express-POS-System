@@ -259,8 +259,10 @@ This project is configured for **two separate services** on Render:
 6. **After deployment completes:**
    - Copy the backend URL (e.g., `https://pos-system-api-xyz.onrender.com`)
    - Go to frontend service → Environment → Add `VITE_API_URL` with the backend URL
+   - Add `VITE_GOOGLE_CLIENT_ID` with your OAuth client ID so Google Sign-In loads on the kiosk
    - Copy the frontend URL (e.g., `https://pos-system-client.onrender.com`)
    - Go to backend service → Environment → Add `FRONTEND_ORIGINS` with the frontend URL
+   - Add `GOOGLE_CLIENT_ID` with the same OAuth client ID so the backend can verify Google tokens
    - Manually redeploy both services for changes to take effect
 
 ### Environment Variables
@@ -269,12 +271,14 @@ This project is configured for **two separate services** on Render:
 - `DATABASE_URL` - Your PostgreSQL connection string (from Render database)
 - `AUTH_SECRET` - Auto-generated secure token
 - `FRONTEND_ORIGINS` - **MANUALLY SET** to your frontend URL (e.g., `https://pos-system-client.onrender.com`)
+- `GOOGLE_CLIENT_ID` - Your Google OAuth web client ID (must match the frontend)
 - `DB_SSL` - Set to `true` for Render PostgreSQL
 - `NODE_ENV` - Set to `production`
 - `PORT` - Auto-set by Render
 
 **Frontend Service (`pos-system-client`):**
 - `VITE_API_URL` - **MANUALLY SET** to your backend URL (e.g., `https://pos-system-api-ss41.onrender.com`)
+- `VITE_GOOGLE_CLIENT_ID` - Same Google OAuth client ID so the kiosk can initialize the Google Sign-In button
 
 > **Note**: After deploying both services, get their URLs from Render dashboard and manually set `VITE_API_URL` and `FRONTEND_ORIGINS`.
 

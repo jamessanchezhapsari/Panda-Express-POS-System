@@ -19,6 +19,8 @@ services:
         generateValue: true
       - key: FRONTEND_ORIGINS
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       - key: DB_SSL
         value: true
 
@@ -30,6 +32,8 @@ services:
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID
         sync: false
     routes:
       - type: rewrite
