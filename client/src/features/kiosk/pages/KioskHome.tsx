@@ -77,6 +77,19 @@ export function KioskHome() {
   const hasRedirected = useRef(false);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const styleGoogleButton = () => {
+    if (!googleBtnRef.current) return;
+    const button = googleBtnRef.current.querySelector<HTMLDivElement>(
+      "div[role=button]"
+    );
+    if (!button) return;
+
+    button.style.width = "100%";
+    button.style.height = "64px";
+    button.style.borderRadius = "9999px";
+    button.style.boxShadow = "none";
+    button.style.border = "2px solid #d4d4d8";
+  };
 
   const handleGoogleLogin = async (response: any) => {
     const credential = response.credential;
@@ -224,6 +237,7 @@ export function KioskHome() {
           googleBtnRef.current,
           { theme: "outline", size: "large", shape: "pill" }
         );
+        styleGoogleButton();
 
         clearInterval(interval);
       }
@@ -577,7 +591,7 @@ export function KioskHome() {
             <div className="mb-6">
               <div
                 ref={googleBtnRef}
-                className="inline-flex items-center justify-center w-full rounded-md border-2 border-neutral-300 p-1 focus-within:ring-2 focus-within:ring-[#C8102E]"
+                className="w-full focus-within:ring-2 focus-within:ring-[#C8102E]"
                 aria-label="Sign in with Google"
               ></div>
             </div>
