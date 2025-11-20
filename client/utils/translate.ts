@@ -101,7 +101,8 @@ export async function translatePage(targetLang: string) {
     }
 
     // 4. Parse JSON response
-    const data: string[] = await response.json(); // backend returns array directly
+    const responseData = await response.json(); // backend returns { translations: array }
+    const data: string[] = responseData.translations;
     console.log(`[translatePage] Received ${data.length} translations`);
 
     // 5. Update each element
