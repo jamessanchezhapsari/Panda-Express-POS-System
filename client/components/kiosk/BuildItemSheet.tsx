@@ -11,6 +11,7 @@ import { Product } from "../../types";
 import { getMenuItemsByCategory } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { API_ENDPOINTS } from "@/config";
 
 interface ComboType {
   id: number;
@@ -103,10 +104,23 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [sidesData, entreesData, comboTypesData] = await Promise.all([
+        const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+        let comboTypesData: ComboType[] = [];
+        if (comboRes.ok) {
+          try {
+            comboTypesData = await comboRes.json();
+          } catch (err) {
+            const text = await comboRes.text().catch(() => "");
+            console.error('Error parsing combo types JSON:', text?.slice?.(0, 500));
+            comboTypesData = [];
+          }
+        } else {
+          console.error('Failed to fetch combo types', comboRes.status);
+        }
+
+        const [sidesData, entreesData] = await Promise.all([
           getMenuItemsByCategory('side'),
           getMenuItemsByCategory('entree'),
-          fetch('/api/combo-types').then(res => res.json())
         ]);
         setSides(sidesData);
         setEntrees(entreesData);

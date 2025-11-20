@@ -1,5 +1,6 @@
 import { Product } from "@/components/ProductCard";
 import { getMenuItemImage } from "../utils/menuImages";
+import { API_ENDPOINTS } from "@/config";
 
 export type QuickAddCategory =
   | "family-meal"
@@ -32,11 +33,30 @@ export async function fetchMenuItems(): Promise<MenuItem[]> {
   }
 
   try {
-    const response = await fetch("/api/menu-items");
+    const response = await fetch(API_ENDPOINTS.MENU.ALL, {
+      credentials: "include",
+    });
     if (!response.ok) {
+      const text = await response.text().catch(() => "");
+      console.error(
+        "Non-OK response when fetching menu items:",
+        response.status,
+        text?.slice?.(0, 200)
+      );
       throw new Error("Failed to fetch menu items");
     }
-    const data = await response.json();
+    // Try to parse JSON, but guard against HTML responses (e.g., index.html served)
+    let data: any;
+    try {
+      data = await response.json();
+    } catch (err) {
+      const text = await response.text().catch(() => "");
+      console.error(
+        "Error parsing menu items JSON. Received text:",
+        text?.slice?.(0, 500)
+      );
+      throw err;
+    }
     menuItemsCache = data;
     cacheTimestamp = now;
     return data;
