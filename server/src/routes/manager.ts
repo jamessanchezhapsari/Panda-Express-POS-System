@@ -601,6 +601,43 @@ router.patch("/menu-item/:id/availability", async (req, res) => {
   }
 });
 
+// Update inventory availability
+router.patch("/inventory/:id/availability", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Update inventory availability`);
+
+  try {
+    const { id } = req.params;
+    const { availability } = req.body;
+
+    console.log(`  Inventory ID: ${id}`);
+    console.log(`  New availability: ${availability}`);
+
+    if (typeof availability !== "boolean") {
+      console.log(`  [FAIL] Invalid availability value`);
+      return res.status(400).json({ error: "Availability must be a boolean" });
+    }
+
+    console.log(`  Updating database...`);
+    const result = await pool.query<Inventory>(
+      "UPDATE inventory SET availability = $1 WHERE id = $2 RETURNING *",
+      [availability, id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Inventory item not found`);
+      return res.status(404).json({ error: "Inventory item not found" });
+    }
+
+    console.log(`  [SUCCESS] Inventory availability updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating inventory availability:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update inventory availability" });
+  }
+});
+
 router.post("/employee/insert", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
