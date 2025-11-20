@@ -320,7 +320,7 @@ export function KioskHome() {
             {weather && (
               <div className="flex items-center gap-2">
                 {getWeatherIcon(weather.weathercode)}
-                <span className="text-lg font-semibold">{Math.round(weather.temperature)}°C</span>
+                <span className="text-lg font-semibold">{Math.round(weather.temperature * 9/5 + 32)}°F</span>
               </div>
             )}
             <div className="flex items-center gap-2">

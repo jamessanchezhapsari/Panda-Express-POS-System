@@ -167,8 +167,9 @@ export function ManagerDashboard({
   // Don't fetch any data on mount - let tabs load their own data when clicked
   useEffect(() => {
     console.log('[ManagerDashboard] Manager Dashboard mounted');
-    // Fetch recent orders since reports tab is default
+    // Fetch recent orders and X-Report since reports tab is default
     fetchRecentOrders();
+    fetchXReport();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -444,7 +445,7 @@ export function ManagerDashboard({
       // Transform the data to match the Order interface
       const transformedOrders = data.map((order: any) => {
         console.log('[ManagerDashboard] Processing order:', order);
-        
+
         // Determine name to display
         let displayName = 'Guest';
         if (order.customer_name) {
@@ -452,7 +453,7 @@ export function ManagerDashboard({
         } else if (order.employee_id) {
           displayName = `Employee #${order.employee_id}`;
         }
-        
+
         return {
           id: order.id,
           items: [], // Items are in separate table, we'll just show summary
@@ -566,22 +567,19 @@ export function ManagerDashboard({
   };
 
   const toggleMenuAvailability = async (id: string) => {
+    const currentAvailability = menuAvailability[id] ?? true;
+    const newAvailability = !currentAvailability;
+
+    console.log('[ManagerDashboard] Toggle menu availability - START');
+    console.log('[ManagerDashboard] Item ID:', id);
+    console.log('[ManagerDashboard] Will change from', currentAvailability, 'to', newAvailability);
+
+    // Optimistically update UI
+    setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
+
     try {
-      console.log('[ManagerDashboard] Toggle menu availability - START');
-      console.log('[ManagerDashboard] Item ID:', id);
-      console.log('[ManagerDashboard] Current availability state:', menuAvailability[id]);
-
-      const currentAvailability = menuAvailability[id] ?? true;
-      const newAvailability = !currentAvailability;
-
-      console.log('[ManagerDashboard] Will change from', currentAvailability, 'to', newAvailability);
-
-      // Optimistically update UI
-      setMenuAvailability((prev) => ({ ...prev, [id]: newAvailability }));
-
       const url = API_ENDPOINTS.MANAGER.UPDATE_MENU_AVAILABILITY(id);
       console.log('[ManagerDashboard] Request URL:', url);
-      console.log('[ManagerDashboard] Request body:', { availability: newAvailability });
 
       const response = await fetch(url, {
         method: 'PATCH',
@@ -593,7 +591,6 @@ export function ManagerDashboard({
       });
 
       console.log('[ManagerDashboard] Response status:', response.status);
-      console.log('[ManagerDashboard] Response ok:', response.ok);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -620,10 +617,8 @@ export function ManagerDashboard({
       setSuccessMessage(`Menu item "${updatedItem.name}" availability updated to ${newAvailability ? 'Available' : 'Unavailable'}`);
     } catch (err) {
       console.error('[ManagerDashboard] ERROR in toggleMenuAvailability:', err);
-      console.error('[ManagerDashboard] Error stack:', err instanceof Error ? err.stack : 'N/A');
 
       // Revert optimistic update on error
-      const currentAvailability = menuAvailability[id] ?? true;
       setMenuAvailability((prev) => ({ ...prev, [id]: currentAvailability }));
 
       const errorMessage = err instanceof Error ? err.message : 'Failed to update menu item availability';
@@ -675,7 +670,26 @@ export function ManagerDashboard({
     };
   };
 
-  const handleZReportRequest = () => setShowZConfirm(true);
+  const handleZReportRequest = async () => {
+    // Check for unfinished orders before allowing Z-report
+    try {
+      const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+      if (!response.ok) {
+        throw new Error("Failed to check order status");
+      }
+      const unfinishedOrders = await response.json();
+
+      if (Array.isArray(unfinishedOrders) && unfinishedOrders.length > 0) {
+        setError(`Cannot run Z-Report: ${unfinishedOrders.length} order${unfinishedOrders.length > 1 ? 's' : ''} still in progress. Please complete all orders first.`);
+        return;
+      }
+
+      setShowZConfirm(true);
+    } catch (err) {
+      console.error("Error checking unfinished orders:", err);
+      setError("Failed to check order status. Please try again.");
+    }
+  };
   const handleZReportConfirm = async () => {
     setShowZConfirm(false);
     await fetchZReport();

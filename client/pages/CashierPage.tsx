@@ -83,20 +83,25 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           const comboTypes = await comboResponse.json();
           console.log("Combo types:", comboTypes);
 
-          // Transform combo types to Product format
-          comboProducts = comboTypes.map((combo: any) => ({
-            id: `combo${combo.id}`,
-            name: combo.name,
-            description: `${combo.num_sides} Side${combo.num_sides > 1 ? 's' : ''} & ${combo.num_entrees} Entree${combo.num_entrees > 1 ? 's' : ''}`,
-            price: Number(combo.base_price),
-            category: "combos",
-            image: getComboImage(combo.id),
-            popular: true,
-            comboConfig: {
-              num_entrees: combo.num_entrees,
-              num_sides: combo.num_sides,
-            }
-          }));
+          // Transform combo types to Product format, excluding A La Carte (id: 5)
+          comboProducts = comboTypes
+            .filter((combo: any) => {
+              console.log(`Checking combo: id=${combo.id}, name=${combo.name}`);
+              return combo.id !== 5 && combo.id !== "5"; // Exclude A La Carte (check both number and string)
+            })
+            .map((combo: any) => ({
+              id: `combo${combo.id}`,
+              name: combo.name,
+              description: `${combo.num_sides} Side${combo.num_sides > 1 ? 's' : ''} & ${combo.num_entrees} Entree${combo.num_entrees > 1 ? 's' : ''}`,
+              price: Number(combo.base_price),
+              category: "combos",
+              image: getComboImage(combo.id),
+              popular: true,
+              comboConfig: {
+                num_entrees: combo.num_entrees,
+                num_sides: combo.num_sides,
+              }
+            }));
           console.log("Combo products:", comboProducts);
         }
 
@@ -397,6 +402,12 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
                     <div className="p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                       {products
                         .filter(product => product.category === category.value)
+                        .sort((a, b) => {
+                          // Extract numeric ID for sorting
+                          const aNum = parseInt(a.id.replace(/[^\d]/g, '')) || 0;
+                          const bNum = parseInt(b.id.replace(/[^\d]/g, '')) || 0;
+                          return aNum - bNum;
+                        })
                         .map(product => (
                           <POSMenuButton key={product.id} product={product} onAdd={() => addToCart(product)} />
                         ))}

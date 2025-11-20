@@ -10,11 +10,42 @@ export default function KitchenDisplay(): JSX.Element {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Refs must be declared at the top level
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | undefined>(undefined);
   const reconnectAttemptRef = useRef<number>(0);
+
+  // Update current time every 30 seconds to refresh age indicators
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Calculate order age in minutes
+  function getOrderAge(orderTimestamp: Date | string): number {
+    const orderDate = new Date(orderTimestamp);
+    const diffMs = currentTime.getTime() - orderDate.getTime();
+    return Math.floor(diffMs / 60000); // Convert to minutes
+  }
+
+  // Get CSS classes based on order age
+  function getAgeIndicatorClass(ageMinutes: number): string {
+    if (ageMinutes < 5) return "border-t-4 border-green-500";
+    if (ageMinutes < 15) return "border-t-4 border-yellow-500";
+    return "border-t-4 border-red-500";
+  }
+
+  // Get age badge color
+  function getAgeBadgeClass(ageMinutes: number): string {
+    if (ageMinutes < 5) return "bg-green-100 text-green-800";
+    if (ageMinutes < 15) return "bg-yellow-100 text-yellow-800";
+    return "bg-red-100 text-red-800";
+  }
 
   useEffect(() => {
     async function fetchOrders() {
@@ -172,17 +203,24 @@ export default function KitchenDisplay(): JSX.Element {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {orders.map((order) => (
-                <Card key={order.id} className="hover:shadow-lg transition-shadow flex flex-col">
+              {orders.map((order) => {
+                const ageMinutes = getOrderAge(order.order_timestamp);
+                return (
+                <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-lg">Order #{order.id}</CardTitle>
-                      <span className="text-sm text-muted-foreground">
-                        {new Date(order.order_timestamp).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
+                          {ageMinutes}m
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {new Date(order.order_timestamp).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
                     </div>
                     <div className="text-sm text-muted-foreground mt-1 min-h-5">
                       {order.customer_name && order.customer_name !== "Customer One"
@@ -229,7 +267,7 @@ export default function KitchenDisplay(): JSX.Element {
                     </Button>
                   </CardContent>
                 </Card>
-              ))}
+              )})}
             </div>
           </div>
         </ScrollArea>
