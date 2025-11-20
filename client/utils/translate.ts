@@ -1,9 +1,15 @@
+import { API_BASE_URL } from "../config";
+
+// Use absolute endpoint so production builds hit the API service, not the static site
+const TRANSLATE_ENDPOINT =
+  `${API_BASE_URL.replace(/\/$/, "")}/api/translate/batch`;
+
 // Cache original text to avoid re-translating translated text
 const textCache: Map<HTMLElement, string> = new Map();
 
 // Helper to get direct text content of an element (not including children)
 function getDirectTextContent(el: HTMLElement): string {
-  let text = '';
+  let text = "";
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
       text += node.textContent;
@@ -37,10 +43,12 @@ function setDirectTextContent(el: HTMLElement, text: string): void {
 export async function translatePage(targetLang: string) {
   try {
     console.log(`[translatePage] Starting translation to ${targetLang}`);
-    
+
     // 1. Select all elements marked with data-i18n
     const elements = document.querySelectorAll<HTMLElement>("[data-i18n]");
-    console.log(`[translatePage] Found ${elements.length} elements with data-i18n`);
+    console.log(
+      `[translatePage] Found ${elements.length} elements with data-i18n`
+    );
 
     // 2. Extract or retrieve their text (use cache for English)
     const textsToTranslate: string[] = [];
@@ -48,7 +56,7 @@ export async function translatePage(targetLang: string) {
 
     Array.from(elements).forEach((el, index) => {
       let text = textCache.get(el);
-      
+
       if (!text) {
         // Try to get direct text content first, then fall back to innerText
         text = getDirectTextContent(el);
@@ -64,12 +72,17 @@ export async function translatePage(targetLang: string) {
       if (text && text.length > 0) {
         textsToTranslate.push(text);
         elementsToUpdate.push(el);
-        if (index < 10) console.log(`[translatePage] Element ${index}: "${text.substring(0, 50)}"`);
+        if (index < 10)
+          console.log(
+            `[translatePage] Element ${index}: "${text.substring(0, 50)}"`
+          );
       }
     });
 
-    console.log(`[translatePage] Total texts to translate: ${textsToTranslate.length}`);
-    
+    console.log(
+      `[translatePage] Total texts to translate: ${textsToTranslate.length}`
+    );
+
     if (textsToTranslate.length === 0) {
       console.log("[translatePage] No texts to translate, returning");
       return;
@@ -89,7 +102,7 @@ export async function translatePage(targetLang: string) {
 
     // 3. Send texts to backend translation endpoint
     console.log("[translatePage] Sending to backend for translation");
-    const response = await fetch("/api/translate/batch", {
+    const response = await fetch(TRANSLATE_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ texts: textsToTranslate, targetLang }),
@@ -109,14 +122,15 @@ export async function translatePage(targetLang: string) {
     elementsToUpdate.forEach((el, i) => {
       if (data[i]) {
         setDirectTextContent(el, data[i]);
-        if (i < 10) console.log(`[translatePage] Updated ${i}: "${data[i].substring(0, 50)}"`);
+        if (i < 10)
+          console.log(
+            `[translatePage] Updated ${i}: "${data[i].substring(0, 50)}"`
+          );
       }
     });
-    
+
     console.log("[translatePage] Translation complete");
   } catch (err) {
     console.error("translatePage error:", err);
   }
 }
-
-
