@@ -10,7 +10,6 @@
     "outDir": "dist",
     "rootDir": "src"
   },
-  "include": ["src/**/*.ts", "src/types/**/*"],
+  "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
-
 }

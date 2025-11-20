@@ -44,7 +44,7 @@ export const menuImageMap: { [key: string]: string } = {
 
   // Drinks
   "Fountain Drink":
-    "../client/assets/PandaFountainDrink.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32",
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_Fountain.png",
   "Bottled Water":
     "https://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a",
   "Dr Pepper":
