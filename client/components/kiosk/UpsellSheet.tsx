@@ -3,6 +3,28 @@ import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { ImageWithFallback } from "../figma/ImageWithFallback";
+import { useLanguage } from "../../contexts/LanguageContext";
+import { useAccessibility } from "../../contexts/AccessibilityContext";
+
+const dynamicTranslations: Record<string, Record<string, string>> = {
+  "Special Offer": { es: "Oferta Especial", fr: "Offre Spéciale", zh: "特别优惠" },
+  "Add a drink and appetizer combo to complete your meal and save money": { es: "Agregue una bebida y un combo de aperitivo para completar su comida y ahorrar dinero", fr: "Ajoutez une boisson et un combo d'entrée pour compléter votre repas et économiser de l'argent", zh: "添加饮料和开胃菜组合来完成您的餐点并节省金钱" },
+  "Complete Your Meal?": { es: "¿Completar Su Comida?", fr: "Compléter Votre Repas?", zh: "完成您的餐点？" },
+  "Drink & Appetizer Combo": { es: "Combo de Bebida y Aperitivo", fr: "Combo Boisson et Entrée", zh: "饮料和开胃菜组合" },
+  "1 Fountain Drink (any size)": { es: "1 Bebida de Fuente (cualquier tamaño)", fr: "1 Boisson Fontaine (n'importe quelle taille)", zh: "1杯喷泉饮料（任何尺寸）" },
+  "2 Chicken Egg Rolls": { es: "2 Rollos de Huevo de Pollo", fr: "2 Rouleaux d'Œuf au Poulet", zh: "2个鸡蛋卷" },
+  "3 Cream Cheese Rangoons": { es: "3 Rangones de Queso Crema", fr: "3 Rangoons au Fromage à la Crème", zh: "3个奶油芝士杏仁饼" },
+  "Regular Price: $8.50": { es: "Precio Regular: $8.50", fr: "Prix Régulier: 8,50 $", zh: "常规价格：$8.50" },
+  "Bundle Price": { es: "Precio del Combo", fr: "Prix du Combo", zh: "套餐价格" },
+  "Save": { es: "Ahorrar", fr: "Économiser", zh: "节省" },
+  "Add to Order": { es: "Agregar al Pedido", fr: "Ajouter à la Commande", zh: "添加到订单" },
+  "No Thanks": { es: "No Gracias", fr: "Non Merci", zh: "不用了" },
+};
+
+function translateDynamicString(text: string, lang: string): string {
+  if (lang === "en") return text;
+  return dynamicTranslations[text]?.[lang] || text;
+}
 
 interface UpsellSheetProps {
   open: boolean;
@@ -11,16 +33,24 @@ interface UpsellSheetProps {
 }
 
 export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
+  const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const sheetClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onSkip()}>
-      <SheetContent side="right" className="w-full sm:max-w-3xl p-0 flex flex-col">
-        <SheetTitle className="sr-only">Special Offer</SheetTitle>
+      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-3xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
+        <SheetTitle className="sr-only">{translateDynamicString("Special Offer", currentLang)}</SheetTitle>
         <SheetDescription className="sr-only">
-          Add a drink and appetizer combo to complete your meal and save money
+          {translateDynamicString("Add a drink and appetizer combo to complete your meal and save money", currentLang)}
         </SheetDescription>
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="max-w-2xl w-full">
-            <h2 className="text-center mb-8">Complete Your Meal?</h2>
+            <h2 className="text-center mb-8">{translateDynamicString("Complete Your Meal?", currentLang)}</h2>
             
             <Card className="overflow-hidden border-2">
               <div className="grid md:grid-cols-2">
@@ -52,52 +82,52 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                 {/* Details */}
                 <div className="p-8 flex flex-col">
                   <Badge className="w-fit mb-4 bg-destructive text-destructive-foreground">
-                    Special Offer
+                    {translateDynamicString("Special Offer", currentLang)}
                   </Badge>
                   
-                  <h3 className="mb-4">Drink & Appetizer Combo</h3>
+                  <h3 className="mb-4">{translateDynamicString("Drink & Appetizer Combo", currentLang)}</h3>
                   
                   <div className="space-y-3 mb-6 flex-1">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>1 Fountain Drink (any size)</span>
+                      <span>{translateDynamicString("1 Fountain Drink (any size)", currentLang)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>2 Chicken Egg Rolls</span>
+                      <span>{translateDynamicString("2 Chicken Egg Rolls", currentLang)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>3 Cream Cheese Rangoons</span>
+                      <span>{translateDynamicString("3 Cream Cheese Rangoons", currentLang)}</span>
                     </div>
                   </div>
 
                   <div className="space-y-2 mb-6">
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground line-through">Regular Price: $8.50</span>
+                      <span className="text-muted-foreground line-through">{translateDynamicString("Regular Price: $8.50", currentLang)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[28px]">
-                      <span>Bundle Price</span>
+                    <div className="flex items-center justify-between text-3xl">
+                      <span>{translateDynamicString("Bundle Price", currentLang)}</span>
                       <span className="text-destructive">$6.99</span>
                     </div>
-                    <p className="text-green-600 text-center">Save $1.51!</p>
+                    <p className="text-green-600 text-center">{translateDynamicString("Save", currentLang)} $1.51!</p>
                   </div>
 
                   <div className="space-y-3">
                     <Button 
                       size="lg"
-                      className="w-full h-14 text-[18px]"
+                      className="w-full h-14 text-lg"
                       onClick={onAddBundle}
                     >
-                      Add to Order • $6.99
+                      {translateDynamicString("Add to Order", currentLang)} • $6.99
                     </Button>
                     <Button 
                       variant="ghost"
                       size="lg"
-                      className="w-full h-14 text-[18px]"
+                      className="w-full h-14 text-lg"
                       onClick={onSkip}
                     >
-                      No Thanks
+                      {translateDynamicString("No Thanks", currentLang)}
                     </Button>
                   </div>
                 </div>

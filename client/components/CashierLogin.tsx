@@ -48,7 +48,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
           <div className="flex justify-center">
             <img src={pandaLogo} alt="Panda Express" className="h-20 w-auto" />
           </div>
-          <CardTitle className="text-[20px]">Employee Login</CardTitle>
+          <CardTitle className="text-xl">Employee Login</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -83,6 +83,21 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
               {loading ? "Logging in..." : "Login"}
             </Button>
           </form>
+
+          {/* Demo Credentials */}
+          <div className="mt-6 pt-6 border-t">
+            <p className="text-sm font-medium text-muted-foreground mb-3">Demo Credentials:</p>
+            <div className="space-y-2 text-sm">
+              <div className="bg-muted/50 p-3 rounded-md">
+                <p className="font-medium text-foreground">Manager Account</p>
+                <p className="text-muted-foreground">ID: <span className="font-mono">3</span> | Password: <span className="font-mono">pass2</span></p>
+              </div>
+              <div className="bg-muted/50 p-3 rounded-md">
+                <p className="font-medium text-foreground">Cashier Account</p>
+                <p className="text-muted-foreground">ID: <span className="font-mono">4</span> | Password: <span className="font-mono">pass3</span></p>
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

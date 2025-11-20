@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { ManagerDashboard } from "../components/ManagerDashboard";
+import { ManagerDashboard } from "@/components/ManagerDashboard";
 import { Order, User } from "../types";
-import { Product } from "../components/ProductCard";
+import { Product } from "@/components/ProductCard";
 import { API_ENDPOINTS } from "../config";
 
 interface ManagerPageProps {

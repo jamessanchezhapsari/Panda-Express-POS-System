@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Button } from "../components/ui/button";
-import { POSMenuButton } from "../components/POSMenuButton";
-import { CurrentOrder } from "../components/CurrentOrder";
-import { ScrollArea } from "../components/ui/scroll-area";
-import { CheckoutForm } from "../components/CheckoutForm";
-import { ComboBuilder } from "../components/ComboBuilder";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { POSMenuButton } from "@/components/POSMenuButton";
+import { CurrentOrder } from "@/components/CurrentOrder";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { CheckoutForm } from "@/components/CheckoutForm";
+import { ComboBuilder } from "@/components/ComboBuilder";
 import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";

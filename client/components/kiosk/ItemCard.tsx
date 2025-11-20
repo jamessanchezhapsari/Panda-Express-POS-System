@@ -4,6 +4,7 @@ import { Badge } from "../ui/badge";
 
 interface ItemCardProps {
   name: string;
+  displayName?: string;
   image: string;
   calories?: number;
   premium?: boolean;
@@ -11,44 +12,45 @@ interface ItemCardProps {
   onClick: () => void;
 }
 
-export function ItemCard({ name, image, calories, premium, selected, onClick }: ItemCardProps) {
+export function ItemCard({ name, displayName, image, calories, premium, selected, onClick }: ItemCardProps) {
   return (
-    <Card 
-      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[180px] ${
-        selected 
-          ? 'border-2 border-primary shadow-lg' 
-          : 'border-2 border-transparent hover:border-muted hover:shadow-lg'
+    <Card
+      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[140px] p-4 rounded-lg relative ${
+        selected
+          ? 'border-2 border-primary bg-primary/10 shadow-sm'
+          : 'border-2 border-border hover:border-muted hover:shadow-lg'
       }`}
       onClick={onClick}
     >
-      <div className="aspect-square relative overflow-hidden bg-muted">
+      {/* small top-right selected indicator like cashier layout */}
+      {selected && (
+        <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center z-10">
+          <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+      )}
+
+      <div className="w-full h-28 mb-3 flex items-center justify-center overflow-hidden bg-white p-2 rounded">
         <ImageWithFallback
           src={image}
           alt={name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain"
         />
-        {premium && (
-          <Badge className="absolute top-2 right-2 bg-destructive text-destructive-foreground">
-            +$1.30
-          </Badge>
-        )}
-        {selected && (
-          <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center">
-              <svg className="w-8 h-8 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-          </div>
-        )}
       </div>
-      <div className="p-3 text-center">
-        <h4 className="text-[16px] line-clamp-2">{name}</h4>
+
+      <div className="text-center">
+        <h4 className="text-sm font-medium line-clamp-2">{displayName || name}</h4>
         {calories && (
-          <p className="text-muted-foreground text-[14px] mt-1">{calories} cal</p>
+          <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
+        )}
+        {/* premium badge placed under name to match cashier combo builder */}
+        {premium && (
+          <div className="flex justify-center mt-2">
+            <Badge className="text-xs">+${1.30.toFixed(2)}</Badge>
+          </div>
         )}
       </div>
     </Card>
   );
 }
-
