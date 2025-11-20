@@ -7,12 +7,21 @@ import { UpsellSheet } from "@/components/kiosk/UpsellSheet";
 import { CheckoutSheet } from "@/components/kiosk/CheckoutSheet";
 import { SuccessSheet } from "@/components/kiosk/SuccessSheet";
 import { InactivityModal } from "@/components/kiosk/InactivityModal";
+import { QuickAddSheet } from "@/components/kiosk/QuickAddSheet";
 import { CartItem, Product } from "../types";
 import { toast } from "sonner";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
 import { translatePage } from "../utils/translate";
+import {
+  APPETIZER_ITEMS,
+  DRINK_ITEMS,
+  ENTREE_ITEMS,
+  FAMILY_MEAL_ITEMS,
+  QuickAddCategory,
+  SIDE_ITEMS,
+} from "@/data/kioskItems";
 
 const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
@@ -24,6 +33,13 @@ interface KioskFlowManagerProps {
 }
 
 type ComboType = "bowl" | "plate" | "bigger-plate" | null;
+const QUICK_ADD_CATEGORIES: QuickAddCategory[] = [
+  "family-meal",
+  "sides",
+  "appetizers",
+  "drinks",
+  "entrees",
+];
 
 // Combo base products for cart
 const comboProducts: Record<string, Product> = {
@@ -51,6 +67,37 @@ const comboProducts: Record<string, Product> = {
     category: "combos",
     image: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399"
   }
+};
+
+const quickAddProducts: Record<QuickAddCategory, Product[]> = {
+  "family-meal": FAMILY_MEAL_ITEMS,
+  sides: SIDE_ITEMS,
+  appetizers: APPETIZER_ITEMS,
+  drinks: DRINK_ITEMS,
+  entrees: ENTREE_ITEMS,
+};
+
+const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: string }> = {
+  "family-meal": {
+    title: "Family Meals",
+    subtitle: "Shareable favorites for the whole group",
+  },
+  sides: {
+    title: "Sides",
+    subtitle: "Fried Rice, Chow Mein, Super Greens and more",
+  },
+  appetizers: {
+    title: "Appetizers",
+    subtitle: "Egg rolls, rangoons and crispy bites",
+  },
+  drinks: {
+    title: "Drinks",
+    subtitle: "Fountain drinks, bottled water and more",
+  },
+  entrees: {
+    title: "À La Carte Entrees",
+    subtitle: "Order individual entrees by the serving",
+  },
 };
 
 // Translation dictionary for toast messages
@@ -82,6 +129,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [orderNumber, setOrderNumber] = useState("");
   const [showUpsell, setShowUpsell] = useState(true);
   const [pointsEarned, setPointsEarned] = useState(0);
+  const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   // Inactivity modal state
   const [showInactivityModal, setShowInactivityModal] = useState(false);
@@ -235,10 +284,29 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     inactivityTimeoutRefVar.current = timeout;
   };
 
+  const addItemToCart = useCallback(
+    (item: CartItem) => {
+      setCart((prev) => {
+        const newCart = [...prev, item];
+        if (prev.length === 0 && showUpsell) {
+          setTimeout(() => setUpsellOpen(true), 100);
+        }
+        return newCart;
+      });
+    },
+    [showUpsell]
+  );
+
+  const isQuickAddCategory = (category: string): category is QuickAddCategory =>
+    QUICK_ADD_CATEGORIES.includes(category as QuickAddCategory);
+
   const handleSelectCategory = (category: string) => {
     if (category === "bowl" || category === "plate" || category === "bigger-plate") {
       setCurrentComboType(category);
       setBuildItemOpen(true);
+    } else if (isQuickAddCategory(category)) {
+      setQuickAddCategory(category);
+      setQuickAddOpen(true);
     } else {
       toast.info(translateDynamicString("Category coming soon!", currentLang));
     }
@@ -264,16 +332,19 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       } as CashierComboSelection
     };
 
-    setCart(prev => {
-      const newCart = [...prev, newItem];
-      // Show upsell only on first item (after adding)
-      if (prev.length === 0 && showUpsell) {
-        setTimeout(() => setUpsellOpen(true), 100);
-      }
-      return newCart;
-    });
+    addItemToCart(newItem);
     toast.success(translateDynamicString("Added to cart!", currentLang));
     setBuildItemOpen(false);
+  };
+
+  const handleQuickAddProduct = (product: Product) => {
+    addItemToCart({ product, quantity: 1 });
+    toast.success(translateDynamicString("Added to cart!", currentLang));
+  };
+
+  const handleQuickAddClose = () => {
+    setQuickAddOpen(false);
+    setQuickAddCategory(null);
   };
 
   const handleAddBundle = () => {
@@ -476,6 +547,17 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
           onClose={() => setBuildItemOpen(false)}
           comboType={currentComboType}
           onAddToCart={handleAddComboToCart}
+        />
+      )}
+
+      {quickAddCategory && (
+        <QuickAddSheet
+          open={quickAddOpen}
+          onClose={handleQuickAddClose}
+          title={quickAddDescriptions[quickAddCategory].title}
+          subtitle={quickAddDescriptions[quickAddCategory].subtitle}
+          products={quickAddProducts[quickAddCategory]}
+          onSelectProduct={handleQuickAddProduct}
         />
       )}
 

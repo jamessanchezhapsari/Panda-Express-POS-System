@@ -8,7 +8,7 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
 import { X, Check } from "lucide-react";
 import { Product } from "../../types";
-import { getMenuItemImage } from "../../utils/menuImages";
+import { SIDE_ITEMS, ENTREE_ITEMS } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 
@@ -58,91 +58,8 @@ function translateDynamicString(text: string, lang: string): string {
 }
 
 
-const sides: Product[] = [
-  {
-    id: "8",
-    name: "Fried Rice",
-    description: "Prepared steamed white rice with soy sauce, eggs, peas, carrots and green onions",
-    price: 4.40,
-    category: "sides",
-    image: getMenuItemImage("Fried Rice")
-  },
-  {
-    id: "9",
-    name: "Chow Mein",
-    description: "Stir-fried wheat noodles with onions, celery and cabbage",
-    price: 4.40,
-    category: "sides",
-    image: getMenuItemImage("Chow Mein")
-  },
-  {
-    id: "11",
-    name: "White Rice",
-    description: "Healthy and delicious white rice from the stovetop",
-    price: 4.40,
-    category: "sides",
-    image: getMenuItemImage("White Steamed Rice")
-  },
-  {
-    id: "10",
-    name: "Super Greens",
-    description: "A healthier side of hand-cut super greens (broccoli, kale, cabbage)",
-    price: 4.40,
-    category: "sides",
-    image: getMenuItemImage("Super Greens")
-  }
-];
-
-const entrees: Product[] = [
-  {
-    id: "1",
-    name: "Orange Chicken",
-    description: "Our signature sweet and spicy chicken",
-    price: 9.20,
-    category: "entrees",
-    image: getMenuItemImage("Orange Chicken")
-  },
-  {
-    id: "2",
-    name: "Beijing Beef",
-    description: "Crispy beef, bell peppers and onions in a sweet-tangy sauce",
-    price: 9.20,
-    category: "entrees",
-    image: getMenuItemImage("Beijing Beef")
-  },
-  {
-    id: "4",
-    name: "Broccoli Beef",
-    description: "Tender beef and fresh broccoli in a ginger soy sauce",
-    price: 9.20,
-    category: "entrees",
-    image: getMenuItemImage("Broccoli Beef")
-  },
-  {
-    id: "3",
-    name: "Kung Pao Chicken",
-    description: "Spicy chicken with peanuts and vegetables",
-    price: 9.20,
-    category: "entrees",
-    image: getMenuItemImage("Kung Pao Chicken")
-  },
-  {
-    id: "5",
-    name: "Honey Walnut Shrimp",
-    description: "Large tempura-battered shrimp, honey sauce and candied walnuts",
-    price: 11.00,
-    category: "entrees",
-    image: getMenuItemImage("Honey Walnut Shrimp")
-  },
-  {
-    id: "6",
-    name: "Grilled Teriyaki Chicken",
-    description: "Grilled chicken thigh hand-sliced to order and served with teriyaki sauce",
-    price: 9.20,
-    category: "entrees",
-    image: getMenuItemImage("Grilled Teriyaki Chicken")
-  }
-];
+const sides = SIDE_ITEMS;
+const entrees = ENTREE_ITEMS;
 
 const comboConfig = {
   bowl: { name: "Bowl", basePrice: 8.30, entreeCount: 1 },
