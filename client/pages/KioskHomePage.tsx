@@ -18,64 +18,12 @@ interface KioskHomePageProps {
   onBackToGateway: () => void;
 }
 
-const categories = [
-  {
-    id: "bowl",
-    name: "Bowl",
-    description: "1 Side & 1 Entree",
-    price: "$8.30+",
-    image: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4"
-  },
-  {
-    id: "plate",
-    name: "Plate",
-    description: "1 Side & 2 Entrees",
-    price: "$11.00+",
-    image: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d"
-  },
-  {
-    id: "bigger-plate",
-    name: "Bigger Plate",
-    description: "1 Side & 3 Entrees",
-    price: "$13.40+",
-    image: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399"
-  },
-  {
-    id: "family-meal",
-    name: "Family Meal",
-    description: "2 Large Sides & 3 Large Entrees",
-    price: "$38.00+",
-    image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
-  },
-  {
-    id: "sides",
-    name: "Sides",
-    description: "Fried Rice, Chow Mein & More",
-    price: "$4.40+",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_FriedRice.png"
-  },
-  {
-    id: "appetizers",
-    name: "Appetizers",
-    description: "Egg Rolls & Rangoons",
-    price: "$2.00+",
-    image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
-  },
-  {
-    id: "drinks",
-    name: "Drinks",
-    description: "Fountain Drinks & Water",
-    price: "$2.50+",
-    image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172"
-  },
-  {
-    id: "entrees",
-    name: "À La Carte Entrees",
-    description: "Individual Entrees",
-    price: "$9.20+",
-    image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png"
-  }
-];
+// Images for known combo types (used when combo API doesn't provide an image)
+const comboImageMap: Record<string, string> = {
+  bowl: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
+  plate: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",
+  "bigger-plate": "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
+};
 
 export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
@@ -89,64 +37,120 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
     entrees: "$9.20+",
   });
 
+  const [comboCards, setComboCards] = useState<Array<any>>([]);
+  const [categoryCards, setCategoryCards] = useState<Array<any>>([]);
+
   useEffect(() => {
     let mounted = true;
-    const loadPrices = async () => {
-      try {
-        const [sides, entrees, appetizers, drinks] = await Promise.all([
-          getMenuItemsByCategory("side"),
-          getMenuItemsByCategory("entree"),
-          getMenuItemsByCategory("appetizer"),
-          getMenuItemsByCategory("drink"),
-        ]);
 
+    const loadData = async () => {
+      try {
+        // Fetch all menu items to discover categories and min prices
+        const menuRes = await fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" });
+        const menuItems: any[] = menuRes.ok ? await menuRes.json().catch(() => []) : [];
+
+        // Group by category (menu item categories are singular: 'side', 'entree', etc.)
+        const byCategory: Record<string, any[]> = {};
+        menuItems.forEach((mi) => {
+          const cat = String(mi.category || "").toLowerCase();
+          if (!cat) return;
+          if (!byCategory[cat]) byCategory[cat] = [];
+          byCategory[cat].push(mi);
+        });
+
+        const minPrice = (arr: any[]) => {
+          if (!arr || arr.length === 0) return NaN;
+          const vals = arr.map((p) => parseFloat(String(p.price))).filter((n) => !isNaN(n));
+          return vals.length ? Math.min(...vals) : NaN;
+        };
+
+        // Map menu categories to quick-add category ids expected by the flow manager
+        const mapCategoryId = (menuCat: string) => {
+          switch (menuCat) {
+            case "side":
+              return "sides";
+            case "entree":
+              return "entrees";
+            case "appetizer":
+              return "appetizers";
+            case "drink":
+              return "drinks";
+            case "family":
+              return "family-meal";
+            default:
+              return menuCat;
+          }
+        };
+
+        const categoryList: Array<any> = Object.keys(byCategory).map((menuCat) => {
+          const tileId = mapCategoryId(menuCat);
+          const min = minPrice(byCategory[menuCat]);
+          const priceLabel = !isNaN(min) ? `$${min.toFixed(2)}+` : undefined;
+          const displayNames: Record<string, { name: string; desc: string; image: string }> = {
+            sides: { name: "Sides", desc: "Fried Rice, Chow Mein & More", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_FriedRice.png" },
+            entrees: { name: "À La Carte Entrees", desc: "Individual Entrees", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png" },
+            appetizers: { name: "Appetizers", desc: "Egg Rolls & Rangoons", image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160" },
+            drinks: { name: "Drinks", desc: "Fountain Drinks & Water", image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172" },
+            "family-meal": { name: "Family Meals", desc: "Shareable favorites for the whole group", image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160" }
+          };
+
+          const display = displayNames[tileId] ?? { name: tileId, desc: "", image: "" };
+          return {
+            id: tileId,
+            name: display.name,
+            description: display.desc,
+            image: display.image,
+            price: priceLabel,
+          };
+        });
+
+        // Fetch combo types and build combo cards
         const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
-        let comboTypes: any[] = [];
-        if (comboRes.ok) {
-          try {
-            comboTypes = await comboRes.json();
-          } catch (err) {
-            console.error("Failed to parse combo types JSON", err);
+        const comboTypes: any[] = comboRes.ok ? await comboRes.json().catch(() => []) : [];
+
+        const combos = comboTypes.map((ct) => {
+          const key = String(ct.name || "").toLowerCase().replace(/ /g, "-");
+          const price = !isNaN(parseFloat(String(ct.base_price))) ? `$${parseFloat(String(ct.base_price)).toFixed(2)}+` : undefined;
+          return {
+            id: key,
+            name: ct.name,
+            description: `${ct.num_sides || 0} Side & ${ct.num_entrees || 0} Entree`,
+            image: comboImageMap[key] ?? "",
+            price,
+          };
+        });
+
+        // Ensure family meal falls back to the hardcoded family meal item if present
+        const fam = FAMILY_MEAL_ITEMS && FAMILY_MEAL_ITEMS.length > 0 ? FAMILY_MEAL_ITEMS[0] : null;
+        if (fam) {
+          const exists = categoryList.find((c) => c.id === "family-meal");
+          if (!exists) {
+            categoryList.unshift({ id: "family-meal", name: fam.name, description: fam.description, image: fam.image, price: `$${parseFloat(String(fam.price)).toFixed(2)}+` });
           }
         }
 
-        const min = (arr: any[]) => {
-          if (!arr || arr.length === 0) return NaN;
-          const values = arr.map((p) => parseFloat(String(p.price))).filter((n) => !isNaN(n));
-          return values.length ? Math.min(...values) : NaN;
-        };
+        if (mounted) {
+          setComboCards(combos);
+          setCategoryCards(categoryList);
 
-        const newPrices: Record<string, string> = { ...prices };
-        const sideMin = min(sides);
-        if (!isNaN(sideMin)) newPrices.sides = `$${sideMin.toFixed(2)}+`;
-        const entreeMin = min(entrees);
-        if (!isNaN(entreeMin)) newPrices.entrees = `$${entreeMin.toFixed(2)}+`;
-        const appMin = min(appetizers);
-        if (!isNaN(appMin)) newPrices.appetizers = `$${appMin.toFixed(2)}+`;
-        const drinkMin = min(drinks);
-        if (!isNaN(drinkMin)) newPrices.drinks = `$${drinkMin.toFixed(2)}+`;
-
-        // family meal
-        if (FAMILY_MEAL_ITEMS && FAMILY_MEAL_ITEMS.length > 0) {
-          const famPrice = FAMILY_MEAL_ITEMS[0].price;
-          newPrices["family-meal"] = `$${parseFloat(String(famPrice)).toFixed(2)}+`;
-        }
-
-        // combos
-        if (comboTypes && comboTypes.length > 0) {
-          comboTypes.forEach((ct) => {
-            const key = ct.name.toLowerCase().replace(/ /g, "-");
-            const val = parseFloat(String(ct.base_price));
-            if (!isNaN(val)) newPrices[key] = `$${val.toFixed(2)}+`;
+          // Update price map for any computed prices
+          setPrices((prev) => {
+            const next = { ...prev };
+            categoryList.forEach((c) => {
+              if (c.price) next[c.id] = c.price;
+            });
+            combos.forEach((c) => {
+              if (c.price) next[c.id] = c.price;
+            });
+            return next;
           });
         }
-
-        if (mounted) setPrices(newPrices);
       } catch (error) {
-        console.error("Failed to load prices for kiosk home:", error);
+        console.error("Failed to load kiosk home data:", error);
       }
     };
-    loadPrices();
+
+    loadData();
     return () => { mounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -186,11 +190,21 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
             <h1 className="text-center mb-6 text-2xl" data-i18n>What would you like today?</h1>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {categories.map((category) => (
+              {comboCards.map((c) => (
                 <CategoryTile
-                  key={category.id}
+                  key={`combo-${c.id}`}
+                  name={c.name}
+                  description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
+                  image={c.image}
+                  onClick={() => onSelectCategory(c.id)}
+                />
+              ))}
+
+              {categoryCards.map((category) => (
+                <CategoryTile
+                  key={`cat-${category.id}`}
                   name={category.name}
-                  description={`${category.description} • ${prices[category.id] ?? category.price}`}
+                  description={`${category.description}${category.price ? ` • ${prices[category.id] ?? category.price}` : ""}`}
                   image={category.image}
                   onClick={() => onSelectCategory(category.id)}
                 />

@@ -300,13 +300,5 @@ export const FAMILY_MEAL_ITEMS: Product[] = [
     image:
       "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160",
   },
-  {
-    id: "family-feast",
-    name: "Bigger Family Feast",
-    description: "Feeds 6+: 3 large sides & 4 large entrees",
-    price: 49.0,
-    category: "family",
-    image:
-      "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160",
-  },
+];
 ];
