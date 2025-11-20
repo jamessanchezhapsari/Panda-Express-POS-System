@@ -3,6 +3,7 @@ import { Button } from "../ui/button";
 import { ItemCard } from "./ItemCard";
 import { Product } from "@/components/ProductCard";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAccessibility } from "@/contexts/AccessibilityContext";
 
 const textMap: Record<string, Record<string, string>> = {
   "Tap an item to add it to your cart": {
@@ -11,6 +12,7 @@ const textMap: Record<string, Record<string, string>> = {
     zh: "点击商品加入购物车",
   },
   Close: { es: "Cerrar", fr: "Fermer", zh: "关闭" },
+  Cancel: { es: "Cancelar", fr: "Annuler", zh: "取消" },
 };
 
 function translate(text: string, lang: string) {
@@ -36,46 +38,65 @@ export function QuickAddSheet({
   onSelectProduct,
 }: QuickAddSheetProps) {
   const { currentLang } = useLanguage();
+  const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const accessibilityClasses = [
+    "kiosk",
+    highContrast ? "high-contrast" : "",
+    colorBlindMode ? "color-blind" : "",
+    `text-size-${textSize}`
+  ].filter(Boolean).join(" ");
 
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent className="max-w-5xl w-full max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-3xl font-bold" data-i18n>
-            {title}
-          </DialogTitle>
+      <DialogContent
+        className={`${accessibilityClasses} p-0 flex flex-col gap-0 overflow-hidden [&>button]:hidden min-h-0 max-h-[90vh]`}
+        style={{ width: '85vw', maxWidth: '1150px', maxHeight: 'min(90vh,1200px)', height: 'auto' }}
+      >
+        <DialogHeader className="border-b p-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DialogTitle className="text-lg">{title}</DialogTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-3 text-[#C8102E] border-[#C8102E] bg-white hover:bg-red-50 text-sm"
+              onClick={onClose}
+            >
+              {translate("Cancel", currentLang)}
+            </Button>
+          </div>
           {subtitle && (
-            <DialogDescription className="text-lg text-muted-foreground" data-i18n>
+            <DialogDescription className="text-muted-foreground text-sm">
               {subtitle}
             </DialogDescription>
           )}
-          <p className="text-sm text-muted-foreground mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             {translate("Tap an item to add it to your cart", currentLang)}
           </p>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
-          {products.map((product) => (
-            <div
-              key={product.id}
-              className="text-left"
-            >
-              <ItemCard
-                name={product.name}
-                image={product.image}
-                displayName={product.name}
-                onClick={() => onSelectProduct(product)}
-              />
-              <div className="mt-2 text-center">
-                <p className="text-lg font-semibold">${product.price.toFixed(2)}</p>
-                <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
-              </div>
+        <div className="flex-1 min-h-0 overflow-y-auto w-full">
+          <div className="p-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+              {products.map((product) => (
+                <ItemCard
+                  key={product.id}
+                  name={product.name}
+                  image={product.image}
+                  displayName={product.name}
+                  onClick={() => onSelectProduct(product)}
+                />
+              ))}
             </div>
-          ))}
+          </div>
         </div>
 
-        <div className="flex justify-end pt-6">
-          <Button variant="outline" size="lg" onClick={onClose}>
+        <div className="border-t p-2 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)] flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-10 px-4 text-sm"
+            onClick={onClose}
+          >
             {translate("Close", currentLang)}
           </Button>
         </div>
