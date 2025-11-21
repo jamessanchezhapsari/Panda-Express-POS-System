@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
+import PageTitle from "./components/PageTitle";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CustomerProvider } from "./contexts/CustomerContext";
 import { OrderProvider, useOrders } from "./contexts/OrderContext";
@@ -111,13 +112,13 @@ export default function App() {
                   }
                 >
                   <Routes>
-                    <Route path="/" element={<GatewayRoute />} />
-                    <Route path="/kiosk" element={<KioskHomeRoute />} />
-                    <Route path="/kiosk/order" element={<KioskOrderRoute />} />
-                    <Route path="/login" element={<LoginRoute />} />
-                    <Route path="/cashier" element={<CashierRoute />} />
-                    <Route path="/manager" element={<ManagerRoute />} />
-                    <Route path="/kitchen" element={<KitchenPage />} />
+                    <Route path="/" element={<PageTitle title="Gateway"><GatewayRoute /></PageTitle>} />
+                    <Route path="/kiosk" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
+                    <Route path="/kiosk/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
+                    <Route path="/login" element={<PageTitle title="Login"><LoginRoute /></PageTitle>} />
+                    <Route path="/cashier" element={<PageTitle title="Cashier"><CashierRoute /></PageTitle>} />
+                    <Route path="/manager" element={<PageTitle title="Manager"><ManagerRoute /></PageTitle>} />
+                    <Route path="/kitchen" element={<PageTitle title="Kitchen"><KitchenPage /></PageTitle>} />
                   </Routes>
                 </Suspense>
                 <Toaster />
