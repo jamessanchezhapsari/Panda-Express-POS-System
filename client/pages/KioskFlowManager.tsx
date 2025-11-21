@@ -16,7 +16,6 @@ import { useAccessibility } from "../contexts/AccessibilityContext";
 import { translatePage } from "../utils/translate";
 import {
   getMenuItemsByCategory,
-  FAMILY_MEAL_ITEMS,
   type QuickAddCategory,
 } from "@/data/kioskItems";
 import { API_ENDPOINTS } from "@/config";
@@ -30,9 +29,8 @@ interface KioskFlowManagerProps {
   onBackToGateway: () => void;
 }
 
-type ComboType = "bowl" | "plate" | "bigger-plate" | null;
+type ComboType = "bowl" | "plate" | "bigger-plate" | "family-meal" | null;
 const QUICK_ADD_CATEGORIES: QuickAddCategory[] = [
-  "family-meal",
   "sides",
   "appetizers",
   "drinks",
@@ -64,17 +62,18 @@ const defaultComboProducts: Record<string, Product> = {
     price: 13.40,
     category: "combos",
     image: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399"
-  }
+  },
+  "family-meal": {
+    id: "combo-family",
+    name: "Family Meal",
+    description: "2 Sides & 3 Large Entrees",
+    price: 38.0,
+    category: "combos",
+    image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
+  },
 };
 
-const quickAddDescriptions: Record<
-  QuickAddCategory,
-  { title: string; subtitle: string }
-> = {
-  "family-meal": {
-    title: "Family Meals",
-    subtitle: "Shareable favorites for the whole group",
-  },
+const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: string }> = {
   sides: {
     title: "Sides",
     subtitle: "Fried Rice, Chow Mein, Super Greens and more",
@@ -176,7 +175,6 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
   const quickAddProducts = useMemo<Record<QuickAddCategory, Product[]>>(
     () => ({
-      "family-meal": FAMILY_MEAL_ITEMS,
       sides: sideItems,
       appetizers: appetizerItems,
       drinks: drinkItems,
@@ -367,7 +365,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     QUICK_ADD_CATEGORIES.includes(category as QuickAddCategory);
 
   const handleSelectCategory = (category: string) => {
-    if (category === "bowl" || category === "plate" || category === "bigger-plate") {
+    if (
+      category === "bowl" ||
+      category === "plate" ||
+      category === "bigger-plate" ||
+      category === "family-meal"
+    ) {
       setCurrentComboType(category);
       setBuildItemOpen(true);
     } else if (isQuickAddCategory(category)) {
@@ -382,6 +385,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     if (!currentComboType) return;
 
     const baseProduct = comboProductsState[currentComboType];
+    if (!baseProduct) {
+      console.warn("Unknown combo type selected:", currentComboType);
+      return;
+    }
 
     // Calculate price with premium charges
     const premiumCount = selections.entrees.filter(e => e.id === "5").length;

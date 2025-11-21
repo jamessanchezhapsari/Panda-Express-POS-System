@@ -5,11 +5,8 @@ import { CartItem } from "../types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
-import { getMenuItemsByCategory, FAMILY_MEAL_ITEMS } from "@/data/kioskItems";
 import { API_ENDPOINTS } from "@/config";
 import { useEffect, useState } from "react";
-
-const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
 
 interface KioskHomePageProps {
   cart: CartItem[];
@@ -23,6 +20,7 @@ const comboImageMap: Record<string, string> = {
   bowl: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
   plate: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",
   "bigger-plate": "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
+  "family-meal": "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160",
 };
 
 export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
@@ -82,7 +80,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
           }
         };
 
-        const categoryList: Array<any> = Object.keys(byCategory).map((menuCat) => {
+        const rawCategoryList: Array<any> = Object.keys(byCategory).map((menuCat) => {
           const tileId = mapCategoryId(menuCat);
           const min = minPrice(byCategory[menuCat]);
           const priceLabel = !isNaN(min) ? `$${min.toFixed(2)}+` : undefined;
@@ -91,7 +89,6 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
             entrees: { name: "À La Carte Entrees", desc: "Individual Entrees", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png" },
             appetizers: { name: "Appetizers", desc: "Egg Rolls & Rangoons", image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160" },
             drinks: { name: "Drinks", desc: "Fountain Drinks & Water", image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172" },
-            "family-meal": { name: "Family Meals", desc: "Shareable favorites for the whole group", image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160" }
           };
 
           const display = displayNames[tileId] ?? { name: tileId, desc: "", image: "" };
@@ -104,30 +101,31 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
           };
         });
 
+        const categoryList = rawCategoryList.filter((category) => category.id !== "family-meal");
+
         // Fetch combo types and build combo cards
         const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
         const comboTypes: any[] = comboRes.ok ? await comboRes.json().catch(() => []) : [];
 
-        const combos = comboTypes.map((ct) => {
-          const key = String(ct.name || "").toLowerCase().replace(/ /g, "-");
-          const price = !isNaN(parseFloat(String(ct.base_price))) ? `$${parseFloat(String(ct.base_price)).toFixed(2)}+` : undefined;
-          return {
-            id: key,
-            name: ct.name,
-            description: `${ct.num_sides || 0} Side & ${ct.num_entrees || 0} Entree`,
-            image: comboImageMap[key] ?? "",
-            price,
-          };
-        });
-
-        // Ensure family meal falls back to the hardcoded family meal item if present
-        const fam = FAMILY_MEAL_ITEMS && FAMILY_MEAL_ITEMS.length > 0 ? FAMILY_MEAL_ITEMS[0] : null;
-        if (fam) {
-          const exists = categoryList.find((c) => c.id === "family-meal");
-          if (!exists) {
-            categoryList.unshift({ id: "family-meal", name: fam.name, description: fam.description, image: fam.image, price: `$${parseFloat(String(fam.price)).toFixed(2)}+` });
-          }
-        }
+        const combos = comboTypes
+          .filter(
+            (ct) =>
+              (Number(ct.num_sides) || 0) > 0 ||
+              (Number(ct.num_entrees) || 0) > 0,
+          )
+          .map((ct) => {
+            const key = String(ct.name || "").toLowerCase().replace(/ /g, "-");
+            const price = !isNaN(parseFloat(String(ct.base_price)))
+              ? `$${parseFloat(String(ct.base_price)).toFixed(2)}+`
+              : undefined;
+            return {
+              id: key,
+              name: ct.name,
+              description: `${ct.num_sides || 0} Side & ${ct.num_entrees || 0} Entree`,
+              image: comboImageMap[key] ?? "",
+              price,
+            };
+          });
 
         // Deduplicate category cards that conflict with combo IDs (avoid duplicate tiles)
         const comboIds = new Set<string>(combos.map((c) => String(c.id)));

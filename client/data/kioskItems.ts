@@ -3,7 +3,6 @@ import { getMenuItemImage } from "../utils/menuImages";
 import { API_ENDPOINTS } from "@/config";
 
 export type QuickAddCategory =
-  | "family-meal"
   | "sides"
   | "appetizers"
   | "drinks"

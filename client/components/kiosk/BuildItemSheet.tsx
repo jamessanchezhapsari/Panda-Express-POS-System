@@ -24,7 +24,7 @@ interface ComboType {
 interface BuildItemSheetProps {
   open: boolean;
   onClose: () => void;
-  comboType: "bowl" | "plate" | "bigger-plate";
+  comboType: "bowl" | "plate" | "bigger-plate" | "family-meal";
   onAddToCart: (selections: ComboSelection) => void;
 }
 
@@ -70,7 +70,8 @@ function getTranslatedComboType(comboType: string, lang: string): string {
   const translations: Record<string, Record<string, string>> = {
     "Bowl": { es: "Tazón", fr: "Bol", zh: "碗" },
     "Plate": { es: "Plato", fr: "Assiette", zh: "盘" },
-    "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" }
+    "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" },
+    "Family Meal": { es: "Comida Familiar", fr: "Repas Familial", zh: "家庭套餐" },
   };
   if (lang === "en") return comboType;
   return translations[comboType]?.[lang] || comboType;
@@ -138,11 +139,20 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   }, [open]);
 
   // Find the current combo config
-  const comboConfig = comboTypes.find(ct => ct.name.toLowerCase().replace(' ', '-') === comboType) || {
-    name: comboType === 'bowl' ? 'Bowl' : comboType === 'plate' ? 'Plate' : 'Bigger Plate',
-    base_price: comboType === 'bowl' ? 8.30 : comboType === 'plate' ? 11.00 : 13.40,
-    num_entrees: comboType === 'bowl' ? 1 : comboType === 'plate' ? 2 : 3
+  const defaultComboMap: Record<
+    "bowl" | "plate" | "bigger-plate" | "family-meal",
+    { name: string; base_price: number; num_entrees: number; num_sides: number }
+  > = {
+    bowl: { name: "Bowl", base_price: 8.3, num_entrees: 1, num_sides: 1 },
+    plate: { name: "Plate", base_price: 11, num_entrees: 2, num_sides: 1 },
+    "bigger-plate": { name: "Bigger Plate", base_price: 13.4, num_entrees: 3, num_sides: 1 },
+    "family-meal": { name: "Family Meal", base_price: 38, num_entrees: 3, num_sides: 2 },
   };
+
+  const comboConfig =
+    comboTypes.find(
+      (ct) => ct.name.toLowerCase().replace(/ /g, "-") === comboType,
+    ) || defaultComboMap[comboType];
 
   const maxEntrees = comboConfig.num_entrees;
   const currentProgress = (step / 3) * 100;
