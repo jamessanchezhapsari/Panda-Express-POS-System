@@ -351,7 +351,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                   >
                                     <Minus className="w-4 h-4" />
                                   </button>
-                                  <div className="w-12 h-12 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium text-lg">
+                                  <div className="w-14 h-14 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium text-lg">
                                     {count}
                                   </div>
                                   <button
@@ -419,7 +419,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                   >
                                     <Minus className="w-4 h-4" />
                                   </button>
-                                  <div className="w-12 h-12 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium text-lg">
+                                  <div className="w-14 h-14 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium text-lg">
                                     {count}
                                   </div>
                                   <button
