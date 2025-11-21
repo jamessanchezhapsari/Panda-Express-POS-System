@@ -1,11 +1,6 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
-import { DemoGatewayPage } from "./pages/DemoGatewayPage";
-import { KioskFlowManager } from "./pages/KioskFlowManager";
-import { LoginPage } from "./pages/LoginPage";
-import { CashierPage } from "./pages/CashierPage";
-import { ManagerPage } from "./pages/ManagerPage";
-import KitchenPage from "./pages/KitchenPage";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { CustomerProvider } from "./contexts/CustomerContext";
 import { OrderProvider, useOrders } from "./contexts/OrderContext";
@@ -15,8 +10,25 @@ import { KioskHome } from "./src/features/kiosk/pages/KioskHome";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
 
+const DemoGatewayPage = lazy(() =>
+  import("./pages/DemoGatewayPage").then((mod) => ({ default: mod.DemoGatewayPage })),
+);
+const KioskFlowManager = lazy(() =>
+  import("./pages/KioskFlowManager").then((mod) => ({ default: mod.KioskFlowManager })),
+);
+const LoginPage = lazy(() =>
+  import("./pages/LoginPage").then((mod) => ({ default: mod.LoginPage })),
+);
+const CashierPage = lazy(() =>
+  import("./pages/CashierPage").then((mod) => ({ default: mod.CashierPage })),
+);
+const ManagerPage = lazy(() =>
+  import("./pages/ManagerPage").then((mod) => ({ default: mod.ManagerPage })),
+);
+const KitchenPage = lazy(() => import("./pages/KitchenPage"));
+
 // Gateway page with navigation
-function GatewayRoute() {``
+function GatewayRoute() {
   const navigate = useNavigate();
   return (
     <DemoGatewayPage
@@ -91,15 +103,23 @@ export default function App() {
           <AuthProvider>
             <CustomerProvider>
               <OrderProvider>
-                <Routes>
-                  <Route path="/" element={<GatewayRoute />} />
-                  <Route path="/kiosk" element={<KioskHomeRoute />} />
-                  <Route path="/kiosk/order" element={<KioskOrderRoute />} />
-                  <Route path="/login" element={<LoginRoute />} />
-                  <Route path="/cashier" element={<CashierRoute />} />
-                  <Route path="/manager" element={<ManagerRoute />} />
-                  <Route path="/kitchen" element={<KitchenPage />} />
-                </Routes>
+                <Suspense
+                  fallback={
+                    <div className="min-h-screen flex items-center justify-center">
+                      <p className="text-lg font-medium text-muted-foreground">Loading...</p>
+                    </div>
+                  }
+                >
+                  <Routes>
+                    <Route path="/" element={<GatewayRoute />} />
+                    <Route path="/kiosk" element={<KioskHomeRoute />} />
+                    <Route path="/kiosk/order" element={<KioskOrderRoute />} />
+                    <Route path="/login" element={<LoginRoute />} />
+                    <Route path="/cashier" element={<CashierRoute />} />
+                    <Route path="/manager" element={<ManagerRoute />} />
+                    <Route path="/kitchen" element={<KitchenPage />} />
+                  </Routes>
+                </Suspense>
                 <Toaster />
               </OrderProvider>
             </CustomerProvider>
