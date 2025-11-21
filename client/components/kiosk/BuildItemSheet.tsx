@@ -343,7 +343,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                             />
                             {isSelected && comboConfig.num_sides > 1 && (
                               <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20">
-                                <div className="bg-white rounded-full shadow-lg flex items-center justify-between w-[132px] px-3 py-1">
+                                <div className="bg-white rounded-full shadow-lg flex items-center justify-between w-[150px] px-3 py-1.5">
                                   <button
                                     className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"
                                     onClick={(e) => { e.stopPropagation(); decrementSide(side); }}
@@ -351,7 +351,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                   >
                                     <Minus className="w-4 h-4" />
                                   </button>
-                                  <div className="w-24 h-12 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium text-lg">
+                                  <div className="w-12 h-12 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-semibold text-xl tracking-wide">
                                     {count}
                                   </div>
                                   <button
@@ -411,7 +411,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                             />
                             {isSelected && maxEntrees > 1 && (
                               <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20">
-                                <div className="bg-white rounded-full shadow-lg flex items-center justify-between w-[132px] px-3 py-1">
+                                <div className="bg-white rounded-full shadow-lg flex items-center justify-between w-[150px] px-3 py-1.5">
                                   <button
                                     className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"
                                     onClick={(e) => { e.stopPropagation(); decrementEntree(entree); }}
@@ -419,7 +419,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                   >
                                     <Minus className="w-4 h-4" />
                                   </button>
-                                  <div className="w-12 h-12 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium text-lg">
+                                  <div className="w-12 h-12 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-semibold text-xl tracking-wide">
                                     {count}
                                   </div>
                                   <button
