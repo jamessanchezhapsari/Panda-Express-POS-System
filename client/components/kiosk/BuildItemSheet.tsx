@@ -442,56 +442,56 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 {/* Step 3: Review */}
                 {step === 3 && (
                   <>
-                    <h3 className="mb-3 text-sm">{translateDynamicString("Review Your Order", currentLang)}</h3>
-                    <Card className="p-3">
-                      <div className="space-y-2">
-                        <div>
-                          <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Side", currentLang)}</h4>
-                          <div className="flex items-center gap-2">
-                            {selectedSides.map((s, i) => (
-                              <div key={`${s.id}-${i}`} className="flex items-center gap-2">
-                                <img
-                                  src={s.image}
-                                  alt={s.name}
-                                  className="w-12 h-12 object-cover rounded"
-                                />
-                                <span className="text-sm">{getTranslatedProductName(s.name || "", currentLang)}</span>
-                              </div>
-                            ))}
+                <h3 className="mb-3 text-lg font-semibold">{translateDynamicString("Review Your Order", currentLang)}</h3>
+                <Card className="p-4 space-y-4 text-base">
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="text-muted-foreground text-sm mb-2 font-medium uppercase tracking-wide">{translateDynamicString("Side", currentLang)}</h4>
+                      <div className="flex items-center gap-3">
+                        {selectedSides.map((s, i) => (
+                          <div key={`${s.id}-${i}`} className="flex items-center gap-2">
+                            <img
+                              src={s.image}
+                              alt={s.name}
+                              className="w-16 h-16 object-cover rounded"
+                            />
+                            <span className="text-base font-medium">{getTranslatedProductName(s.name || "", currentLang)}</span>
                           </div>
-                        </div>
-
-                        <div>
-                          <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Entrees", currentLang)}</h4>
-                          <div className="space-y-1">
-                            {selectedEntrees.map((entree, index) => (
-                              <div key={`${entree.id}-${index}`} className="flex items-center gap-2">
-                                <img
-                                  src={entree.image}
-                                  alt={entree.name}
-                                  className="w-12 h-12 object-cover rounded"
-                                />
-                                <span className="text-xs">{getTranslatedProductName(entree.name, currentLang)}</span>
-                                {entree.id === "5" && (
-                                  <Badge variant="destructive" className="text-xs">+$1.30</Badge>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="border-t pt-2">
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="text-xs">{translateDynamicString("Quantity", currentLang)}</h4>
-                            <QuantityStepper value={quantity} onChange={setQuantity} />
-                          </div>
-                          <div className="flex items-center justify-between text-lg">
-                            <span className="text-sm">{translateDynamicString("Total", currentLang)}</span>
-                            <span className="font-bold text-sm">${calculateTotal().toFixed(2)}</span>
-                          </div>
-                        </div>
+                        ))}
                       </div>
-                    </Card>
+                    </div>
+
+                    <div>
+                      <h4 className="text-muted-foreground text-sm mb-2 font-medium uppercase tracking-wide">{translateDynamicString("Entrees", currentLang)}</h4>
+                      <div className="space-y-2">
+                        {selectedEntrees.map((entree, index) => (
+                          <div key={`${entree.id}-${index}`} className="flex items-center gap-3">
+                            <img
+                              src={entree.image}
+                              alt={entree.name}
+                              className="w-16 h-16 object-cover rounded"
+                            />
+                            <span className="text-base font-medium">{getTranslatedProductName(entree.name, currentLang)}</span>
+                            {entree.id === "5" && (
+                              <Badge variant="destructive" className="text-sm px-3 py-0.5">+$1.30</Badge>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="border-t pt-2">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm font-medium">{translateDynamicString("Quantity", currentLang)}</h4>
+                        <QuantityStepper value={quantity} onChange={setQuantity} />
+                      </div>
+                      <div className="flex items-center justify-between text-2xl font-semibold">
+                        <span>{translateDynamicString("Total", currentLang)}</span>
+                        <span>${calculateTotal().toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
                   </>
                 )}
               </>
