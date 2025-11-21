@@ -6,7 +6,7 @@ import { Progress } from "../ui/progress";
 import { Card } from "../ui/card";
 import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
-import { X, Check } from "lucide-react";
+import { X, Check, Minus, Plus } from "lucide-react";
 import { Product } from "../../types";
 import { getMenuItemsByCategory } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -29,7 +29,8 @@ interface BuildItemSheetProps {
 }
 
 export interface ComboSelection {
-  side?: Product;
+  side?: Product; // for backward compatibility
+  sides?: Product[]; // support multi-side combos (family meal)
   entrees: Product[];
   quantity: number;
 }
@@ -85,7 +86,7 @@ function getTranslatedProductName(productName: string, lang: string): string {
 
 export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildItemSheetProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [selectedSide, setSelectedSide] = useState<Product | undefined>();
+  const [selectedSides, setSelectedSides] = useState<Product[]>([]);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [sides, setSides] = useState<Product[]>([]);
@@ -158,16 +159,62 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const currentProgress = (step / 3) * 100;
 
   const handleSelectSide = (side: Product) => {
-    setSelectedSide(side);
+    const maxSides = comboConfig.num_sides ?? 1;
+    if (maxSides <= 1) {
+      setSelectedSides([side]);
+      return;
+    }
+
+    // For multi-side combos, allow adding up to maxSides (allow duplicates)
+    if (selectedSides.length < maxSides) {
+      setSelectedSides([...selectedSides, side]);
+    } else {
+      // replace the last selected side if at capacity
+      const newSides = [...selectedSides];
+      newSides[newSides.length - 1] = side;
+      setSelectedSides(newSides);
+    }
+  };
+
+  const incrementSide = (side: Product) => {
+    const maxSides = comboConfig.num_sides ?? 1;
+    if (selectedSides.length < maxSides) {
+      setSelectedSides([...selectedSides, side]);
+    }
+  };
+
+  const decrementSide = (side: Product) => {
+    const idx = selectedSides.findIndex(s => s.id === side.id);
+    if (idx !== -1) {
+      const newSides = [...selectedSides];
+      newSides.splice(idx, 1);
+      setSelectedSides(newSides);
+    }
   };
 
   const handleSelectEntree = (entree: Product) => {
-    if (selectedEntrees.find(e => e.id === entree.id && selectedEntrees.filter(e2 => e2.id === entree.id).length > 0)) {
-      if (selectedEntrees.length < maxEntrees) {
-        setSelectedEntrees([...selectedEntrees, entree]);
-      }
-    } else if (selectedEntrees.length < maxEntrees) {
+    if (selectedEntrees.length < maxEntrees) {
       setSelectedEntrees([...selectedEntrees, entree]);
+    } else {
+      // If at max capacity, replace the last selected entree
+      const newEntrees = [...selectedEntrees];
+      newEntrees[newEntrees.length - 1] = entree;
+      setSelectedEntrees(newEntrees);
+    }
+  };
+
+  const incrementEntree = (entree: Product) => {
+    if (selectedEntrees.length < maxEntrees) {
+      setSelectedEntrees([...selectedEntrees, entree]);
+    }
+  };
+
+  const decrementEntree = (entree: Product) => {
+    const idx = selectedEntrees.findIndex(e => e.id === entree.id);
+    if (idx !== -1) {
+      const newEntrees = [...selectedEntrees];
+      newEntrees.splice(idx, 1);
+      setSelectedEntrees(newEntrees);
     }
   };
 
@@ -175,7 +222,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     setSelectedEntrees(selectedEntrees.filter((_, i) => i !== index));
   };
 
-  const canProceedStep1 = selectedSide !== undefined;
+  const canProceedStep1 = (comboConfig.num_sides && comboConfig.num_sides > 1)
+    ? selectedSides.length === comboConfig.num_sides
+    : selectedSides.length > 0;
   const canProceedStep2 = selectedEntrees.length === maxEntrees;
 
   const handleNext = () => {
@@ -187,15 +236,17 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   const handleAddToCartClick = () => {
-    if (selectedSide && selectedEntrees.length === maxEntrees) {
+    const primarySide = selectedSides[0];
+    if ((selectedSides.length > 0 || primarySide) && selectedEntrees.length === maxEntrees) {
       onAddToCart({
-        side: selectedSide,
+        side: primarySide,
+        sides: selectedSides,
         entrees: selectedEntrees,
         quantity
       });
       // Reset state
       setStep(1);
-      setSelectedSide(undefined);
+      setSelectedSides([]);
       setSelectedEntrees([]);
       setQuantity(1);
     }
@@ -209,7 +260,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const handleCloseSheet = () => {
     // Reset state when closing
     setStep(1);
-    setSelectedSide(undefined);
+    setSelectedSides([]);
     setSelectedEntrees([]);
     setQuantity(1);
     onClose();
@@ -280,22 +331,46 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 {step === 1 && (
                   <>
                     <div className="mb-2">
-                      <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}</h3>
-                      <p className="text-muted-foreground text-xs">{translateDynamicString("Select one option to continue", currentLang)}</p>
+                      <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}{comboConfig.num_sides > 1 ? 's' : ''}</h3>
+                      <p className="text-muted-foreground text-xs">{comboConfig.num_sides > 1 ? `${comboConfig.num_sides} selections required` : translateDynamicString("Select one option to continue", currentLang)}</p>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                      {sides.map((side) => (
-                        <ItemCard
-                          key={side.id}
-                          name={side.name}
-                          displayName={getTranslatedProductName(side.name, currentLang)}
-                          image={side.image}
-                          selected={selectedSide?.id === side.id}
-                          onClick={() => handleSelectSide(side)}
-                        />
-                      ))}
+                      {sides.map((side) => {
+                        const count = selectedSides.filter(s => s.id === side.id).length;
+                        const isSelected = count > 0;
+                        return (
+                          <div key={side.id} className="relative">
+                            <ItemCard
+                              name={side.name}
+                              displayName={getTranslatedProductName(side.name, currentLang)}
+                              image={side.image}
+                              selected={isSelected}
+                              onClick={() => handleSelectSide(side)}
+                            />
+                            {isSelected && (
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
+                                <button
+                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  onClick={(e) => { e.stopPropagation(); decrementSide(side); }}
+                                  aria-label={`Decrease ${side.name}`}
+                                >
+                                  <Minus className="w-4 h-4" />
+                                </button>
+                                <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
+                                <button
+                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  onClick={(e) => { e.stopPropagation(); incrementSide(side); }}
+                                  aria-label={`Increase ${side.name}`}
+                                >
+                                  <Plus className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
-                    {selectedSide && (
+                    {selectedSides.length > 0 && (
                       <Card className="mt-2 p-2 bg-red-50 border-[#C8102E]/30">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
@@ -303,7 +378,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                           </div>
                           <div className="flex-1">
                             <p className="text-xs text-muted-foreground">{translateDynamicString("Selected", currentLang)}</p>
-                            <p className="font-medium text-xs">{getTranslatedProductName(selectedSide.name, currentLang)}</p>
+                            <p className="font-medium text-xs">
+                              {selectedSides.map((s, idx) => getTranslatedProductName(s.name, currentLang)).join(', ')}
+                            </p>
                           </div>
                         </div>
                       </Card>
@@ -369,17 +446,41 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                     )}
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                      {entrees.map((entree) => (
-                        <ItemCard
-                          key={entree.id}
-                          name={entree.name}
-                          displayName={getTranslatedProductName(entree.name, currentLang)}
-                          image={entree.image}
-                          selected={selectedEntrees.some(e => e.id === entree.id)}
-                          premium={entree.id === "5"}
-                          onClick={() => handleSelectEntree(entree)}
-                        />
-                      ))}
+                      {entrees.map((entree) => {
+                        const count = selectedEntrees.filter(e => e.id === entree.id).length;
+                        const isSelected = count > 0;
+                        return (
+                          <div key={entree.id} className="relative">
+                            <ItemCard
+                              name={entree.name}
+                              displayName={getTranslatedProductName(entree.name, currentLang)}
+                              image={entree.image}
+                              selected={isSelected}
+                              premium={entree.id === "5"}
+                              onClick={() => handleSelectEntree(entree)}
+                            />
+                            {isSelected && (
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
+                                <button
+                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  onClick={(e) => { e.stopPropagation(); decrementEntree(entree); }}
+                                  aria-label={`Decrease ${entree.name}`}
+                                >
+                                  <Minus className="w-4 h-4" />
+                                </button>
+                                <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
+                                <button
+                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  onClick={(e) => { e.stopPropagation(); incrementEntree(entree); }}
+                                  aria-label={`Increase ${entree.name}`}
+                                >
+                                  <Plus className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </>
                 )}
@@ -393,12 +494,16 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                         <div>
                           <h4 className="text-muted-foreground text-xs mb-1">{translateDynamicString("Side", currentLang)}</h4>
                           <div className="flex items-center gap-2">
-                            <img
-                              src={selectedSide?.image}
-                              alt={selectedSide?.name}
-                              className="w-12 h-12 object-cover rounded"
-                            />
-                            <span className="text-sm">{getTranslatedProductName(selectedSide?.name || "", currentLang)}</span>
+                            {selectedSides.map((s, i) => (
+                              <div key={`${s.id}-${i}`} className="flex items-center gap-2">
+                                <img
+                                  src={s.image}
+                                  alt={s.name}
+                                  className="w-12 h-12 object-cover rounded"
+                                />
+                                <span className="text-sm">{getTranslatedProductName(s.name || "", currentLang)}</span>
+                              </div>
+                            ))}
                           </div>
                         </div>
 

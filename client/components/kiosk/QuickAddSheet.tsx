@@ -57,14 +57,6 @@ export function QuickAddSheet({
         <DialogHeader className="border-b p-3 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="text-lg">{title}</DialogTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-3 text-[#C8102E] border-[#C8102E] bg-white hover:bg-red-50 text-sm"
-              onClick={onClose}
-            >
-              {translate("Cancel", currentLang)}
-            </Button>
           </div>
           {subtitle && (
             <DialogDescription className="text-muted-foreground text-sm">
