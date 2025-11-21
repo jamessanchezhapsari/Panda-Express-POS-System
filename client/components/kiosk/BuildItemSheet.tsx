@@ -345,12 +345,13 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               displayName={getTranslatedProductName(side.name, currentLang)}
                               image={side.image}
                               selected={isSelected}
+                              showSelectedBadge={false}
                               onClick={() => handleSelectSide(side)}
                             />
-                            {isSelected && (
-                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
+                            {isSelected && comboConfig.num_sides > 1 && (
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-4 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
                                 <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); decrementSide(side); }}
                                   aria-label={`Decrease ${side.name}`}
                                 >
@@ -358,7 +359,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                 </button>
                                 <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
                                 <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); incrementSide(side); }}
                                   aria-label={`Increase ${side.name}`}
                                 >
@@ -456,13 +457,14 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               displayName={getTranslatedProductName(entree.name, currentLang)}
                               image={entree.image}
                               selected={isSelected}
+                              showSelectedBadge={false}
                               premium={entree.id === "5"}
                               onClick={() => handleSelectEntree(entree)}
                             />
-                            {isSelected && (
-                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
+                            {isSelected && maxEntrees > 1 && (
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-4 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
                                 <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); decrementEntree(entree); }}
                                   aria-label={`Decrease ${entree.name}`}
                                 >
@@ -470,7 +472,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                 </button>
                                 <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
                                 <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
+                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); incrementEntree(entree); }}
                                   aria-label={`Increase ${entree.name}`}
                                 >
