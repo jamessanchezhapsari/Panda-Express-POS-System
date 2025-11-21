@@ -17,7 +17,7 @@ const PREMIUM_LABEL = "+$1.30";
 export function ItemCard({ name, displayName, image, calories, premium, selected, price, onClick }: ItemCardProps) {
   return (
     <Card
-      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 ${
+      className={`cursor-pointer transition-all active:scale-95 overflow-visible min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 ${
         selected
           ? 'border-2 border-primary bg-primary/10 shadow-sm'
           : 'border-2 border-border hover:border-muted hover:shadow-lg'
@@ -33,12 +33,15 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </div>
       )}
 
-      <div className="min-h-[36px] flex items-center justify-center text-center relative">
-        {premium && (
-          <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs font-semibold px-3 py-1 rounded-full shadow">
+      {premium && (
+        <div className="absolute left-1/2 -top-2 -translate-x-1/2 z-20 pointer-events-none">
+          <div className="px-3 py-0.5 text-xs font-semibold text-white bg-gray-900 rounded-full shadow">
             {PREMIUM_LABEL}
           </div>
-        )}
+        </div>
+      )}
+
+      <div className="min-h-[36px] flex items-center justify-center text-center">
         <h4 className="text-sm font-medium leading-tight line-clamp-2">
           {displayName || name}
         </h4>

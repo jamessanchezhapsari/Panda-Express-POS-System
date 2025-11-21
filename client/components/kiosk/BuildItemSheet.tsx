@@ -8,7 +8,7 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
 import { Check, Minus, Plus } from "lucide-react";
 import { Product } from "../../types";
-import { getMenuItemsByCategory, PREMIUM_ENTREE_IDS } from "@/data/kioskItems";
+import { getMenuItemsByCategory, isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { API_ENDPOINTS } from "@/config";
@@ -247,7 +247,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   const calculateTotal = () => {
-  const premiumCount = selectedEntrees.filter((e) => PREMIUM_ENTREE_IDS.has(Number(e.id))).length;
+  const premiumCount = selectedEntrees.filter(isPremiumMenuItem).length;
   return (comboConfig.base_price + premiumCount * 1.3) * quantity;
   };
 
@@ -399,6 +399,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                       {entrees.map((entree) => {
                         const count = selectedEntrees.filter(e => e.id === entree.id).length;
                         const isSelected = count > 0;
+                        const premium = isPremiumMenuItem(entree);
                         return (
                           <div key={entree.id} className="relative">
                             <ItemCard
@@ -406,7 +407,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               displayName={getTranslatedProductName(entree.name, currentLang)}
                               image={entree.image}
                               selected={isSelected}
-                              premium={PREMIUM_ENTREE_IDS.has(Number(entree.id))}
+                              premium={premium}
                               onClick={() => handleSelectEntree(entree)}
                             />
                             {isSelected && maxEntrees > 1 && (

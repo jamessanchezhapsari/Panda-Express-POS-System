@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "../ui/button";
 import { ItemCard } from "./ItemCard";
 import { Product } from "@/components/ProductCard";
+import { isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAccessibility } from "@/contexts/AccessibilityContext";
 
@@ -86,6 +87,7 @@ export function QuickAddSheet({
                     image={product.image}
                     displayName={product.name}
                     price={Number((product as any).price ?? NaN)}
+                    premium={isPremiumMenuItem(product)}
                     onClick={() => onSelectProduct(product)}
                   />
                 ))}

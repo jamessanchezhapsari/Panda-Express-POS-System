@@ -18,7 +18,12 @@ interface MenuItem {
   end_date: string;
 }
 
-export const PREMIUM_ENTREE_IDS = new Set([5]);
+const PREMIUM_ENTREE_NAMES = new Set(["honey walnut shrimp"]);
+
+export function isPremiumMenuItem(item: { name?: string }) {
+  const name = item.name?.trim().toLowerCase();
+  return name ? PREMIUM_ENTREE_NAMES.has(name) : false;
+}
 
 // Cache for menu items
 let menuItemsCache: MenuItem[] | null = null;
@@ -111,6 +116,7 @@ function menuItemToProduct(item: MenuItem): Product {
     category: categoryMap[item.category] || item.category,
     image: getMenuItemImage(item.name),
     availability: item.availability,
+    premium: isPremiumMenuItem(item),
   };
 }
 
