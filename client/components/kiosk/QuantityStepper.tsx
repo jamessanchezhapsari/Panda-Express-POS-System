@@ -14,7 +14,7 @@ export function QuantityStepper({ value, onChange, min = 1, max = 10 }: Quantity
       <Button
         variant="outline"
         size="lg"
-        className="h-12 w-12 rounded-full"
+        className="h-12 w-12 rounded-full flex items-center justify-center"
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
       >
@@ -24,7 +24,7 @@ export function QuantityStepper({ value, onChange, min = 1, max = 10 }: Quantity
       <Button
         variant="outline"
         size="lg"
-        className="h-12 w-12 rounded-full"
+        className="h-12 w-12 rounded-full flex items-center justify-center"
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
       >
@@ -33,4 +33,3 @@ export function QuantityStepper({ value, onChange, min = 1, max = 10 }: Quantity
     </div>
   );
 }
-

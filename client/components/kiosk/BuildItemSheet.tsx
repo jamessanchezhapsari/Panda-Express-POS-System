@@ -6,7 +6,7 @@ import { Progress } from "../ui/progress";
 import { Card } from "../ui/card";
 import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
-import { X, Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { Product } from "../../types";
 import { getMenuItemsByCategory } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -39,7 +39,6 @@ export interface ComboSelection {
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Choose Your Side": { es: "Elige tu Lado", fr: "Choisissez votre Côté", zh: "选择你的配菜" },
   "Select one option to continue": { es: "Selecciona una opción para continuar", fr: "Sélectionnez une option pour continuer", zh: "选择一个选项以继续" },
-  "Selected": { es: "Seleccionado", fr: "Sélectionné", zh: "已选择" },
   "Choose 1 Entree": { es: "Elige 1 Entrada", fr: "Choisissez 1 Plat Principal", zh: "选择1个主菜" },
   "Choose 2 Entrees": { es: "Elige 2 Entradas", fr: "Choisissez 2 Plats Principaux", zh: "选择2个主菜" },
   "Choose 3 Entrees": { es: "Elige 3 Entradas", fr: "Choisissez 3 Plats Principaux", zh: "选择3个主菜" },
@@ -47,7 +46,6 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Select 1 more to continue": { es: "Selecciona 1 más para continuar", fr: "Sélectionnez 1 de plus pour continuer", zh: "选择1个以上继续" },
   "Select 2 more to continue": { es: "Selecciona 2 más para continuar", fr: "Sélectionnez 2 de plus pour continuer", zh: "选择2个以上继续" },
   "Ready to continue!": { es: "¡Listo para continuar!", fr: "Prêt à continuer!", zh: "准备好继续了!" },
-  "Selections": { es: "Selecciones", fr: "Sélections", zh: "选择" },
   "Side": { es: "Lado", fr: "Côté", zh: "配菜" },
   "Entrees": { es: "Entradas", fr: "Plats Principaux", zh: "主菜" },
   "Review": { es: "Revisar", fr: "Examiner", zh: "审查" },
@@ -218,10 +216,6 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     }
   };
 
-  const handleRemoveEntree = (index: number) => {
-    setSelectedEntrees(selectedEntrees.filter((_, i) => i !== index));
-  };
-
   const canProceedStep1 = (comboConfig.num_sides && comboConfig.num_sides > 1)
     ? selectedSides.length === comboConfig.num_sides
     : selectedSides.length > 0;
@@ -345,13 +339,12 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               displayName={getTranslatedProductName(side.name, currentLang)}
                               image={side.image}
                               selected={isSelected}
-                              showSelectedBadge={false}
                               onClick={() => handleSelectSide(side)}
                             />
                             {isSelected && comboConfig.num_sides > 1 && (
-                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-4 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
                                 <button
-                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
+                                  className="p-1 rounded-full hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); decrementSide(side); }}
                                   aria-label={`Decrease ${side.name}`}
                                 >
@@ -359,7 +352,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                 </button>
                                 <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
                                 <button
-                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
+                                  className="p-1 rounded-full hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); incrementSide(side); }}
                                   aria-label={`Increase ${side.name}`}
                                 >
@@ -371,21 +364,6 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                         );
                       })}
                     </div>
-                    {selectedSides.length > 0 && (
-                      <Card className="mt-2 p-2 bg-red-50 border-[#C8102E]/30">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0">
-                            <Check className="w-3 h-3 text-white" />
-                          </div>
-                          <div className="flex-1">
-                            <p className="text-xs text-muted-foreground">{translateDynamicString("Selected", currentLang)}</p>
-                            <p className="font-medium text-xs">
-                              {selectedSides.map((s, idx) => getTranslatedProductName(s.name, currentLang)).join(', ')}
-                            </p>
-                          </div>
-                        </div>
-                      </Card>
-                    )}
                   </>
                 )}
 
@@ -413,39 +391,6 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                         )}
                       </p>
                     </div>
-
-                    {selectedEntrees.length > 0 && (
-                      <Card className="sticky top-3 z-10 p-2 mb-2 bg-red-50 border-[#C8102E]/30">
-                        <div className="flex items-start gap-3">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] flex items-center justify-center shrink-0 mt-1">
-                            <Check className="w-3 h-3 text-white" />
-                          </div>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3 w-full">
-                              <h4 className="text-xs text-muted-foreground mb-0 flex-shrink-0">{translateDynamicString("Selections", currentLang)}</h4>
-                              <div className="flex flex-wrap gap-1 items-center">
-                                {selectedEntrees.map((entree, index) => (
-                                  <Badge
-                                    key={`${entree.id}-${index}`}
-                                    variant="secondary"
-                                    className="text-xs px-2 py-0.5 gap-1"
-                                  >
-                                    <span>{getTranslatedProductName(entree.name, currentLang)}</span>
-                                    <button
-                                      onClick={() => handleRemoveEntree(index)}
-                                      className="ml-0.5 hover:text-destructive"
-                                    >
-                                      <X className="w-2.5 h-2.5" />
-                                    </button>
-                                  </Badge>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </Card>
-                    )}
-
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
                       {entrees.map((entree) => {
                         const count = selectedEntrees.filter(e => e.id === entree.id).length;
@@ -457,14 +402,13 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               displayName={getTranslatedProductName(entree.name, currentLang)}
                               image={entree.image}
                               selected={isSelected}
-                              showSelectedBadge={false}
                               premium={entree.id === "5"}
                               onClick={() => handleSelectEntree(entree)}
                             />
                             {isSelected && maxEntrees > 1 && (
-                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-4 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
                                 <button
-                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
+                                  className="p-1 rounded-full hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); decrementEntree(entree); }}
                                   aria-label={`Decrease ${entree.name}`}
                                 >
@@ -472,7 +416,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                                 </button>
                                 <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
                                 <button
-                                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100"
+                                  className="p-1 rounded-full hover:bg-gray-100"
                                   onClick={(e) => { e.stopPropagation(); incrementEntree(entree); }}
                                   aria-label={`Increase ${entree.name}`}
                                 >
