@@ -5,9 +5,11 @@ import { ScrollArea } from "../ui/scroll-area";
 import { QuantityStepper } from "./QuantityStepper";
 import { Separator } from "../ui/separator";
 import { Trash2, Plus } from "lucide-react";
+import { useEffect } from "react";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { translatePage } from "@/utils/translate";
 
 const productNameTranslations: Record<string, Record<string, string>> = {
   "Bowl": { es: "Cuenco", fr: "Bol", zh: "碗" },
@@ -93,6 +95,15 @@ export function CartSheet({
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
 
+  useEffect(() => {
+    if (!open) return;
+    try {
+      translatePage(currentLang);
+    } catch (err) {
+      console.error("Error running translatePage in CartSheet:", err);
+    }
+  }, [open, currentLang]);
+
   if (cart.length === 0) {
     return (
       <Sheet open={open} onOpenChange={onClose}>
@@ -153,17 +164,25 @@ export function CartSheet({
                   <div className="flex-1">
                     <div className="flex items-start justify-between mb-2">
                       <div>
-                        <h4>{getTranslatedProductName(item.product.name, currentLang)}</h4>
-                        <p className="text-muted-foreground text-sm">
-                          {getTranslatedComboDescription(item.product.description, currentLang)}
+                        <h4 data-i18n>{item.product.name}</h4>
+                        <p className="text-muted-foreground text-sm" data-i18n>
+                          {item.product.description}
                         </p>
                         {item.comboSelections && (
                           <div className="mt-2 text-sm">
                             <p className="text-muted-foreground">
-                              {translateDynamicString("Sides", currentLang)}: {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map(s => getTranslatedProductName(s.name, currentLang)).join(", ")}
+                              {translateDynamicString("Sides", currentLang)}:{' '}
+                              {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map((s, i, arr) => (
+                                <span key={`${s.id}-${i}`} data-i18n>
+                                  {s.name}{i < arr.length - 1 ? ', ' : ''}
+                                </span>
+                              ))}
                             </p>
                             <p className="text-muted-foreground">
-                              {translateDynamicString("Entrees", currentLang)}: {item.comboSelections.entrees.map(e => getTranslatedProductName(e.name, currentLang)).join(", ")}
+                              {translateDynamicString("Entrees", currentLang)}:{' '}
+                              {item.comboSelections.entrees.map((e, i, arr) => (
+                                <span key={`${e.id}-${i}`} data-i18n>{e.name}{i < arr.length - 1 ? ', ' : ''}</span>
+                              ))}
                             </p>
                           </div>
                         )}

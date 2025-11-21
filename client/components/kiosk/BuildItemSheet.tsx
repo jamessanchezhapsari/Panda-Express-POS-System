@@ -12,6 +12,7 @@ import { getMenuItemsByCategory, isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { API_ENDPOINTS } from "@/config";
+import { translatePage } from "@/utils/translate";
 
 interface ComboType {
   id: number;
@@ -136,6 +137,17 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
       loadData();
     }
   }, [open]);
+
+  // When the sheet opens or language changes, ask the page translator
+  // to translate any elements inside this dialog (product names etc.).
+  useEffect(() => {
+    if (!open || loading) return;
+    try {
+      translatePage(currentLang);
+    } catch (err) {
+      console.error("Error running translatePage in BuildItemSheet:", err);
+    }
+  }, [open, loading, currentLang]);
 
   // Find the current combo config
   const defaultComboMap: Record<
@@ -456,7 +468,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               alt={s.name}
                               className="w-16 h-16 object-cover rounded"
                             />
-                            <span className="text-base font-medium">{getTranslatedProductName(s.name || "", currentLang)}</span>
+                            <span data-i18n className="text-base font-medium">{s.name || ""}</span>
                           </div>
                         ))}
                       </div>
@@ -472,7 +484,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               alt={entree.name}
                               className="w-16 h-16 object-cover rounded"
                             />
-                            <span className="text-base font-medium">{getTranslatedProductName(entree.name, currentLang)}</span>
+                            <span data-i18n className="text-base font-medium">{entree.name}</span>
                             {entree.id === "5" && (
                               <Badge variant="destructive" className="text-sm px-3 py-0.5">+$1.30</Badge>
                             )}

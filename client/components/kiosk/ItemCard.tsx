@@ -42,7 +42,7 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
       )}
 
       <div className="min-h-[36px] flex items-center justify-center text-center">
-        <h4 className="text-sm font-medium leading-tight line-clamp-2">
+        <h4 data-i18n className="text-sm font-medium leading-tight line-clamp-2">
           {displayName || name}
         </h4>
       </div>
