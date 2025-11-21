@@ -342,22 +342,26 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               onClick={() => handleSelectSide(side)}
                             />
                             {isSelected && comboConfig.num_sides > 1 && (
-                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
-                                <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
-                                  onClick={(e) => { e.stopPropagation(); decrementSide(side); }}
-                                  aria-label={`Decrease ${side.name}`}
-                                >
-                                  <Minus className="w-4 h-4" />
-                                </button>
-                                <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
-                                <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
-                                  onClick={(e) => { e.stopPropagation(); incrementSide(side); }}
-                                  aria-label={`Increase ${side.name}`}
-                                >
-                                  <Plus className="w-4 h-4" />
-                                </button>
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20">
+                                <div className="bg-white rounded-full shadow-lg flex items-center justify-between w-[132px] px-3 py-1">
+                                  <button
+                                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"
+                                    onClick={(e) => { e.stopPropagation(); decrementSide(side); }}
+                                    aria-label={`Decrease ${side.name}`}
+                                  >
+                                    <Minus className="w-4 h-4" />
+                                  </button>
+                                  <div className="w-10 h-10 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">
+                                    {count}
+                                  </div>
+                                  <button
+                                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"
+                                    onClick={(e) => { e.stopPropagation(); incrementSide(side); }}
+                                    aria-label={`Increase ${side.name}`}
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                  </button>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -406,22 +410,26 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               onClick={() => handleSelectEntree(entree)}
                             />
                             {isSelected && maxEntrees > 1 && (
-                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20 bg-white rounded-full shadow-lg flex items-center px-3 py-1 gap-3">
-                                <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
-                                  onClick={(e) => { e.stopPropagation(); decrementEntree(entree); }}
-                                  aria-label={`Decrease ${entree.name}`}
-                                >
-                                  <Minus className="w-4 h-4" />
-                                </button>
-                                <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">{count}</div>
-                                <button
-                                  className="p-1 rounded-full hover:bg-gray-100"
-                                  onClick={(e) => { e.stopPropagation(); incrementEntree(entree); }}
-                                  aria-label={`Increase ${entree.name}`}
-                                >
-                                  <Plus className="w-4 h-4" />
-                                </button>
+                              <div className="absolute left-1/2 -translate-x-1/2 -bottom-3 z-20">
+                                <div className="bg-white rounded-full shadow-lg flex items-center justify-between w-[132px] px-3 py-1">
+                                  <button
+                                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"
+                                    onClick={(e) => { e.stopPropagation(); decrementEntree(entree); }}
+                                    aria-label={`Decrease ${entree.name}`}
+                                  >
+                                    <Minus className="w-4 h-4" />
+                                  </button>
+                                  <div className="w-10 h-10 rounded-full bg-[#C8102E] text-white flex items-center justify-center font-medium">
+                                    {count}
+                                  </div>
+                                  <button
+                                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"
+                                    onClick={(e) => { e.stopPropagation(); incrementEntree(entree); }}
+                                    aria-label={`Increase ${entree.name}`}
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                  </button>
+                                </div>
                               </div>
                             )}
                           </div>

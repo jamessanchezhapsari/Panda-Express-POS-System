@@ -1,6 +1,5 @@
 import { Card } from "../ui/card";
 import { ImageWithFallback } from "../figma/ImageWithFallback";
-import { Badge } from "../ui/badge";
 
 interface ItemCardProps {
   name: string;
@@ -12,6 +11,8 @@ interface ItemCardProps {
   price?: number;
   onClick: () => void;
 }
+
+const PREMIUM_LABEL = "+$1.30";
 
 export function ItemCard({ name, displayName, image, calories, premium, selected, price, onClick }: ItemCardProps) {
   return (
@@ -32,6 +33,12 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </div>
       )}
 
+      {premium && (
+        <div className="absolute left-3 top-3 bg-gray-900 text-white text-xs font-medium px-2 py-0.5 rounded-full shadow">
+          {PREMIUM_LABEL}
+        </div>
+      )}
+
       <div className="w-full h-28 mb-2 flex items-start justify-center overflow-hidden bg-white rounded">
         <ImageWithFallback
           src={image}
@@ -47,12 +54,6 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         )}
         {calories && (
           <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
-        )}
-        {/* premium badge placed under name to match cashier combo builder */}
-        {premium && (
-          <div className="flex justify-center mt-2">
-            <Badge className="text-xs">+${1.30.toFixed(2)}</Badge>
-          </div>
         )}
       </div>
     </Card>
