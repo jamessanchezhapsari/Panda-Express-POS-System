@@ -17,7 +17,7 @@ const PREMIUM_LABEL = "+$1.30";
 export function ItemCard({ name, displayName, image, calories, premium, selected, price, onClick }: ItemCardProps) {
   return (
     <Card
-      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[140px] p-4 rounded-lg relative ${
+      className={`cursor-pointer transition-all active:scale-95 overflow-hidden min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 ${
         selected
           ? 'border-2 border-primary bg-primary/10 shadow-sm'
           : 'border-2 border-border hover:border-muted hover:shadow-lg'
@@ -39,7 +39,13 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </div>
       )}
 
-      <div className="w-full h-28 mb-2 flex items-start justify-center overflow-hidden bg-white rounded">
+      <div className="min-h-[36px] flex items-center justify-center text-center">
+        <h4 className="text-sm font-medium leading-tight line-clamp-2">
+          {displayName || name}
+        </h4>
+      </div>
+
+      <div className="flex-1 w-full h-28 flex items-start justify-center overflow-hidden bg-white rounded">
         <ImageWithFallback
           src={image}
           alt={name}
@@ -47,15 +53,12 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         />
       </div>
 
-      <div className="text-center pt-1">
-        <h4 className="text-sm font-medium line-clamp-2">{displayName || name}</h4>
-        {typeof price === 'number' && (
-          <p className="text-primary text-sm mt-0.5">${price.toFixed(2)}</p>
-        )}
-        {calories && (
-          <p className="text-muted-foreground text-xs mt-0.5">{calories} cal</p>
-        )}
-      </div>
+      {typeof price === 'number' && (
+        <p className="text-primary text-sm text-center">${price.toFixed(2)}</p>
+      )}
+      {calories && (
+        <p className="text-muted-foreground text-xs text-center">{calories} cal</p>
+      )}
     </Card>
   );
 }
