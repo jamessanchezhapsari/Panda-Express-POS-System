@@ -17,6 +17,7 @@ import { translatePage } from "../utils/translate";
 import {
   getMenuItemsByCategory,
   type QuickAddCategory,
+  PREMIUM_ENTREE_IDS,
 } from "@/data/kioskItems";
 import { API_ENDPOINTS } from "@/config";
 
@@ -391,8 +392,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     }
 
     // Calculate price with premium charges
-    const premiumCount = selections.entrees.filter(e => e.id === "5").length;
-    const actualPrice = baseProduct.price + (premiumCount * 1.30);
+    const premiumCount = selections.entrees.filter((e) => PREMIUM_ENTREE_IDS.has(Number(e.id))).length;
+    const actualPrice = baseProduct.price + premiumCount * 1.3;
 
     const comboWithPrice = { ...baseProduct, price: actualPrice };
 

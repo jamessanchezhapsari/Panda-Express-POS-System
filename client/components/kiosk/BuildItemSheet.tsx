@@ -8,7 +8,7 @@ import { QuantityStepper } from "./QuantityStepper";
 import { Badge } from "../ui/badge";
 import { Check, Minus, Plus } from "lucide-react";
 import { Product } from "../../types";
-import { getMenuItemsByCategory } from "@/data/kioskItems";
+import { getMenuItemsByCategory, PREMIUM_ENTREE_IDS } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { API_ENDPOINTS } from "@/config";
@@ -247,8 +247,8 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   const calculateTotal = () => {
-    const premiumCount = selectedEntrees.filter(e => e.id === "5").length;
-    return (comboConfig.base_price + premiumCount * 1.30) * quantity;
+  const premiumCount = selectedEntrees.filter((e) => PREMIUM_ENTREE_IDS.has(Number(e.id))).length;
+  return (comboConfig.base_price + premiumCount * 1.3) * quantity;
   };
 
   const handleCloseSheet = () => {
@@ -406,7 +406,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               displayName={getTranslatedProductName(entree.name, currentLang)}
                               image={entree.image}
                               selected={isSelected}
-                              premium={entree.id === "5"}
+                              premium={PREMIUM_ENTREE_IDS.has(Number(entree.id))}
                               onClick={() => handleSelectEntree(entree)}
                             />
                             {isSelected && maxEntrees > 1 && (

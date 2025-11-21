@@ -33,13 +33,12 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </div>
       )}
 
-      {premium && (
-        <div className="absolute left-3 top-3 bg-gray-900 text-white text-xs font-medium px-2 py-0.5 rounded-full shadow">
-          {PREMIUM_LABEL}
-        </div>
-      )}
-
-      <div className="min-h-[36px] flex items-center justify-center text-center">
+      <div className="min-h-[36px] flex items-center justify-center text-center relative">
+        {premium && (
+          <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs font-semibold px-3 py-1 rounded-full shadow">
+            {PREMIUM_LABEL}
+          </div>
+        )}
         <h4 className="text-sm font-medium leading-tight line-clamp-2">
           {displayName || name}
         </h4>

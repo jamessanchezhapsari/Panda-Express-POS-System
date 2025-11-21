@@ -18,6 +18,8 @@ interface MenuItem {
   end_date: string;
 }
 
+export const PREMIUM_ENTREE_IDS = new Set([5]);
+
 // Cache for menu items
 let menuItemsCache: MenuItem[] | null = null;
 let cacheTimestamp: number = 0;
