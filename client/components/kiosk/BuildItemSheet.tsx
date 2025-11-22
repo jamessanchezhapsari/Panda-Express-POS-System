@@ -154,8 +154,8 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     "bowl" | "plate" | "bigger-plate" | "family-meal",
     { name: string; base_price: number; num_entrees: number; num_sides: number }
   > = {
-    bowl: { name: "Bowl", base_price: 8.3, num_entrees: 1, num_sides: 1 },
-    plate: { name: "Plate", base_price: 11, num_entrees: 2, num_sides: 1 },
+    "bowl": { name: "Bowl", base_price: 8.3, num_entrees: 1, num_sides: 1 },
+    "plate": { name: "Plate", base_price: 11, num_entrees: 2, num_sides: 1 },
     "bigger-plate": { name: "Bigger Plate", base_price: 13.4, num_entrees: 3, num_sides: 1 },
     "family-meal": { name: "Family Meal", base_price: 38, num_entrees: 3, num_sides: 2 },
   };
@@ -259,8 +259,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   const calculateTotal = () => {
-  const premiumCount = selectedEntrees.filter(isPremiumMenuItem).length;
-  return (comboConfig.base_price + premiumCount * 1.3) * quantity;
+    const premiumCount = selectedEntrees.filter(isPremiumMenuItem).length;
+    const base_price = Number(comboConfig.base_price);
+    return (base_price + premiumCount * 1.3) * quantity;
   };
 
   const handleCloseSheet = () => {
@@ -485,7 +486,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               className="w-16 h-16 object-cover rounded"
                             />
                             <span data-i18n className="text-base font-medium">{entree.name}</span>
-                            {entree.id === "5" && (
+                            {entree.name === "Honey Walnut Shrimp" && (
                               <Badge variant="destructive" className="text-sm px-3 py-0.5">+$1.30</Badge>
                             )}
                           </div>
