@@ -11,37 +11,37 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { translatePage } from "@/utils/translate";
 
-const productNameTranslations: Record<string, Record<string, string>> = {
-  "Bowl": { es: "Cuenco", fr: "Bol", zh: "碗" },
-  "Plate": { es: "Plato", fr: "Assiette", zh: "盘" },
-  "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" },
-  "Fried Rice": { es: "Arroz Frito", fr: "Riz Frit", zh: "炒米" },
-  "Chow Mein": { es: "Chow Mein", fr: "Chow Mein", zh: "炒面" },
-  "White Rice": { es: "Arroz Blanco", fr: "Riz Blanc", zh: "白米" },
-  "Super Greens": { es: "Super Greens", fr: "Super Greens", zh: "超级绿菜" },
-  "Orange Chicken": { es: "Pollo a la Naranja", fr: "Poulet à l'Orange", zh: "橙鸡" },
-  "Beijing Beef": { es: "Res de Beijing", fr: "Boeuf de Pékin", zh: "北京牛肉" },
-  "Broccoli Beef": { es: "Res con Brócoli", fr: "Boeuf aux Brocoli", zh: "西兰花牛肉" },
-  "Kung Pao Chicken": { es: "Pollo Kung Pao", fr: "Poulet Kung Pao", zh: "宫保鸡丁" },
-  "Honey Walnut Shrimp": { es: "Camarón con Miel y Nueces", fr: "Crevette Miel et Noix", zh: "蜜汁核桃虾" },
-  "Grilled Teriyaki Chicken": { es: "Pollo Teriyaki a la Parrilla", fr: "Poulet Teriyaki Grillé", zh: "烤照烧鸡" }
-};
+// const productNameTranslations: Record<string, Record<string, string>> = {
+//   "Bowl": { es: "Cuenco", fr: "Bol", zh: "碗" },
+//   "Plate": { es: "Plato", fr: "Assiette", zh: "盘" },
+//   "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" },
+//   "Fried Rice": { es: "Arroz Frito", fr: "Riz Frit", zh: "炒米" },
+//   "Chow Mein": { es: "Chow Mein", fr: "Chow Mein", zh: "炒面" },
+//   "White Rice": { es: "Arroz Blanco", fr: "Riz Blanc", zh: "白米" },
+//   "Super Greens": { es: "Super Greens", fr: "Super Greens", zh: "超级绿菜" },
+//   "Orange Chicken": { es: "Pollo a la Naranja", fr: "Poulet à l'Orange", zh: "橙鸡" },
+//   "Beijing Beef": { es: "Res de Beijing", fr: "Boeuf de Pékin", zh: "北京牛肉" },
+//   "Broccoli Beef": { es: "Res con Brócoli", fr: "Boeuf aux Brocoli", zh: "西兰花牛肉" },
+//   "Kung Pao Chicken": { es: "Pollo Kung Pao", fr: "Poulet Kung Pao", zh: "宫保鸡丁" },
+//   "Honey Walnut Shrimp": { es: "Camarón con Miel y Nueces", fr: "Crevette Miel et Noix", zh: "蜜汁核桃虾" },
+//   "Grilled Teriyaki Chicken": { es: "Pollo Teriyaki a la Parrilla", fr: "Poulet Teriyaki Grillé", zh: "烤照烧鸡" }
+// };
 
-const comboDescriptionTranslations: Record<string, Record<string, string>> = {
-  "1 Side & 1 Entree": { es: "1 Lado & 1 Entrada", fr: "1 Accompagnement & 1 Plat Principal", zh: "1个配菜 & 1个主菜" },
-  "1 Side & 2 Entrees": { es: "1 Lado & 2 Entradas", fr: "1 Accompagnement & 2 Plats Principaux", zh: "1个配菜 & 2个主菜" },
-  "1 Side & 3 Entrees": { es: "1 Lado & 3 Entradas", fr: "1 Accompagnement & 3 Plats Principaux", zh: "1个配菜 & 3个主菜" },
-};
+// const comboDescriptionTranslations: Record<string, Record<string, string>> = {
+//   "1 Side & 1 Entree": { es: "1 Lado & 1 Entrada", fr: "1 Accompagnement & 1 Plat Principal", zh: "1个配菜 & 1个主菜" },
+//   "1 Side & 2 Entrees": { es: "1 Lado & 2 Entradas", fr: "1 Accompagnement & 2 Plats Principaux", zh: "1个配菜 & 2个主菜" },
+//   "1 Side & 3 Entrees": { es: "1 Lado & 3 Entradas", fr: "1 Accompagnement & 3 Plats Principaux", zh: "1个配菜 & 3个主菜" },
+// };
 
-function getTranslatedComboDescription(description: string, lang: string): string {
-  if (lang === "en") return description;
-  return comboDescriptionTranslations[description]?.[lang] || description;
-}
+// function getTranslatedComboDescription(description: string, lang: string): string {
+//   if (lang === "en") return description;
+//   return comboDescriptionTranslations[description]?.[lang] || description;
+// }
 
-function getTranslatedProductName(englishName: string, lang: string): string {
-  if (lang === "en") return englishName;
-  return productNameTranslations[englishName]?.[lang] || englishName;
-}
+// function getTranslatedProductName(englishName: string, lang: string): string {
+//   if (lang === "en") return englishName;
+//   return productNameTranslations[englishName]?.[lang] || englishName;
+// }
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Your Cart": { es: "Tu Carrito", fr: "Votre Panier", zh: "您的购物车" },
@@ -159,7 +159,7 @@ export function CartSheet({
                   <img
                     src={item.product.image}
                     alt={item.product.name}
-                    className="w-24 h-24 object-cover rounded"
+                    className="w-32 h-24 object-contain rounded"
                   />
                   <div className="flex-1">
                     <div className="flex items-start justify-between mb-2">
