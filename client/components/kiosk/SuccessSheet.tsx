@@ -1,5 +1,4 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
-import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Check, Clock } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
@@ -52,7 +51,7 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
         </SheetDescription>
         <div className="border-b p-6">
           <div className="flex items-center justify-center">
-            <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
+            <img src={pandaLogo} alt="Panda Express" className="w-40 h-auto object-contain mx-auto" />
           </div>
         </div>
 

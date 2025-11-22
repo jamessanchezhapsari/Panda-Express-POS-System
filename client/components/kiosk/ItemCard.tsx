@@ -47,11 +47,11 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
         </h4>
       </div>
 
-      <div className="flex-1 w-full h-28 flex items-start justify-center overflow-hidden bg-white rounded">
+      <div className="w-full h-28 flex items-center justify-center overflow-hidden bg-white rounded">
         <ImageWithFallback
           src={image}
           alt={name}
-          className="w-full h-full object-contain object-top"
+          className="max-h-full max-w-full object-contain"
         />
       </div>
 
