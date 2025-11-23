@@ -1,6 +1,9 @@
 // Menu item image mappings
 // Maps menu item names to their image URLs
 
+// Resolve local assets with Vite so they get copied/hashed at build time
+const PandaFountainDrink = new URL("../assets/PandaFountainDrink.png", import.meta.url).href;
+
 export const menuImageMap: { [key: string]: string } = {
   // Entrees
   "Orange Chicken":
@@ -43,15 +46,14 @@ export const menuImageMap: { [key: string]: string } = {
     "https://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8",
 
   // Drinks
-  "Fountain Drink":
-    "../assets/PandaFountainDrink.png",
+  "Fountain Drink": PandaFountainDrink,
   "Bottled Water":
     "https://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a",
   "Dr Pepper":
     "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172",
   "Coca Cola":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_CocaCola.png",
-  "Sprite":
+  Sprite:
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Drink_Sprite.png",
 
   // Add more items as needed
