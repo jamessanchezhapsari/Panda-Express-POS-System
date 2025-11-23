@@ -56,6 +56,11 @@ COMBO_TYPES = {
 }
 
 PAYMENT_TYPES = ["cash", "card", "mobile"]
+# Portion of orders that should come from the kiosk (no cashier/employee)
+KIOSK_ORDER_SHARE = 0.35
+KIOSK_ORDER_TYPE = 2  # matches kiosk endpoint default
+# Cashier terminal order types (keep variety for dine-in/to-go/online)
+CASHIER_ORDER_TYPES = [1, 2, 3]
 
 # -------------------------
 # PEAK MODELING
@@ -505,12 +510,20 @@ def generate_sql_files():
     for (day, base_orders) in days_data:
         scaled_orders = int(base_orders * scale)  # scaled to target $1M
         for _ in range(scaled_orders):
-            eid = random.choice(all_employee_ids)
             ts = get_order_time(day)
 
             # Skip this order if time is None (happens when it's too early in the day)
             if ts is None:
                 continue
+
+            # Decide kiosk vs cashier order origin
+            is_kiosk_order = random.random() < KIOSK_ORDER_SHARE
+            if is_kiosk_order:
+                employee_id_value = "NULL"
+                order_type_value = KIOSK_ORDER_TYPE
+            else:
+                employee_id_value = random.choice(all_employee_ids)
+                order_type_value = random.choice(CASHIER_ORDER_TYPES)
 
             combo_id = random.choice(list(COMBO_TYPES.keys()))
             combo = COMBO_TYPES[combo_id]
@@ -544,7 +557,7 @@ def generate_sql_files():
                         ciid += 1
 
             orders.append(f"INSERT INTO \"order\" (employee_id, order_type, total_price, order_status, order_timestamp) "
-                          f"VALUES ({eid}, {random.randint(1,3)}, {round(total_price,2)}, 'completed', '{ts}');")
+                          f"VALUES ({employee_id_value}, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
 
             order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
                                 f"VALUES ({oid}, {combo_id}, {round(total_price,2)});")
@@ -618,6 +631,7 @@ CREATE TABLE IF NOT EXISTS "order" (
     order_status VARCHAR(20),
     order_timestamp TIMESTAMPTZ
 );
+CREATE INDEX IF NOT EXISTS idx_order_customer_id ON "order"(customer_id);
 """,
         "order_combos.sql": """DROP TABLE IF EXISTS order_combo CASCADE;
 CREATE TABLE IF NOT EXISTS order_combo (
