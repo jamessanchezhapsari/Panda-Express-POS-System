@@ -104,6 +104,12 @@ export function CartSheet({
     }
   }, [open, currentLang]);
 
+  useEffect(() => {
+    if (open && cart.length === 0) {
+      onClose();
+    }
+  }, [open, cart.length, onClose]);
+
   if (cart.length === 0) {
     return (
       <Sheet open={open} onOpenChange={onClose}>

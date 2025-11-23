@@ -2,7 +2,10 @@
 // Maps menu item names to their image URLs
 
 // Resolve local assets with Vite so they get copied/hashed at build time
-const PandaFountainDrink = new URL("../assets/PandaFountainDrink.png", import.meta.url).href;
+const PandaFountainDrink = new URL(
+  "../assets/PandaFountainDrink.png",
+  import.meta.url
+).href;
 
 export const menuImageMap: { [key: string]: string } = {
   // Entrees

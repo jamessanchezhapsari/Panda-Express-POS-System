@@ -22,6 +22,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Email Receipt (Optional)": { es: "Recibo por Correo Electrónico (Opcional)", fr: "Reçu par Email (Optionnel)", zh: "电子邮件收据（可选）" },
   "Email Address": { es: "Dirección de Correo Electrónico", fr: "Adresse Email", zh: "电子邮件地址" },
   "Order Summary": { es: "Resumen del Pedido", fr: "Résumé de la Commande", zh: "订单摘要" },
+  "Items": { es: "Artículos", fr: "Articles", zh: "商品" },
   "Subtotal": { es: "Subtotal", fr: "Sous-total", zh: "小计" },
   "Tax (8.25%)": { es: "Impuesto (8.25%)", fr: "Taxe (8.25%)", zh: "税（8.25%）" },
   "Total": { es: "Total", fr: "Total", zh: "总计" },
@@ -94,7 +95,39 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
               {/* Order Summary (left column) */}
               <div className="lg:col-span-2 space-y-4">
                 <h3 className="text-lg font-semibold">{translateDynamicString("Order Summary", currentLang)}</h3>
-                <Card className="p-6">
+                <Card className="p-6 space-y-4">
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                      {translateDynamicString("Items", currentLang)}
+                    </h4>
+                    <div className="space-y-3">
+                      {cart.map((item, idx) => (
+                        <div key={`${item.product.id}-${idx}`} className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img
+                              src={item.product.image}
+                              alt={item.product.name}
+                              className="w-12 h-12 rounded object-cover"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium truncate" data-i18n>{item.product.name}</p>
+                              {item.comboSelections && (
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {(item.comboSelections as any).sides?.map((s: any) => s.name).join(", ") ||
+                                    (item.comboSelections as any).side?.name}
+                                  {(item.comboSelections as any).entrees?.length
+                                    ? ` | ${ (item.comboSelections as any).entrees.map((e: any) => e.name).join(", ") }`
+                                    : ""}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <span className="text-sm text-muted-foreground whitespace-nowrap">x{item.quantity}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <Separator />
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span>{translateDynamicString("Subtotal", currentLang)}</span>

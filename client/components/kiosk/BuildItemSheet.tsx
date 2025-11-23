@@ -478,17 +478,25 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                     <div>
                       <h4 className="text-muted-foreground text-sm mb-2 font-medium uppercase tracking-wide">{translateDynamicString("Entrees", currentLang)}</h4>
                       <div className="space-y-2">
-                        {selectedEntrees.map((entree, index) => (
-                          <div key={`${entree.id}-${index}`} className="flex items-center gap-3">
+                        {Object.values(selectedEntrees.reduce((acc: Record<string, { entree: any; count: number }>, entree) => {
+                          const key = String(entree.id);
+                          if (!acc[key]) acc[key] = { entree, count: 0 };
+                          acc[key].count += 1;
+                          return acc;
+                        }, {})).map(({ entree, count }) => (
+                          <div key={entree.id} className="flex items-center gap-3">
                             <img
                               src={entree.image}
                               alt={entree.name}
                               className="w-16 h-16 object-cover rounded"
                             />
-                            <span data-i18n className="text-base font-medium">{entree.name}</span>
-                            {entree.name === "Honey Walnut Shrimp" && (
-                              <Badge variant="destructive" className="text-sm px-3 py-0.5">+$1.30</Badge>
-                            )}
+                            <div className="flex-1 flex items-center gap-2">
+                              <span data-i18n className="text-base font-medium">{entree.name}</span>
+                              <span className="text-sm text-muted-foreground">x{count}</span>
+                              {entree.name === "Honey Walnut Shrimp" && (
+                                <Badge variant="destructive" className="text-sm px-3 py-0.5">+$1.30</Badge>
+                              )}
+                            </div>
                           </div>
                         ))}
                       </div>
