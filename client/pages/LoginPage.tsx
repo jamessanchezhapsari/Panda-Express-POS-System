@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { CashierLogin } from "@/components/CashierLogin";
 import { User } from "../types";
+import { API_BASE_URL } from "@/config";
 
 interface LoginPageProps {
   onLogin: (user: User) => void;
 }
 
-const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
+const BASE = API_BASE_URL;
 
 export function LoginPage({ onLogin }: LoginPageProps) {
   useEffect(() => {

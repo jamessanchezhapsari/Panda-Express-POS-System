@@ -1,6 +1,8 @@
+import { API_BASE_URL } from "@/config";
+
 export type Customer = { id: number; email: string; full_name?: string };
 
-const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
+const BASE = API_BASE_URL;
 
 export async function kioskFetchMenu() {
   const r = await fetch(`${BASE}/api/kiosk/menu`, { credentials: "include" });

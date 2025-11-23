@@ -19,9 +19,9 @@ import {
   type QuickAddCategory,
   isPremiumMenuItem,
 } from "@/data/kioskItems";
-import { API_ENDPOINTS } from "@/config";
+import { API_BASE_URL, API_ENDPOINTS } from "@/config";
 
-const BASE = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8080";
+const BASE = API_BASE_URL;
 
 // Stable reference for event listener cleanup
 let handleInteractionCallback: ((event: Event) => void) | null = null;
