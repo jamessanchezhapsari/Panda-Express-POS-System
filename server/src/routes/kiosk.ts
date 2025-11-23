@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db.js";
+import { broadcastUnfinishedOrders } from "../ws.js";
 
 const r = Router();
 
@@ -188,6 +189,8 @@ r.post("/orders", async (req, res) => {
     const pointsEarned = Math.round(pointsBase * 100);
     console.log(`  [RESPONSE] Sending: order_id=${orderId}, total_price=${total}, points_earned=${pointsEarned}`);
     res.status(201).json({ order_id: orderId, total_price: total, points_earned: pointsEarned });
+    // Notify kitchen displays via websockets
+    await broadcastUnfinishedOrders();
   } catch (error) {
     console.log(`  [ERROR] Order creation failed:`, error);
     await client.query("rollback");

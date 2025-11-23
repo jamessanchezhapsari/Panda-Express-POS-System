@@ -476,8 +476,11 @@ const handleCompleteCheckout = async (paymentMethod: string, email?: string) => 
       const tax = subtotal * 0.0825;
       const finalTotal = subtotal + tax;
 
-      const items = cart.map(item => {
+      const items: any[] = [];
+      cart.forEach(item => {
         const isCombo = item.product.category === "combos";
+        const quantity = Math.max(1, item.quantity || 1);
+
         if (isCombo && item.comboSelections) {
           const sides = (item.comboSelections as any).sides ?? ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
           const comboItems = [
@@ -485,9 +488,16 @@ const handleCompleteCheckout = async (paymentMethod: string, email?: string) => 
             ...(item.comboSelections as any).entrees.map((e: any) => ({ menu_item_id: Number(String(e.id).replace(/\D/g, "")), quantity: 1 }))
           ];
           const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
-          return { combo_type_id: comboTypeId, combo_items: comboItems };
+
+          // Push once per combo quantity to keep pricing consistent with backend combo handling
+          for (let i = 0; i < quantity; i++) {
+            items.push({ combo_type_id: comboTypeId, combo_items: comboItems });
+          }
         } else {
-          return { combo_type_id: 5, combo_items: [{ menu_item_id: Number(String(item.product.id).replace(/\D/g, "")), quantity: item.quantity }] };
+          items.push({
+            menu_item_id: Number(String(item.product.id).replace(/\D/g, "")),
+            qty: quantity
+          });
         }
       });
 
