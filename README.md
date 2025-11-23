@@ -135,6 +135,18 @@ project3/
   - Updates weather data every 10 minutes
   - Smooth animations and responsive design
 
+### Kitchen Display System
+- **Real-time Order Queue:**
+  - Live display of pending orders with WebSocket updates
+  - Order age indicators (green <5min, yellow <15min, red >15min)
+  - Visual queue management with order timestamps
+  - Customer name display when available
+- **Order Management:**
+  - Mark orders as completed with one-click action
+  - Automatic order removal from queue upon completion
+  - Order details including combo items and quantities
+  - Responsive grid layout for multiple orders
+
 ### API Features
 - RESTful API endpoints
 - JWT-based authentication
@@ -188,6 +200,39 @@ cp .env.example server/.env
 ```
 
 4. Set up your PostgreSQL database and update `DATABASE_URL` in `server/.env`
+
+## Database Setup
+
+This project includes Python scripts to generate and populate the database with sample data.
+
+### Prerequisites
+- Python 3.10+
+- PostgreSQL database connection
+
+### Setup Database
+
+1. Install Python dependencies:
+```bash
+pip install psycopg2-binary faker
+```
+
+2. Generate base tables and seed data:
+```bash
+python -m datascript.generate_tables
+```
+
+3. Generate 1-year of sales data (optional, for testing reports):
+```bash
+python -m datascript.sql_script generate
+python -m datascript.sql_script load
+```
+
+The database will be populated with:
+- Base tables (customers, employees, menu items, inventory, etc.)
+- Sample customer and employee data
+- Menu items and combos
+- Historical sales data (if generated)
+- All timestamps in Central Time (America/Chicago)
 
 ## Development
 
@@ -362,24 +407,63 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 
 ## API Endpoints
 
-### Authentication
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout
-- `GET /api/auth/me` - Get current user
+### Authentication (`/api/auth/*`)
+- `POST /api/auth/login` - Employee login (cashier/manager)
+- `POST /api/auth/logout` - Employee logout
+- `GET /api/auth/me` - Get current employee user
+
+### Customer Authentication (`/api/customer/*`)
+- `POST /api/customer/login` - Customer login with email/password
+- `GET /api/customer/google-client-id` - Get Google OAuth client ID
+- `POST /api/customer/login/google` - Customer login with Google OAuth
+- `POST /api/customer/logout` - Customer logout
+- `GET /api/customer/me` - Get current customer user
+
+### Kiosk (`/api/kiosk/*`)
+- `GET /api/kiosk/menu` - Get available menu items for kiosk
+- `GET /api/kiosk/combos` - Get combo types for kiosk
+- `POST /api/kiosk/orders` - Create kiosk order
+
+### Orders (`/api/order/*`)
+- `POST /api/order` - Create new order (cashier)
+- `GET /api/order/unfinished` - Get unfinished orders (kitchen display)
+- `GET /api/order/recent/:limit` - Get recent orders
+- `PATCH /api/order/:id/status` - Update order status
+- `GET /api/order/:id` - Get order by ID
 
 ### Manager Routes (`/api/manager/*`)
-- `GET /productuse` - Get ingredient usage report
-- `GET /topitems` - Get top 50 selling items
-- `GET /xreport` - Get current day sales by hour
-- `GET /zreport` - Get end-of-day report (with optional reset)
-- `GET /employees` - Get all employees
-- `POST /employee/insert` - Add new employee
-- `PATCH /employee/:id/role` - Update employee role
-- `DELETE /employee/:id/delete` - Delete employee
-- `GET /sales/day` - Get sales by day
-- `GET /sales/item` - Get sales by item
+- `GET /api/manager/productuse` - Get ingredient usage report
+- `GET /api/manager/topitems` - Get top 50 selling items
+- `GET /api/manager/xreport` - Get current day sales by hour
+- `GET /api/manager/zreport` - Get end-of-day report (with optional reset)
+- `GET /api/manager/employees` - Get all employees
+- `POST /api/manager/employee/insert` - Add new employee
+- `PATCH /api/manager/employee/:id/role` - Update employee role
+- `DELETE /api/manager/employee/:id/delete` - Delete employee
+- `GET /api/manager/sales/day` - Get sales by day
+- `GET /api/manager/sales/item` - Get sales by item
 
-### Weather Routes (`/api/weather`)
+### Menu Items (`/api/menu-items/*`)
+- `GET /api/menu-items` - Get all menu items
+- `GET /api/menu-items/:id` - Get menu item by ID
+- `POST /api/menu-items` - Add menu item (manager/admin)
+- `PATCH /api/menu-items/:id/price` - Update menu item price (manager/admin)
+- `DELETE /api/menu-items/:id` - Delete menu item (manager/admin)
+- `PATCH /api/menu-items/:id/ingredients` - Edit menu item ingredients (manager/admin)
+- `GET /api/menu-items/:id/ingredients` - Get ingredients for menu item
+
+### Inventory (`/api/inventory/*`)
+- `GET /api/inventory` - Get all inventory items
+- `GET /api/inventory/:id` - Get inventory item by ID
+- `POST /api/inventory` - Add inventory item
+- `PATCH /api/inventory/:id/quantity` - Update inventory quantity
+- `DELETE /api/inventory/:id` - Delete inventory item
+- `GET /api/inventory/restock-history/:limit` - Get restock history
+
+### Combo Types (`/api/combo-types/*`)
+- `GET /api/combo-types` - Get all combo types
+
+### Weather (`/api/weather`)
 - `GET /api/weather` - Get current weather data for College Station, TX
   - **Query Parameters** (optional):
     - `lat` - Latitude (default: 30.6280 for College Station)
@@ -394,7 +478,8 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
     ```
   - Uses Open-Meteo API for weather data
 
-(Additional endpoints in `/server/src/routes/`)
+### Translation (`/api/translate/*`)
+- `POST /api/translate/batch` - Batch translate texts using Google Translate API
 
 ## Contributing
 
@@ -402,6 +487,16 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 2. Make your changes
 3. Test locally with `npm run build && npm start`
 4. Submit a pull request
+
+## Documentation
+
+Project documentation is available in the `docs/` folder:
+
+- `PRODUCT_BACKLOG.md` - Complete product backlog with user stories
+- `PRODUCT_BACKLOG_TABLE.md` - Tabular view of product backlog
+- `SPRINT_1_BACKLOG.md` - Sprint 1 planning and deliverables
+- Sprint tables (CSV format) - Burn-down charts and backlog tracking
+- `TEAM_MEETING_SPRINT1_BRIEFING.md` - Sprint planning meeting notes
 
 ## Troubleshooting
 
