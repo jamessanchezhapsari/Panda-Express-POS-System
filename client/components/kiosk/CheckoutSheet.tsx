@@ -113,11 +113,26 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                               <p className="font-medium truncate" data-i18n>{item.product.name}</p>
                               {item.comboSelections && (
                                 <p className="text-xs text-muted-foreground truncate">
-                                  {(item.comboSelections as any).sides?.map((s: any) => s.name).join(", ") ||
-                                    (item.comboSelections as any).side?.name}
-                                  {(item.comboSelections as any).entrees?.length
-                                    ? ` | ${ (item.comboSelections as any).entrees.map((e: any) => e.name).join(", ") }`
-                                    : ""}
+                                  {(() => {
+                                    const sideNames =
+                                      (item.comboSelections as any).sides?.map((s: any) => s.name) ??
+                                      ((item.comboSelections as any).side ? [(item.comboSelections as any).side.name] : []);
+                                    const entreeNames =
+                                      (item.comboSelections as any).entrees?.map((e: any) => e.name) ?? [];
+
+                                    const formatNames = (names: string[]) => {
+                                      const counts: Record<string, number> = {};
+                                      names.forEach(n => { counts[n] = (counts[n] || 0) + 1; });
+                                      return Object.entries(counts)
+                                        .map(([name, count]) => count > 1 ? `${name} x${count}` : name)
+                                        .join(", ");
+                                    };
+
+                                    const parts: string[] = [];
+                                    if (sideNames.length) parts.push(formatNames(sideNames));
+                                    if (entreeNames.length) parts.push(formatNames(entreeNames));
+                                    return parts.join(" | ");
+                                  })()}
                                 </p>
                               )}
                             </div>

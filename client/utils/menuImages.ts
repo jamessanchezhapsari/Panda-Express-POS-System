@@ -63,18 +63,25 @@ export const menuImageMap: { [key: string]: string } = {
 };
 
 export function getMenuItemImage(itemName: string): string {
+  // Normalize helper for fuzzy matching
+  const normalized = itemName?.toLowerCase().trim() || "";
+
+  // Explicit fuzzy matches before exact map
+  if (normalized.includes("fountain")) {
+    return PandaFountainDrink;
+  }
+
   // Try exact match first
   if (menuImageMap[itemName]) {
     return menuImageMap[itemName];
   }
 
   // Try case-insensitive match
-  const lowerName = itemName.toLowerCase();
-  for (const [key, value] of Object.entries(menuImageMap)) {
-    if (key.toLowerCase() === lowerName) {
-      return value;
-    }
-  }
+  const lowerName = normalized;
+  const matchedKey = Object.keys(menuImageMap).find(
+    key => key.toLowerCase() === lowerName
+  );
+  if (matchedKey) return menuImageMap[matchedKey];
 
   // Default fallback image
   return "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png";
