@@ -95,6 +95,16 @@ export function CartSheet({
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
 
+  const aggregateSelections = (items: any[]) => {
+    const counts: Record<string, { name: string; count: number }> = {};
+    items.forEach(sel => {
+      const key = String(sel.id ?? sel.name);
+      if (!counts[key]) counts[key] = { name: sel.name, count: 0 };
+      counts[key].count += 1;
+    });
+    return Object.values(counts);
+  };
+
   useEffect(() => {
     if (!open) return;
     try {
@@ -186,16 +196,18 @@ export function CartSheet({
                           <div className="mt-2 text-sm">
                             <p className="text-muted-foreground">
                               {translateDynamicString("Sides", currentLang)}:{' '}
-                              {(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map((s, i, arr) => (
-                                <span key={`${s.id}-${i}`} data-i18n>
-                                  {s.name}{i < arr.length - 1 ? ', ' : ''}
+                              {aggregateSelections(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map((s, i, arr) => (
+                                <span key={`${s.name}-${i}`} data-i18n>
+                                  {s.name}{s.count > 1 ? ` x${s.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
                                 </span>
                               ))}
                             </p>
                             <p className="text-muted-foreground">
                               {translateDynamicString("Entrees", currentLang)}:{' '}
-                              {item.comboSelections.entrees.map((e, i, arr) => (
-                                <span key={`${e.id}-${i}`} data-i18n>{e.name}{i < arr.length - 1 ? ', ' : ''}</span>
+                              {aggregateSelections(item.comboSelections.entrees).map((e, i, arr) => (
+                                <span key={`${e.name}-${i}`} data-i18n>
+                                  {e.name}{e.count > 1 ? ` x${e.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
+                                </span>
                               ))}
                             </p>
                           </div>

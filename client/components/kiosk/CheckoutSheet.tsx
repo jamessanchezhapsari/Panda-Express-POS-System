@@ -100,7 +100,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                     <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
                       {translateDynamicString("Items", currentLang)}
                     </h4>
-                    <div className="space-y-3">
+                    <div className="space-y-3 max-h-[320px] overflow-y-auto pr-2">
                       {cart.map((item, idx) => (
                         <div key={`${item.product.id}-${idx}`} className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
