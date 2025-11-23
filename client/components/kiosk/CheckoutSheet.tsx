@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -7,9 +7,11 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Separator } from "../ui/separator";
 import { CreditCard, Smartphone, Gift } from "lucide-react";
+import { Switch } from "../ui/switch";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useCustomer } from "../../contexts/CustomerContext";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Checkout": { es: "Pagar", fr: "Passe la Commande", zh: "结账" },
@@ -20,6 +22,9 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Mobile Pay": { es: "Pago Móvil", fr: "Paiement Mobile", zh: "移动支付" },
   "Gift Card": { es: "Tarjeta de Regalo", fr: "Carte Cadeau", zh: "礼卡" },
   "Email Receipt (Optional)": { es: "Recibo por Correo Electrónico (Opcional)", fr: "Reçu par Email (Optionnel)", zh: "电子邮件收据（可选）" },
+  "Send receipt to your account email?": { es: "¿Enviar recibo a tu correo de cuenta?", fr: "Envoyer le reçu à l'email de votre compte ?", zh: "发送收据到您的账户邮箱？" },
+  "Use your account email on file": { es: "Usar el correo de tu cuenta", fr: "Utiliser l'email de votre compte", zh: "使用账户邮箱" },
+  "Use a different email (or skip)": { es: "Usar otro correo (o omitir)", fr: "Utiliser un autre email (ou passer)", zh: "使用其他邮箱（或跳过）" },
   "Email Address": { es: "Dirección de Correo Electrónico", fr: "Adresse Email", zh: "电子邮件地址" },
   "Order Summary": { es: "Resumen del Pedido", fr: "Résumé de la Commande", zh: "订单摘要" },
   "Items": { es: "Artículos", fr: "Articles", zh: "商品" },
@@ -50,6 +55,7 @@ const paymentMethods = [
 export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { customer } = useCustomer();
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -58,16 +64,28 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
   ].filter(Boolean).join(" ");
   const [selectedPayment, setSelectedPayment] = useState<string>("card");
   const [email, setEmail] = useState("");
+  const [sendReceipt, setSendReceipt] = useState<boolean>(false);
+
+  useEffect(() => {
+    // When the sheet opens or the logged-in customer changes, preload their email and opt-in
+    const defaultEmail = customer?.email ?? "";
+    setEmail(defaultEmail);
+    setSendReceipt(!!defaultEmail);
+  }, [customer, open]);
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
 
   const handleComplete = () => {
-    onComplete(selectedPayment, email || undefined);
+    const wantsEmail = sendReceipt || (!!email && email.trim().length > 0);
+    const emailToSend = sendReceipt ? (customer?.email || email || "") : email.trim();
+    onComplete(selectedPayment, wantsEmail ? emailToSend || undefined : undefined);
     // Reset state
     setSelectedPayment("card");
-    setEmail("");
+    const defaultEmail = customer?.email ?? "";
+    setEmail(defaultEmail);
+    setSendReceipt(!!defaultEmail);
   };
 
   return (
@@ -199,6 +217,31 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                 <div>
                   <h3 className="mb-4">{translateDynamicString("Email Receipt (Optional)", currentLang)}</h3>
                   <Card className="p-6">
+                    {customer && (
+                      <>
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="space-y-1">
+                            <p className="font-medium">
+                              {translateDynamicString("Send receipt to your account email?", currentLang)}
+                            </p>
+                            <p className="text-sm text-muted-foreground break-all">{customer.email}</p>
+                          </div>
+                          <Switch
+                            checked={sendReceipt}
+                            onCheckedChange={(checked) => {
+                              setSendReceipt(checked);
+                              if (checked && customer.email) {
+                                setEmail(customer.email);
+                              } else if (!checked && customer.email === email) {
+                                setEmail("");
+                              }
+                            }}
+                            aria-label={translateDynamicString("Use your account email on file", currentLang)}
+                          />
+                        </div>
+                        <Separator className="my-4" />
+                      </>
+                    )}
                     <div className="space-y-2">
                       <Label htmlFor="email">{translateDynamicString("Email Address", currentLang)}</Label>
                       <Input
@@ -208,7 +251,16 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="h-14 text-lg"
+                        disabled={!!customer?.email && sendReceipt}
                       />
+                      {customer?.email && (
+                        <p className="text-xs text-muted-foreground">
+                          {translateDynamicString(
+                            sendReceipt ? "Use your account email on file" : "Use a different email (or skip)",
+                            currentLang
+                          )}
+                        </p>
+                      )}
                     </div>
                   </Card>
                 </div>

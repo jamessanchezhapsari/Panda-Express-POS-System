@@ -465,7 +465,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setCheckoutOpen(true);
   };
 
-const handleCompleteCheckout = async (paymentMethod: string, email?: string) => {
+  const handleCompleteCheckout = async (paymentMethod: string, email?: string) => {
     const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
     const tip = 0;
 
@@ -504,6 +504,9 @@ const handleCompleteCheckout = async (paymentMethod: string, email?: string) => 
       console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
       console.log(`[KioskFlowManager] Checkout - Cart items:`, JSON.stringify(cart, null, 2));
       console.log(`[KioskFlowManager] Checkout - Formatted items:`, JSON.stringify(items, null, 2));
+      if (email) {
+        console.log(`[KioskFlowManager] Checkout - Will email receipt to ${email}`);
+      }
 
       const res = await fetch(`${BASE}/api/kiosk/orders`, {
         method: "POST",
@@ -514,7 +517,8 @@ const handleCompleteCheckout = async (paymentMethod: string, email?: string) => 
           customer_id: customer?.id,
           total_price: finalTotal,
           tip_amount: tip,
-          subtotal_for_points: subtotal
+          subtotal_for_points: subtotal,
+          receipt_email: email
         })
       });
 
