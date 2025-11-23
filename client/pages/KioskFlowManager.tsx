@@ -98,7 +98,8 @@ const toastTranslations: Record<string, Record<string, string>> = {
   "Category coming soon!": { es: "¡Categoría próximamente!", fr: "Catégorie bientôt!", zh: "类别即将推出！" },
   "Added to cart!": { es: "¡Agregado al carrito!", fr: "Ajouté au panier!", zh: "已添加到购物车！" },
   "Bundle added!": { es: "¡Paquete agregado!", fr: "Paquet ajouté!", zh: "捆绑已添加！" },
-  "Item removed": { es: "Artículo eliminado", fr: "Élément supprimé", zh: "项目已移除" }
+  "Item removed": { es: "Artículo eliminado", fr: "Élément supprimé", zh: "项目已移除" },
+  "Processing order...": { es: "Procesando pedido...", fr: "Commande en cours...", zh: "正在处理订单..." }
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -196,6 +197,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [pointsEarned, setPointsEarned] = useState(0);
   const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [processingOrder, setProcessingOrder] = useState(false);
 
   // Inactivity modal state
   const [showInactivityModal, setShowInactivityModal] = useState(false);
@@ -352,7 +354,28 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const addItemToCart = useCallback(
     (item: CartItem) => {
       setCart((prev) => {
-        const newCart = [...prev, item];
+        const incomingQty = Math.max(1, item.quantity || 1);
+        const isComboItem = item.product.category === "combos" || !!item.comboSelections;
+
+        if (!isComboItem) {
+          const existingIndex = prev.findIndex(
+            (existing) =>
+              !existing.comboSelections &&
+              existing.product.id === item.product.id,
+          );
+
+          if (existingIndex !== -1) {
+            const updated = [...prev];
+            const current = updated[existingIndex];
+            updated[existingIndex] = {
+              ...current,
+              quantity: (current.quantity || 0) + incomingQty,
+            };
+            return updated;
+          }
+        }
+
+        const newCart = [...prev, { ...item, quantity: incomingQty }];
         if (prev.length === 0 && showUpsell && item.product.category === "combos") {
           setTimeout(() => setUpsellOpen(true), 100);
         }
@@ -466,6 +489,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   };
 
   const handleCompleteCheckout = async (paymentMethod: string, email?: string) => {
+    if (processingOrder) {
+      toast.info(translateDynamicString("Processing order...", currentLang));
+      return;
+    }
+    setProcessingOrder(true);
+
     const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
     const tip = 0;
 
@@ -588,6 +617,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }, 7000); // 7 seconds
       setRedirectTimeoutId(redirectTimeout);
     }
+    finally {
+      setProcessingOrder(false);
+    }
   };
 
   const handleStartNewOrder = () => {
@@ -678,6 +710,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           setCartOpen(true);
         }}
         cart={cart}
+        processing={processingOrder}
         onComplete={handleCompleteCheckout}
       />
 

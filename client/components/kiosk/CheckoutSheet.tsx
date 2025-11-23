@@ -6,12 +6,13 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Separator } from "../ui/separator";
-import { CreditCard, Smartphone, Gift } from "lucide-react";
+import { CreditCard, Smartphone, Gift, Loader2 } from "lucide-react";
 import { Switch } from "../ui/switch";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useCustomer } from "../../contexts/CustomerContext";
+import { translatePage } from "@/utils/translate";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Checkout": { es: "Pagar", fr: "Passe la Commande", zh: "结账" },
@@ -32,6 +33,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Tax (8.25%)": { es: "Impuesto (8.25%)", fr: "Taxe (8.25%)", zh: "税（8.25%）" },
   "Total": { es: "Total", fr: "Total", zh: "总计" },
   "Pay": { es: "Pagar", fr: "Payer", zh: "支付" },
+  "Processing...": { es: "Procesando...", fr: "Traitement...", zh: "处理中..." },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -44,6 +46,7 @@ interface CheckoutSheetProps {
   onClose: () => void;
   cart: CartItem[];
   onComplete: (paymentMethod: string, email?: string) => void;
+  processing?: boolean;
 }
 
 const paymentMethods = [
@@ -52,7 +55,7 @@ const paymentMethods = [
   { id: "gift", name: "Gift Card", translationKey: "Gift Card", icon: Gift }
 ];
 
-export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheetProps) {
+export function CheckoutSheet({ open, onClose, cart, onComplete, processing = false }: CheckoutSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { customer } = useCustomer();
@@ -65,6 +68,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
   const [selectedPayment, setSelectedPayment] = useState<string>("card");
   const [email, setEmail] = useState("");
   const [sendReceipt, setSendReceipt] = useState<boolean>(false);
+  const cartIds = cart.map((item) => item.product.id).join("|");
 
   useEffect(() => {
     // When the sheet opens or the logged-in customer changes, preload their email and opt-in
@@ -73,11 +77,21 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
     setSendReceipt(!!defaultEmail);
   }, [customer, open]);
 
+  useEffect(() => {
+    if (!open || currentLang === "en") return;
+    try {
+      translatePage(currentLang);
+    } catch (err) {
+      console.error("Error running translatePage in CheckoutSheet:", err);
+    }
+  }, [open, currentLang, cartIds]);
+
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
 
   const handleComplete = () => {
+    if (processing) return;
     const wantsEmail = sendReceipt || (!!email && email.trim().length > 0);
     const emailToSend = sendReceipt ? (customer?.email || email || "") : email.trim();
     onComplete(selectedPayment, wantsEmail ? emailToSend || undefined : undefined);
@@ -194,8 +208,11 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                             selectedPayment === method.id
                               ? "border-2 border-primary shadow-lg"
                               : "border-2 border-transparent hover:border-muted"
-                          }`}
-                          onClick={() => setSelectedPayment(method.id)}
+                          } ${processing ? "opacity-75 pointer-events-none" : ""}`}
+                          onClick={() => {
+                            if (processing) return;
+                            setSelectedPayment(method.id);
+                          }}
                         >
                           <div className="text-center">
                             <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${
@@ -236,6 +253,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                                 setEmail("");
                               }
                             }}
+                            disabled={processing}
                             aria-label={translateDynamicString("Use your account email on file", currentLang)}
                           />
                         </div>
@@ -251,7 +269,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="h-14 text-lg"
-                        disabled={!!customer?.email && sendReceipt}
+                        disabled={processing || (!!customer?.email && sendReceipt)}
                       />
                       {customer?.email && (
                         <p className="text-xs text-muted-foreground">
@@ -277,8 +295,19 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
             onClick={() => {
               handleComplete();
             }}
+            disabled={processing}
+            aria-busy={processing}
           >
-            {translateDynamicString("Pay", currentLang)} ${total.toFixed(2)}
+            {processing ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-3 animate-spin" />
+                {translateDynamicString("Processing...", currentLang)}
+              </>
+            ) : (
+              <>
+                {translateDynamicString("Pay", currentLang)} ${total.toFixed(2)}
+              </>
+            )}
           </Button>
         </div>
       </SheetContent>
