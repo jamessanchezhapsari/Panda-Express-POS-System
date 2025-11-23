@@ -465,15 +465,16 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setCheckoutOpen(true);
   };
 
-const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?: string) => {
+const handleCompleteCheckout = async (paymentMethod: string, email?: string) => {
     const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
+    const tip = 0;
 
     try {
       // Calculate the total with tax (matching CheckoutSheet calculation)
       // IMPORTANT: Points should ONLY be calculated from subtotal, not including tip
       const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
       const tax = subtotal * 0.0825;
-      const finalTotal = subtotal + tax + tip;
+      const finalTotal = subtotal + tax;
 
       const items = cart.map(item => {
         const isCombo = item.product.category === "combos";
@@ -490,7 +491,7 @@ const handleCompleteCheckout = async (paymentMethod: string, tip: number, email?
         }
       });
 
-      console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Tip: $${tip.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
+      console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
       console.log(`[KioskFlowManager] Checkout - Cart items:`, JSON.stringify(cart, null, 2));
       console.log(`[KioskFlowManager] Checkout - Formatted items:`, JSON.stringify(items, null, 2));
 
