@@ -107,7 +107,11 @@ export function CartSheet({
   if (cart.length === 0) {
     return (
       <Sheet open={open} onOpenChange={onClose}>
-        <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl overflow-y-auto`} style={{ maxHeight: '100vh' }}>
+        <SheetContent
+          side="right"
+          fullPage
+          className={`${sheetClasses} w-full h-full max-w-none p-0 flex flex-col overflow-y-auto`}
+        >
           <SheetHeader>
             <SheetTitle>{translateDynamicString("Your Cart", currentLang)}</SheetTitle>
             <SheetDescription className="sr-only">
@@ -138,7 +142,11 @@ export function CartSheet({
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
+      <SheetContent
+        side="right"
+        fullPage
+        className={`${sheetClasses} w-full h-full max-w-none p-0 flex flex-col overflow-hidden`}
+      >
         <SheetHeader className="border-b p-6 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <SheetTitle>{translateDynamicString("Your Cart", currentLang)}</SheetTitle>
@@ -151,7 +159,7 @@ export function CartSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 min-h-0">
           <div className="p-6 space-y-4">
             {cart.map((item, index) => (
               <Card key={index} className="p-6">

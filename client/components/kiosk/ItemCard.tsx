@@ -26,7 +26,7 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
     >
       {/* small top-right selected indicator like cashier layout */}
       {selected && (
-        <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full w-8 h-8 flex items-center justify-center z-10">
+        <div className="absolute -top-3 -right-3 bg-primary text-primary-foreground rounded-full w-9 h-9 flex items-center justify-center z-10 shadow-lg ring-2 ring-white">
           <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
           </svg>

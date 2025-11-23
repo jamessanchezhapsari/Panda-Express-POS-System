@@ -85,7 +85,11 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-3xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
+      <SheetContent
+        side="right"
+        fullPage
+        className={`${sheetClasses} w-full h-full max-w-none p-0 flex flex-col overflow-hidden`}
+      >
         <SheetHeader className="border-b p-6 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <SheetTitle>{translateDynamicString("Checkout", currentLang)}</SheetTitle>
@@ -98,7 +102,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
           </SheetDescription>
         </SheetHeader>
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 min-h-0">
           <div className="p-6 space-y-8">
             {/* Payment Method */}
             <div>
@@ -223,4 +227,3 @@ export function CheckoutSheet({ open, onClose, cart, onComplete }: CheckoutSheet
     </Sheet>
   );
 }
-
