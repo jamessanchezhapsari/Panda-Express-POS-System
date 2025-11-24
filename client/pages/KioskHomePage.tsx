@@ -7,6 +7,8 @@ import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
 import { API_ENDPOINTS } from "@/config";
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translatePage } from "@/utils/translate";
 
 interface KioskHomePageProps {
   cart: CartItem[];
@@ -37,6 +39,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
 
   const [comboCards, setComboCards] = useState<Array<any>>([]);
   const [categoryCards, setCategoryCards] = useState<Array<any>>([]);
+  const { currentLang } = useLanguage();
 
   useEffect(() => {
     let mounted = true;
@@ -156,6 +159,12 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
     return () => { mounted = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Re-run translations whenever category tiles render in a non-English language
+  useEffect(() => {
+    if (currentLang === "en") return;
+    translatePage(currentLang);
+  }, [currentLang, comboCards.length, categoryCards.length]);
 
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);

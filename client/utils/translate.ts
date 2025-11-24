@@ -6,6 +6,8 @@ const TRANSLATE_ENDPOINT =
 
 // Cache original text to avoid re-translating translated text
 const textCache: Map<HTMLElement, string> = new Map();
+// Cache translated strings per language to reduce requests and improve reliability
+const translationCache: Map<string, Map<string, string>> = new Map();
 
 // Helper to get direct text content of an element (not including children)
 function getDirectTextContent(el: HTMLElement): string {
@@ -53,6 +55,7 @@ export async function translatePage(targetLang: string) {
     // 2. Extract or retrieve their text (use cache for English)
     const textsToTranslate: string[] = [];
     const elementsToUpdate: HTMLElement[] = [];
+    const cacheForLang = translationCache.get(targetLang) ?? new Map<string, string>();
 
     Array.from(elements).forEach((el, index) => {
       let text = textCache.get(el);
@@ -100,31 +103,53 @@ export async function translatePage(targetLang: string) {
       return;
     }
 
-    // 3. Send texts to backend translation endpoint
-    console.log("[translatePage] Sending to backend for translation");
-    const response = await fetch(TRANSLATE_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texts: textsToTranslate, targetLang }),
+    // 3. Use cache where possible and build a unique list of uncached texts
+    const uncachedTexts: string[] = [];
+    textsToTranslate.forEach((text) => {
+      if (cacheForLang.has(text)) return;
+      if (!uncachedTexts.includes(text)) {
+        uncachedTexts.push(text);
+      }
     });
 
-    if (!response.ok) {
-      console.error("Translation request failed:", response.statusText);
-      return;
+    if (uncachedTexts.length > 0) {
+      console.log("[translatePage] Sending to backend for translation", { uncachedCount: uncachedTexts.length });
+      const response = await fetch(TRANSLATE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texts: uncachedTexts, targetLang }),
+      });
+
+      if (!response.ok) {
+        console.error("Translation request failed:", response.statusText);
+        return;
+      }
+
+      // 4. Parse JSON response
+      const responseData = await response.json(); // backend returns { translations: array }
+      const data: string[] = responseData.translations;
+      console.log(`[translatePage] Received ${data.length} translations`);
+
+      // Persist into cache for this language
+      data.forEach((translated, idx) => {
+        const original = uncachedTexts[idx];
+        if (original && translated) {
+          cacheForLang.set(original, translated);
+        }
+      });
+
+      translationCache.set(targetLang, cacheForLang);
     }
 
-    // 4. Parse JSON response
-    const responseData = await response.json(); // backend returns { translations: array }
-    const data: string[] = responseData.translations;
-    console.log(`[translatePage] Received ${data.length} translations`);
-
-    // 5. Update each element
+    // 5. Update each element (using cache)
     elementsToUpdate.forEach((el, i) => {
-      if (data[i]) {
-        setDirectTextContent(el, data[i]);
+      const original = textsToTranslate[i];
+      const translated = cacheForLang.get(original);
+      if (translated) {
+        setDirectTextContent(el, translated);
         if (i < 10)
           console.log(
-            `[translatePage] Updated ${i}: "${data[i].substring(0, 50)}"`
+            `[translatePage] Updated ${i}: "${translated.substring(0, 50)}"`
           );
       }
     });
