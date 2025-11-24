@@ -14,7 +14,7 @@ interface InactivityModalProps {
 }
 
 export function InactivityModal({ open, onInteract, onTimeout }: InactivityModalProps) {
-  const [countdown, setCountdown] = useState(10);
+  const [countdown, setCountdown] = useState(60);
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const dialogClasses = [
@@ -59,12 +59,12 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
   const handleInteract = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    setCountdown(10);
+    setCountdown(60);
     onInteract();
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setCountdown(10); onInteract(); } }}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setCountdown(60); onInteract(); } }}>
       <DialogContent
         className={`${dialogClasses} w-full sm:max-w-xl p-0 flex flex-col pointer-events-none min-h-0 max-h-[90vh] overflow-y-auto`}
         style={{ maxHeight: 'min(90vh, 700px)' }}
