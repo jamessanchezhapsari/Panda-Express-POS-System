@@ -233,6 +233,20 @@ router.get("/unfinished", async (req, res) => {
           [order.id]
         );
 
+        const standaloneItemsResult = await pool.query(
+          `SELECT
+             oi.menu_item_id,
+             mi.name as item_name,
+             mi.category as item_type,
+             SUM(oi.qty) as quantity
+           FROM order_item oi
+           JOIN menu_item mi ON mi.id = oi.menu_item_id
+           WHERE oi.order_id = $1
+           GROUP BY oi.menu_item_id, mi.name, mi.category
+           ORDER BY mi.category, mi.name`,
+          [order.id]
+        );
+
         // Group items by combo
         const combos = itemsResult.rows.reduce((acc: any[], item: any) => {
           let combo = acc.find((c) => c.combo_id === item.combo_id);
@@ -256,6 +270,11 @@ router.get("/unfinished", async (req, res) => {
         return {
           ...order,
           combos,
+          items: standaloneItemsResult.rows.map((row) => ({
+            name: row.item_name,
+            type: row.item_type,
+            quantity: parseInt(row.quantity, 10) || 0,
+          })),
         };
       })
     );

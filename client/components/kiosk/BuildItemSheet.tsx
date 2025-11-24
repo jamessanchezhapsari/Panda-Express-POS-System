@@ -141,13 +141,16 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   // When the sheet opens or language changes, ask the page translator
   // to translate any elements inside this dialog (product names etc.).
   useEffect(() => {
-    if (!open || loading) return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in BuildItemSheet:", err);
-    }
-  }, [open, loading, currentLang]);
+    if (!open || loading || currentLang === "en") return;
+    const timeout = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in BuildItemSheet:", err);
+      }
+    }, 20); // small delay to ensure freshly rendered cards exist
+    return () => clearTimeout(timeout);
+  }, [open, loading, currentLang, sides.length, entrees.length, step, comboType]);
 
   // Find the current combo config
   const defaultComboMap: Record<

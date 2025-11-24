@@ -20,4 +20,5 @@ export interface Order {
   order_timestamp: Date | string;
   customer_name: string | null;
   combos?: OrderCombo[];
+  items?: OrderItem[];
 }

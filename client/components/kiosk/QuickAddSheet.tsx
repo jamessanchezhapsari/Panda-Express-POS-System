@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { ItemCard } from "./ItemCard";
@@ -5,6 +6,7 @@ import { Product } from "@/components/ProductCard";
 import { isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAccessibility } from "@/contexts/AccessibilityContext";
+import { translatePage } from "@/utils/translate";
 
 const textMap: Record<string, Record<string, string>> = {
   "Tap an item to add it to your cart": {
@@ -49,6 +51,15 @@ export function QuickAddSheet({
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
 
+  useEffect(() => {
+    if (!open || loading || currentLang === "en") return;
+    try {
+      translatePage(currentLang);
+    } catch (err) {
+      console.error("Error running translatePage in QuickAddSheet:", err);
+    }
+  }, [open, loading, currentLang, products]);
+
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
       <DialogContent
@@ -57,10 +68,10 @@ export function QuickAddSheet({
       >
         <DialogHeader className="border-b p-3 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <DialogTitle className="text-lg">{title}</DialogTitle>
+            <DialogTitle className="text-lg" data-i18n>{title}</DialogTitle>
           </div>
           {subtitle && (
-            <DialogDescription className="text-muted-foreground text-sm">
+            <DialogDescription className="text-muted-foreground text-sm" data-i18n>
               {subtitle}
             </DialogDescription>
           )}
