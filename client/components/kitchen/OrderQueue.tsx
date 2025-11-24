@@ -231,29 +231,54 @@ export default function KitchenDisplay(): JSX.Element {
                   <CardContent className="flex flex-col flex-1">
                     {/* Order Items - flex-1 to take available space */}
                     <div className="flex-1">
-                      {order.combos && order.combos.length > 0 ? (
-                        <div className="space-y-2">
-                          {order.combos.map((combo, idx) => (
-                            <div key={combo.combo_id} className="text-sm">
-                              <div className="font-semibold text-foreground mb-1">
-                                {combo.combo_name}
-                              </div>
-                              <ul className="space-y-0.5 ml-2">
-                                {combo.items.map((item, itemIdx) => (
-                                  <li key={itemIdx} className="text-muted-foreground">
-                                    {item.quantity > 1 && `${item.quantity}x `}
-                                    {item.name}
-                                  </li>
-                                ))}
-                              </ul>
+                      {(() => {
+                        const hasCombos = !!order.combos && order.combos.length > 0;
+                        const hasSingles = !!order.items && order.items.length > 0;
+
+                        if (!hasCombos && !hasSingles) {
+                          return (
+                            <div className="text-sm text-muted-foreground">
+                              No items
                             </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-sm text-muted-foreground">
-                          No items
-                        </div>
-                      )}
+                          );
+                        }
+
+                        return (
+                          <div className="space-y-3">
+                            {hasCombos && order.combos!.map((combo) => (
+                              <div key={combo.combo_id} className="text-sm">
+                                <div className="font-semibold text-foreground mb-1">
+                                  {combo.combo_name}
+                                </div>
+                                <ul className="space-y-0.5 ml-2">
+                                  {combo.items.map((item, itemIdx) => (
+                                    <li key={itemIdx} className="text-muted-foreground">
+                                      {item.quantity > 1 && `${item.quantity}x `}
+                                      {item.name}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ))}
+
+                            {hasSingles && (
+                              <div className="text-sm">
+                                <div className="font-semibold text-foreground mb-1">
+                                  Items
+                                </div>
+                                <ul className="space-y-0.5 ml-2">
+                                  {order.items!.map((item, idx) => (
+                                    <li key={`single-${idx}`} className="text-muted-foreground">
+                                      {item.quantity > 1 ? `${item.quantity}x ` : ""}
+                                      {item.name}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Button at bottom */}
