@@ -2,6 +2,8 @@ import { Button } from "../ui/button";
 import { ShoppingCart } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
+import { useTTSButton } from "../../hooks/useTTSButton";
 
 interface CartButtonProps {
   itemCount: number;
@@ -20,6 +22,10 @@ function translateDynamicString(text: string, lang: string): string {
 
 export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
   const { currentLang } = useLanguage();
+  const { textToSpeechEnabled } = useTextToSpeech();
+  
+  const cartContent = `${itemCount} item${itemCount !== 1 ? 's' : ''} in cart. Total: ${total.toFixed(2)} dollars`;
+  const handleClick = useTTSButton(onClick, cartContent);
   
   if (itemCount === 0) {
     return null;
@@ -30,7 +36,7 @@ export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
       <Button
         size="lg"
         className="w-full h-14 text-base gap-3 relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-        onClick={onClick}
+        onClick={handleClick}
       >
         <ShoppingCart className="w-5 h-5" />
         {translateDynamicString("View Cart", currentLang)}

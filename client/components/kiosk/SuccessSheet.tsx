@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Card } from "../ui/card";
 import { Check, Clock } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Order Confirmed": { es: "Pedido Confirmado", fr: "Commande Confirmée", zh: "订单已确认" },
@@ -36,12 +38,24 @@ interface SuccessSheetProps {
 export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, customerName, pointsEarned }: SuccessSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
     colorBlindMode ? "color-blind" : "",
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
+
+  // Announce order confirmation
+  useEffect(() => {
+    if (open && textToSpeechEnabled) {
+      const orderConfirmed = translateDynamicString("Order Confirmed!", currentLang);
+      const orderNum = `${translateDynamicString("Order Number", currentLang)} ${orderNumber}`;
+      const estimatedText = `${translateDynamicString("Estimated time", currentLang)} ${estimatedTime} ${translateDynamicString("minutes", currentLang)}`;
+      const successText = `${orderConfirmed} ${orderNum}. ${estimatedText}`;
+      speak(successText, true, currentLang);
+    }
+  }, [open, textToSpeechEnabled, orderNumber, estimatedTime, speak, currentLang]);
   return (
     <Sheet open={open} onOpenChange={() => {}}>
       <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none overflow-y-auto`} style={{ maxHeight: '100vh' }}> 

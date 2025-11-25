@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -11,6 +11,7 @@ import { Switch } from "../ui/switch";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { translatePage } from "@/utils/translate";
 
@@ -58,7 +59,12 @@ const paymentMethods = [
 export function CheckoutSheet({ open, onClose, cart, onComplete, processing = false }: CheckoutSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
   const { customer } = useCustomer();
+  
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -78,7 +84,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
   }, [customer, open]);
 
   useEffect(() => {
-    if (!open || currentLang === "en") return;
+    if (open && currentLang === "en") return;
     try {
       translatePage(currentLang);
     } catch (err) {
@@ -89,6 +95,55 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
+
+  const handlePaymentMethodClickWithTTS = (methodId: string, methodName: string) => {
+    if (processing) return;
+    if (!textToSpeechEnabled) {
+      setSelectedPayment(methodId);
+      return;
+    }
+    const itemKey = `payment-${methodId}`;
+    const count = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = count + 1;
+
+    if (count === 0) {
+      speak(translateDynamicString(methodName, currentLang), true, currentLang);
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (count === 1) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      setSelectedPayment(methodId);
+    }
+  };
+
+  const handlePayWithTTS = () => {
+    if (processing) return;
+    if (!textToSpeechEnabled) {
+      handleComplete();
+      return;
+    }
+    const itemKey = 'pay-button';
+    const count = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = count + 1;
+
+    if (count === 0) {
+      const payText = `${translateDynamicString("Pay", currentLang)} $${total.toFixed(2)}`;
+      speak(payText, true, currentLang);
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (count === 1) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      handleComplete();
+    }
+  };
 
   const handleComplete = () => {
     if (processing) return;
@@ -209,10 +264,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                               ? "border-2 border-primary shadow-lg"
                               : "border-2 border-transparent hover:border-muted"
                           } ${processing ? "opacity-75 pointer-events-none" : ""}`}
-                          onClick={() => {
-                            if (processing) return;
-                            setSelectedPayment(method.id);
-                          }}
+                          onClick={() => handlePaymentMethodClickWithTTS(method.id, method.translationKey)}
                         >
                           <div className="text-center">
                             <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${
@@ -292,9 +344,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
           <Button 
             size="lg"
             className="w-full h-16 text-xl"
-            onClick={() => {
-              handleComplete();
-            }}
+            onClick={handlePayWithTTS}
             disabled={processing}
             aria-busy={processing}
           >

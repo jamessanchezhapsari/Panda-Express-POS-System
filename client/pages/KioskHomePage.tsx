@@ -5,10 +5,12 @@ import { CartItem } from "../types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../contexts/TextToSpeechContext";
+import { useTTSButton } from "../hooks/useTTSButton";
 import { API_ENDPOINTS } from "@/config";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { translatePage } from "@/utils/translate";
+import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
 
 interface KioskHomePageProps {
   cart: CartItem[];
@@ -170,6 +172,69 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+
+  // Speak welcome message when TTS is enabled
+  useEffect(() => {
+    if (textToSpeechEnabled && customer) {
+      const firstName = customer.full_name.split(" ")[0];
+      // Translate the entire welcome message dynamically
+      Promise.all([
+        getTranslatedText(`Welcome, ${firstName}!`, currentLang),
+        getTranslatedText(`You have ${customer.points} points earned.`, currentLang),
+        getTranslatedText("What would you like today?", currentLang)
+      ]).then(([welcome, points, question]) => {
+        speak(`${welcome} ${points} ${question}`, true, currentLang);
+      });
+    } else if (textToSpeechEnabled && !customer) {
+      const welcomeMessage = getCachedTranslation("What would you like today?", currentLang);
+      speak(welcomeMessage, true, currentLang);
+    }
+  }, [textToSpeechEnabled, customer, speak, currentLang]);
+
+  // Create stable handler callback with TTS double-click support
+  const handleCategoryClick = useCallback((id: string, name: string, description: string) => {
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      onSelectCategory(id);
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const currentCount = clickCountRef.current[id] || 0;
+    clickCountRef.current[id] = currentCount + 1;
+
+    if (clickCountRef.current[id] === 1) {
+      // First click: read the content (translate first)
+      Promise.all([
+        getTranslatedText(name, currentLang),
+        getTranslatedText(description, currentLang)
+      ]).then(([translatedName, translatedDesc]) => {
+        speak(`${translatedName}. ${translatedDesc}`, true, currentLang);
+      });
+
+      // Clear any existing timeout for this item
+      if (clickTimeoutRef.current[id]) {
+        clearTimeout(clickTimeoutRef.current[id]);
+      }
+
+      // Set timeout to reset click count
+      clickTimeoutRef.current[id] = setTimeout(() => {
+        clickCountRef.current[id] = 0;
+      }, 500);
+    } else if (clickCountRef.current[id] === 2) {
+      // Second click: perform the action
+      if (clickTimeoutRef.current[id]) {
+        clearTimeout(clickTimeoutRef.current[id]);
+      }
+      clickCountRef.current[id] = 0;
+      onSelectCategory(id);
+    }
+  }, [onSelectCategory, textToSpeechEnabled, speak, currentLang]);
 
   return (
     <div className={`kiosk h-screen flex flex-col bg-background
@@ -207,7 +272,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
                   name={c.name}
                   description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
                   image={c.image}
-                  onClick={() => onSelectCategory(c.id)}
+                  onClick={() => handleCategoryClick(c.id, c.name, c.description)}
                 />
               ))}
 
@@ -217,7 +282,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
                   name={category.name}
                   description={`${category.description}${category.price ? ` • ${prices[category.id] ?? category.price}` : ""}`}
                   image={category.image}
-                  onClick={() => onSelectCategory(category.id)}
+                  onClick={() => handleCategoryClick(category.id, category.name, category.description)}
                 />
               ))}
             </div>

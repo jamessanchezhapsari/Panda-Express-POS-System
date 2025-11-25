@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Store, UserCog, Languages, Accessibility } from "lucide-react";
+import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
+import { useTTSButton } from "@/hooks/useTTSButton";
 import pandaLogo from "../assets/panda-logo.svg";
 
 interface DemoGatewayPageProps {
@@ -9,6 +11,10 @@ interface DemoGatewayPageProps {
 }
 
 export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayPageProps) {
+  const { textToSpeechEnabled } = useTextToSpeech();
+  const startOrderHandler = useTTSButton(onSelectKiosk, "Start Order");
+  const loginHandler = useTTSButton(onSelectCashier, "Login");
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
@@ -27,7 +33,6 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
             {/* Customer Kiosk Card */}
             <Card 
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-primary"
-              onClick={onSelectKiosk}
             >
               <CardHeader className="text-center pb-4">
                 <div className="mx-auto mb-4 w-24 h-24 rounded-full bg-primary flex items-center justify-center">
@@ -42,7 +47,7 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 <Button 
                   size="lg" 
                   className="w-full h-16 text-xl"
-                  onClick={onSelectKiosk}
+                  onClick={startOrderHandler}
                 >
                   Start Order
                 </Button>
@@ -55,7 +60,6 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
             {/* Cashier/Manager Card */}
             <Card 
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-primary"
-              onClick={onSelectCashier}
             >
               <CardHeader className="text-center pb-4">
                 <div className="mx-auto mb-4 w-24 h-24 rounded-full bg-muted flex items-center justify-center">
@@ -71,7 +75,7 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                   size="lg" 
                   variant="outline"
                   className="w-full h-16 text-xl"
-                  onClick={onSelectCashier}
+                  onClick={loginHandler}
                 >
                   Login
                 </Button>
