@@ -27,6 +27,9 @@ const ManagerPage = lazy(() =>
   import("./pages/ManagerPage").then((mod) => ({ default: mod.ManagerPage })),
 );
 const KitchenPage = lazy(() => import("./pages/KitchenPage"));
+const MenuBoardPage = lazy(() =>
+  import("./pages/MenuBoardPage").then((mod) => ({ default: mod.MenuBoardPage })),
+);
 
 // Gateway page with navigation
 function GatewayRoute() {
@@ -119,6 +122,7 @@ export default function App() {
                     <Route path="/cashier" element={<PageTitle title="Cashier"><CashierRoute /></PageTitle>} />
                     <Route path="/manager" element={<PageTitle title="Manager"><ManagerRoute /></PageTitle>} />
                     <Route path="/kitchen" element={<PageTitle title="Kitchen"><KitchenPage /></PageTitle>} />
+                    <Route path="/menu-board" element={<PageTitle title="Menu Board"><MenuBoardPage /></PageTitle>} />
                   </Routes>
                 </Suspense>
                 <Toaster />
