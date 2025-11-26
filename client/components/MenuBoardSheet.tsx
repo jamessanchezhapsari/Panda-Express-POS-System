@@ -67,7 +67,7 @@ const FALLBACK_ENTREES: MenuItem[] = [
   { id: "6", name: "Grilled Teriyaki Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_GrilledTeriyakiChicken.png", description: "Grilled chicken thigh with teriyaki sauce" },
   { id: "7", name: "Mushroom Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_MushroomChicken.png", description: "Light and savory with zucchini and mushrooms" },
   { id: "13", name: "Black Pepper Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_BlackPepperChicken.png", description: "Marinated chicken with celery and onions in black pepper sauce" },
-  { id: "14", name: "String Bean Chicken Breast", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_StringBeanChickenBreast.png", description: "Chicken breast with string beans in mild ginger soy sauce" },
+  { id: "14", name: "String Bean Chicken Breast", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/ChickenBreast_StringBeanChickenBreast.png", description: "Chicken breast with string beans in mild ginger soy sauce" },
   { id: "15", name: "Honey Sesame Chicken Breast", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/ChickenBreast_HoneySesameChickenBreast.png", description: "Crispy chicken breast with a sweet honey glaze" },
 ];
 
@@ -91,27 +91,23 @@ const FALLBACK_DRINKS: MenuItem[] = [
   { id: "drink-4", name: "Bottled Water", price: 2.20, category: "drink", image: "https://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a", description: "Purified 16.9oz bottled water" },
 ];
 
-function MenuItemCard({ item, size = "normal" }: { item: MenuItem; size?: "normal" | "large" }) {
-  const isLarge = size === "large";
-  
+function MenuItemCard({ item, imageSize = 64 }: { item: MenuItem; imageSize?: number }) {
   return (
-    <div className="flex flex-col items-center">
-      <div className={`${isLarge ? "w-32 h-32" : "w-24 h-24"} mb-2`}>
-        <img
-          src={item.image}
-          alt={item.name}
-          className="w-full h-full object-contain drop-shadow-lg"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = getMenuItemImage(item.name);
-          }}
-        />
-      </div>
-      <h3 className="text-white font-bold text-center text-sm leading-tight mb-1 max-w-[120px]">
+    <div className="flex flex-col items-center justify-start text-center p-1">
+      <img
+        src={item.image}
+        alt={item.name}
+        style={{ width: imageSize, height: imageSize }}
+        className="object-contain drop-shadow-md flex-shrink-0"
+        onError={(e) => {
+          (e.target as HTMLImageElement).src = getMenuItemImage(item.name);
+        }}
+      />
+      <h3 className="text-white font-semibold text-xs leading-tight mt-0.5 line-clamp-2">
         {item.name}
       </h3>
-      <div className="flex items-center gap-2">
-        <span className="text-amber-400 font-semibold text-xs">Price</span>
-        <span className="text-white font-bold text-base">
+      <div className="flex items-center mt-0.5">
+        <span className="text-white font-bold text-sm">
           ${item.price.toFixed(2)}
         </span>
       </div>
@@ -121,10 +117,10 @@ function MenuItemCard({ item, size = "normal" }: { item: MenuItem; size?: "norma
 
 function CategoryHeader({ title }: { title: string }) {
   return (
-    <div className="flex items-center gap-2 mb-3">
-      <div className="w-1 h-5 bg-[#C8102E] rounded-full" />
-      <h2 className="text-lg font-bold text-white uppercase tracking-wide">{title}</h2>
-      <div className="flex-1 h-px bg-gray-600 ml-2" />
+    <div className="flex items-center gap-2 mb-1">
+      <div className="w-1 h-4 bg-[#C8102E] rounded-full flex-shrink-0" />
+      <h2 className="text-sm font-bold text-white uppercase tracking-wide">{title}</h2>
+      <div className="flex-1 h-px bg-gray-600" />
     </div>
   );
 }
@@ -219,41 +215,41 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <SheetContent
         side="bottom"
-        className="h-screen p-0 border-none"
+        className="h-screen p-0 border-none overflow-hidden"
       >
         <div className="h-full flex bg-[#1a1a2e]">
           {/* Left Promotional Panel */}
-          <div className="w-72 flex-shrink-0 bg-[#C8102E] flex flex-col relative overflow-hidden">
+          <div className="w-64 flex-shrink-0 bg-[#C8102E] flex flex-col relative overflow-hidden">
             {/* Decorative background pattern */}
             <div className="absolute inset-0 opacity-20">
-              <div className="absolute top-52 right-0 w-20 h-20 border-4 border-white rounded-full" />
-              <div className="absolute bottom-32 left-0 w-16 h-16 border-4 border-white rounded-full" />
+              <div className="absolute top-44 right-0 w-16 h-16 border-4 border-white rounded-full" />
+              <div className="absolute bottom-28 left-0 w-12 h-12 border-4 border-white rounded-full" />
             </div>
             
             {/* Logo in circle */}
-            <div className="p-4 relative z-10">
-              <div className="w-36 h-36 bg-white rounded-full mx-auto flex items-center justify-center shadow-lg">
-                <img src={pandaLogo} alt="Panda Express" className="w-28 h-28 object-contain" />
+            <div className="p-3 relative z-10">
+              <div className="w-28 h-28 bg-white rounded-full mx-auto flex items-center justify-center shadow-lg">
+                <img src={pandaLogo} alt="Panda Express" className="w-20 h-20 object-contain" />
               </div>
             </div>
 
             {/* Featured Item */}
-            <div className="flex-1 flex flex-col items-center justify-center px-4 relative z-10">
+            <div className="flex-1 flex flex-col items-center justify-center px-3 relative z-10">
               <img
                 src={featuredCombo?.image || comboImageMap["plate"]}
                 alt="Featured Combo"
-                className="w-52 h-auto drop-shadow-2xl mb-2"
+                className="w-40 h-auto drop-shadow-2xl mb-2"
               />
-              <h2 className="text-3xl font-black text-white text-center tracking-tight" style={{ fontFamily: "'Impact', sans-serif" }}>
+              <h2 className="text-2xl font-black text-white text-center tracking-tight" style={{ fontFamily: "'Impact', sans-serif" }}>
                 {featuredCombo?.name?.toUpperCase() || "PLATE"}
               </h2>
-              <h3 className="text-2xl font-black text-white text-center" style={{ fontFamily: "'Impact', sans-serif" }}>
+              <h3 className="text-xl font-black text-white text-center" style={{ fontFamily: "'Impact', sans-serif" }}>
                 COMBO
               </h3>
-              <p className="text-5xl font-black text-amber-300 mt-1" style={{ fontFamily: "'Impact', sans-serif" }}>
+              <p className="text-4xl font-black text-amber-300 mt-1" style={{ fontFamily: "'Impact', sans-serif" }}>
                 ${featuredCombo?.price?.toFixed(2) || "11.00"}
               </p>
-              <p className="text-white/80 text-sm mt-1 text-center">
+              <p className="text-white/80 text-xs mt-1 text-center">
                 {featuredCombo?.description || "1 Side & 2 Entrees"}
               </p>
             </div>
@@ -263,76 +259,97 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
               variant="ghost"
               size="icon"
               onClick={onClose}
-              className="absolute top-3 right-3 text-white hover:bg-red-700 h-9 w-9 z-20"
+              className="absolute top-2 right-2 text-white hover:bg-red-700 h-8 w-8 z-20"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </Button>
           </div>
 
-          {/* Right Menu Grid */}
-          <div className="flex-1 overflow-auto p-4">
+          {/* Right Menu Grid - Using CSS Grid with fixed row heights */}
+          <div className="flex-1 p-3 pb-6 overflow-hidden">
             {loading ? (
               <div className="flex items-center justify-center h-full">
                 <div className="text-white text-xl">Loading menu...</div>
               </div>
             ) : (
-              <div className="space-y-4">
-                {/* Combos Row */}
-                <div>
+              <div 
+                className="h-full grid gap-2"
+                style={{
+                  gridTemplateRows: "auto 1fr auto 1fr auto 1fr",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gridTemplateAreas: `
+                    "combo-header combo-header combo-header"
+                    "combos combos combos"
+                    "entree-header entree-header entree-header"
+                    "entrees entrees entrees"
+                    "sides-header apps-header drinks-header"
+                    "sides apps drinks"
+                  `,
+                }}
+              >
+                {/* Combos Section */}
+                <div style={{ gridArea: "combo-header" }}>
                   <CategoryHeader title="Combos" />
-                  <div className="grid grid-cols-3 gap-4">
-                    {combos.map((item) => (
-                      <MenuItemCard key={item.id} item={item} size="large" />
-                    ))}
-                  </div>
+                </div>
+                <div 
+                  style={{ gridArea: "combos" }}
+                  className="grid grid-cols-3 gap-x-2 gap-y-0 place-items-center"
+                >
+                  {combos.map((item) => (
+                    <MenuItemCard key={item.id} item={item} imageSize={84} />
+                  ))}
                 </div>
 
-                {/* Entrees Row */}
-                <div>
+                {/* Entrees Section */}
+                <div style={{ gridArea: "entree-header" }}>
                   <CategoryHeader title="Entrees" />
-                  <div className="grid grid-cols-5 gap-3">
-                    {displayEntrees.slice(0, 5).map((item) => (
-                      <MenuItemCard key={item.id} item={item} />
-                    ))}
-                  </div>
-                  {displayEntrees.length > 5 && (
-                    <div className="grid grid-cols-5 gap-3 mt-3">
-                      {displayEntrees.slice(5, 10).map((item) => (
-                        <MenuItemCard key={item.id} item={item} />
-                      ))}
-                    </div>
-                  )}
+                </div>
+                <div 
+                  style={{ gridArea: "entrees" }}
+                  className="grid grid-cols-5 grid-rows-2 gap-1 place-items-center"
+                >
+                  {displayEntrees.slice(0, 10).map((item) => (
+                    <MenuItemCard key={item.id} item={item} imageSize={64} />
+                  ))}
                 </div>
 
-                {/* Sides & Appetizers Row */}
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <CategoryHeader title="Sides" />
-                    <div className="grid grid-cols-2 gap-3">
-                      {displaySides.map((item) => (
-                        <MenuItemCard key={item.id} item={item} />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <CategoryHeader title="Appetizers" />
-                    <div className="grid grid-cols-2 gap-3">
-                      {displayAppetizers.map((item) => (
-                        <MenuItemCard key={item.id} item={item} />
-                      ))}
-                    </div>
-                  </div>
+                {/* Sides Section */}
+                <div style={{ gridArea: "sides-header" }}>
+                  <CategoryHeader title="Sides" />
+                </div>
+                <div 
+                  style={{ gridArea: "sides" }}
+                  className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
+                >
+                  {displaySides.slice(0, 4).map((item) => (
+                    <MenuItemCard key={item.id} item={item} imageSize={56} />
+                  ))}
                 </div>
 
-                {/* Drinks Row */}
-                <div>
+                {/* Appetizers Section */}
+                <div style={{ gridArea: "apps-header" }}>
+                  <CategoryHeader title="Appetizers" />
+                </div>
+                <div 
+                  style={{ gridArea: "apps" }}
+                  className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
+                >
+                  {displayAppetizers.slice(0, 4).map((item) => (
+                    <MenuItemCard key={item.id} item={item} imageSize={56} />
+                  ))}
+                </div>
+
+                {/* Drinks Section */}
+                <div style={{ gridArea: "drinks-header" }}>
                   <CategoryHeader title="Drinks" />
-                  <div className="grid grid-cols-4 gap-3">
-                    {displayDrinks.map((item) => (
-                      <MenuItemCard key={item.id} item={item} />
-                    ))}
-                  </div>
+                </div>
+                <div 
+                  style={{ gridArea: "drinks" }}
+                  className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
+                >
+                  {displayDrinks.slice(0, 4).map((item) => (
+                    <MenuItemCard key={item.id} item={item} imageSize={56} />
+                  ))}
                 </div>
               </div>
             )}
