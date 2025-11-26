@@ -1,65 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import {
-  AlertTriangle,
-  MonitorSmartphone,
-  Radio,
-  RefreshCw,
-  Settings2,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, MonitorSmartphone, RefreshCw, Sparkles } from "lucide-react";
 import { API_ENDPOINTS } from "../config";
 import { Product } from "../types";
 import pandaLogo from "../assets/panda-logo.svg";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/components/ui/utils";
 import { getMenuItemImage } from "@/utils/menuImages";
-
-type CategoryKey = "combos" | "entrees" | "sides" | "appetizers" | "drinks";
-
-const CATEGORY_META: Record<
+import {
+  CATEGORY_META,
+  DEFAULT_CATEGORY_VISIBILITY,
   CategoryKey,
-  { label: string; tagline: string; accent: string }
-> = {
-  combos: {
-    label: "Signature Combos",
-    tagline: "Best value picks",
-    accent: "from-amber-500 to-yellow-600",
-  },
-  entrees: {
-    label: "Entrees",
-    tagline: "Freshly wok'd classics",
-    accent: "from-[#C8102E] to-[#A00E25]",
-  },
-  sides: {
-    label: "Sides",
-    tagline: "Staples to pair with any entree",
-    accent: "from-amber-400 to-orange-600",
-  },
-  appetizers: {
-    label: "Appetizers",
-    tagline: "Shareables & add-ons",
-    accent: "from-amber-500 to-amber-700",
-  },
-  drinks: {
-    label: "Drinks",
-    tagline: "Fountain & bottled favorites",
-    accent: "from-neutral-900 to-neutral-700",
-  },
-};
-
-const DEFAULT_CATEGORY_VISIBILITY: Record<CategoryKey, boolean> = {
-  combos: true,
-  entrees: true,
-  sides: true,
-  appetizers: true,
-  drinks: true,
-};
+  MenuBoardSettings,
+  THEME_CHOICES,
+  loadMenuBoardSettings,
+  subscribeToMenuBoardSettings,
+} from "@/utils/menuBoardSettings";
 
 const COMBO_IMAGES: Record<number, string> = {
   1: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
@@ -70,12 +28,6 @@ const COMBO_IMAGES: Record<number, string> = {
 
 type BoardStatus = "idle" | "loading" | "live" | "error";
 
-const THEME_CHOICES = [
-  { id: "classic", label: "Panda Red", gradient: "from-[#C8102E] to-[#A00E25]" },
-  { id: "sunset", label: "Golden Hour", gradient: "from-amber-500 to-yellow-600" },
-  { id: "noir", label: "Midnight", gradient: "from-neutral-900 to-black" },
-] as const;
-
 interface MenuBoardProduct extends Product {
   availability?: boolean;
 }
@@ -85,18 +37,10 @@ export function MenuBoardPage() {
   const [status, setStatus] = useState<BoardStatus>("idle");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [refreshInterval, setRefreshInterval] = useState(15_000);
-  const [showUnavailable, setShowUnavailable] = useState(false);
-  const [highlightPopular, setHighlightPopular] = useState(true);
-  const [categoryVisibility, setCategoryVisibility] = useState<Record<CategoryKey, boolean>>(
-    DEFAULT_CATEGORY_VISIBILITY,
-  );
-  const [theme, setTheme] = useState<(typeof THEME_CHOICES)[number]["id"]>("classic");
-  const [highContrast, setHighContrast] = useState(false);
+  const [settings, setSettings] = useState<MenuBoardSettings>(() => loadMenuBoardSettings());
 
-  const normalizeCategory = (cat: string): CategoryKey => {
-    const map: Record<string, CategoryKey> = {
+  const normalizeCategory = (cat: string) => {
+    const map: Record<string, keyof typeof DEFAULT_CATEGORY_VISIBILITY> = {
       side: "sides",
       sides: "sides",
       entree: "entrees",
@@ -186,19 +130,24 @@ export function MenuBoardPage() {
   }, [fetchMenu]);
 
   useEffect(() => {
-    if (!autoRefresh) return;
-    const id = setInterval(() => fetchMenu(), refreshInterval);
+    const unsubscribe = subscribeToMenuBoardSettings((incoming) => setSettings(incoming));
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!settings.autoRefresh) return;
+    const id = setInterval(() => fetchMenu(), settings.refreshInterval);
     return () => clearInterval(id);
-  }, [autoRefresh, refreshInterval, fetchMenu]);
+  }, [settings.autoRefresh, settings.refreshInterval, fetchMenu]);
 
   const visibleProducts = useMemo(
     () =>
       products.filter(
         (item) =>
-          categoryVisibility[item.category as CategoryKey] &&
-          (showUnavailable || item.availability !== false),
+          settings.categoryVisibility[item.category as keyof typeof DEFAULT_CATEGORY_VISIBILITY] &&
+          (settings.showUnavailable || item.availability !== false),
       ),
-    [products, categoryVisibility, showUnavailable],
+    [products, settings.categoryVisibility, settings.showUnavailable],
   );
 
   const grouped = useMemo(() => {
@@ -221,16 +170,14 @@ export function MenuBoardPage() {
         : status === "error"
           ? "bg-red-500"
           : "bg-gray-300";
-
-  const refreshSeconds = Math.max(5, Math.round(refreshInterval / 1000));
-  const currentTheme = THEME_CHOICES.find((t) => t.id === theme) ?? THEME_CHOICES[0];
+  const currentTheme = THEME_CHOICES.find((t) => t.id === settings.theme) ?? THEME_CHOICES[0];
 
   return (
     <div
       className={cn(
         "kiosk min-h-screen bg-neutral-50 text-neutral-900",
-        highContrast && "high-contrast",
-        theme === "noir" && !highContrast ? "bg-neutral-950 text-white" : "",
+        settings.highContrast && "high-contrast",
+        settings.theme === "noir" && !settings.highContrast ? "bg-neutral-950 text-white" : "",
       )}
     >
       <header
@@ -280,11 +227,11 @@ export function MenuBoardPage() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[3fr_1fr] gap-6 p-6">
+      <div className="p-6">
         <ScrollArea className="h-[calc(100vh-9rem)]">
           <div className="space-y-4">
-            {(Object.keys(CATEGORY_META) as CategoryKey[])
-              .filter((key) => categoryVisibility[key])
+            {(Object.keys(CATEGORY_META) as (keyof typeof CATEGORY_META)[])
+              .filter((key) => settings.categoryVisibility[key])
               .map((key) => {
                 const items = grouped[key] || [];
                 const meta = CATEGORY_META[key];
@@ -309,7 +256,7 @@ export function MenuBoardPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 text-sm text-neutral-600">
-                        {highlightPopular && (
+                        {settings.highlightPopular && (
                           <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                             <Sparkles className="w-4 h-4" />
                             Popular highlighted
@@ -325,7 +272,9 @@ export function MenuBoardPage() {
                           key={item.id}
                           className={clsx(
                             "rounded-2xl border border-neutral-100/70 bg-white/90 shadow-sm p-4 flex flex-col gap-3 transition-all",
-                            highlightPopular && item.popular ? "ring-2 ring-amber-400 shadow-amber-200/50" : "",
+                            settings.highlightPopular && item.popular
+                              ? "ring-2 ring-amber-400 shadow-amber-200/50"
+                              : "",
                             item.availability === false ? "opacity-50 grayscale" : "",
                           )}
                         >
@@ -349,7 +298,7 @@ export function MenuBoardPage() {
                                 <MonitorSmartphone className="w-3 h-3" />
                                 {item.category}
                               </span>
-                              {item.popular && highlightPopular && (
+                              {item.popular && settings.highlightPopular && (
                                 <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold">
                                   <Sparkles className="w-3 h-3" />
                                   Crowd favorite
@@ -369,131 +318,13 @@ export function MenuBoardPage() {
                   </section>
                 );
               })}
-          </div>
-        </ScrollArea>
 
-        <div className="space-y-4 h-[calc(100vh-9rem)]">
-          <Card className="bg-white/80 backdrop-blur shadow-lg border-white/60">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings2 className="w-5 h-5 text-primary" />
-                Display controls
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <SettingRow
-                title="Auto refresh"
-                description={`Keeps the board live every ${refreshSeconds}s`}
-                control={
-                  <Switch checked={autoRefresh} onCheckedChange={(checked) => setAutoRefresh(Boolean(checked))} />
-                }
-              />
-              <SettingRow
-                title="Show unavailable items"
-                description="Keep sold-out items visible but dimmed"
-                control={
-                  <Switch
-                    checked={showUnavailable}
-                    onCheckedChange={(checked) => setShowUnavailable(Boolean(checked))}
-                  />
-                }
-              />
-              <SettingRow
-                title="Highlight popular"
-                description="Glow ring and badge for crowd favorites"
-                control={
-                  <Switch
-                    checked={highlightPopular}
-                    onCheckedChange={(checked) => setHighlightPopular(Boolean(checked))}
-                  />
-                }
-              />
-              <SettingRow
-                title="High contrast mode"
-                description="Uses kiosk accessibility styling"
-                control={
-                  <Switch
-                    checked={highContrast}
-                    onCheckedChange={(checked) => setHighContrast(Boolean(checked))}
-                  />
-                }
-              />
-
-              <div className="pt-2">
-                <p className="text-sm font-semibold mb-1">Refresh cadence</p>
-                <Slider
-                  value={[refreshSeconds]}
-                  min={5}
-                  max={60}
-                  onValueChange={(value) => setRefreshInterval(value[0] * 1000)}
-                />
-                <div className="flex justify-between text-xs text-neutral-500 mt-2">
-                  <span>5s</span>
-                  <span>{refreshSeconds}s</span>
-                  <span>60s</span>
-                </div>
-              </div>
-
-              <div className="pt-2 space-y-2">
-                <p className="text-sm font-semibold">Theme</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {THEME_CHOICES.map((choice) => (
-                    <button
-                      key={choice.id}
-                      className={clsx(
-                        "rounded-xl border border-neutral-200 px-3 py-2 text-left text-sm transition hover:border-primary",
-                        choice.id === theme ? "ring-2 ring-primary border-primary" : "",
-                      )}
-                      onClick={() => setTheme(choice.id)}
-                    >
-                      <span
-                        className={clsx(
-                          "block h-6 w-full rounded-full bg-gradient-to-r mb-2",
-                          choice.gradient,
-                        )}
-                      />
-                      {choice.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 backdrop-blur shadow-lg border-white/60">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Radio className="w-5 h-5 text-primary" />
-                Categories shown
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {(Object.keys(CATEGORY_META) as CategoryKey[]).map((key) => (
-                <div key={key} className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold">{CATEGORY_META[key].label}</p>
-                    <p className="text-xs text-neutral-500">{CATEGORY_META[key].tagline}</p>
-                  </div>
-                  <Switch
-                    checked={categoryVisibility[key]}
-                    onCheckedChange={(checked) =>
-                      setCategoryVisibility((prev) => ({ ...prev, [key]: Boolean(checked) }))
-                    }
-                  />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          {error && (
-            <Card className="bg-red-50 border-red-200 text-red-800">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+            {error && (
+              <div className="rounded-3xl bg-red-50 border border-red-200 text-red-800 p-6 shadow-lg">
+                <div className="flex items-center gap-2 text-lg font-semibold mb-2">
                   <AlertTriangle className="w-5 h-5" />
                   Live updates paused
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+                </div>
                 <p className="text-sm">{error}</p>
                 <Button
                   variant="outline"
@@ -503,31 +334,11 @@ export function MenuBoardPage() {
                 >
                   Try again
                 </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
       </div>
-    </div>
-  );
-}
-
-function SettingRow({
-  title,
-  description,
-  control,
-}: {
-  title: string;
-  description: string;
-  control: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <p className="text-sm font-semibold">{title}</p>
-        <p className="text-xs text-neutral-500">{description}</p>
-      </div>
-      {control}
     </div>
   );
 }
