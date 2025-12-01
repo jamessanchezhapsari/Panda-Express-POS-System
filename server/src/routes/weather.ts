@@ -1,5 +1,3 @@
-declare module "node-fetch";
-
 import { Router } from "express";
 import fetch from "node-fetch";
 
