@@ -273,10 +273,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         clearTimeout(inactivityTimeoutRefVar.current);
       }
 
-      // Set new timeout for 20 seconds
+      // Set new timeout for 60 seconds
       const timeout = setTimeout(() => {
         setShowInactivityModal(true);
-      }, 20000); // 20 seconds
+      }, 60000); // 60 seconds
 
       inactivityTimeoutRefVar.current = timeout;
     };
@@ -346,10 +346,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(inactivityTimeoutRefVar.current);
     }
 
-    // Set new timeout for 20 seconds
+    // Set new timeout for 60 seconds
     const timeout = setTimeout(() => {
       setShowInactivityModal(true);
-    }, 20000);
+    }, 60000);
 
     inactivityTimeoutRefVar.current = timeout;
   };

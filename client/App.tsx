@@ -28,6 +28,9 @@ const ManagerPage = lazy(() =>
   import("./pages/ManagerPage").then((mod) => ({ default: mod.ManagerPage })),
 );
 const KitchenPage = lazy(() => import("./pages/KitchenPage"));
+const MenuBoardPage = lazy(() =>
+  import("./pages/MenuBoardPage").then((mod) => ({ default: mod.MenuBoardPage })),
+);
 
 // Gateway page with navigation
 function GatewayRoute() {
