@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, MonitorSmartphone } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
@@ -41,7 +41,6 @@ import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
 import { InventoryTab } from "./manager/InventoryTab";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
-import { MenuBoardSettingsTab } from "./manager/MenuBoardSettingsTab";
 
 interface ManagerDashboardProps {
   orders: Order[];
@@ -770,10 +769,6 @@ export function ManagerDashboard({
                 <UtensilsCrossed className="w-4 h-4" />
                 Menu
               </TabsTrigger>
-              <TabsTrigger value="menu-board" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                <MonitorSmartphone className="w-4 h-4" />
-                Menu Board
-              </TabsTrigger>
               <TabsTrigger value="inventory" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <Package className="w-4 h-4" />
                 Inventory
@@ -1211,10 +1206,6 @@ export function ManagerDashboard({
               onEditIngredients={() => setShowIngredientsDialog({open: true, id: null})}
               onToggleMenuAvailability={toggleMenuAvailability}
             />
-          </TabsContent>
-
-          <TabsContent value="menu-board" className="mt-0">
-            <MenuBoardSettingsTab />
           </TabsContent>
 
           <TabsContent value="inventory" className="mt-0">
