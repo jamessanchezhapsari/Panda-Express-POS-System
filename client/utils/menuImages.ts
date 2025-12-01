@@ -28,7 +28,7 @@ export const menuImageMap: { [key: string]: string } = {
   "Black Pepper Chicken":
     "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_BlackPepperChicken.png",
   "String Bean Chicken Breast":
-    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_StringBeanChickenBreast.png",
+    "https://nomnom-files.pandaexpress.com/global/assets/modifiers/ChickenBreast_StringBeanChickenBreast.png",
 
   // Sides
   "White Steamed Rice":

@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Store, UserCog, LayoutGrid } from "lucide-react";
 import { Store, UserCog, Languages, Accessibility } from "lucide-react";
 import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { useTTSButton } from "@/hooks/useTTSButton";
 import pandaLogo from "../assets/panda-logo.svg";
+import { MenuBoardSheet } from "@/components/MenuBoardSheet";
 
 interface DemoGatewayPageProps {
   onSelectKiosk: () => void;
@@ -11,6 +14,7 @@ interface DemoGatewayPageProps {
 }
 
 export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayPageProps) {
+  const [menuBoardOpen, setMenuBoardOpen] = useState(false);
   const { textToSpeechEnabled } = useTextToSpeech();
   const startOrderHandler = useTTSButton(onSelectKiosk, "Start Order");
   const loginHandler = useTTSButton(onSelectCashier, "Login");
@@ -88,19 +92,17 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
         </div>
       </main>
 
-      {/* Footer
-      <footer className="border-t p-6">
-        <div className="flex items-center justify-center gap-8">
-          <Button variant="ghost" size="lg" className="h-14 gap-2">
-            <Languages className="w-5 h-5" />
-            Language
-          </Button>
-          <Button variant="ghost" size="lg" className="h-14 gap-2">
-            <Accessibility className="w-5 h-5" />
-            Accessibility
-          </Button>
-        </div>
-      </footer> */}
+      {/* Floating Menu Board Button */}
+      <Button
+        onClick={() => setMenuBoardOpen(true)}
+        className="fixed bottom-4 right-4 h-12 px-4 bg-[#C8102E] hover:bg-[#a00d24] text-white shadow-lg rounded-full flex items-center gap-2"
+      >
+        <LayoutGrid className="w-5 h-5" />
+        <span className="font-medium">Menu</span>
+      </Button>
+
+      {/* Menu Board Sheet */}
+      <MenuBoardSheet open={menuBoardOpen} onClose={() => setMenuBoardOpen(false)} />
     </div>
   );
 }
