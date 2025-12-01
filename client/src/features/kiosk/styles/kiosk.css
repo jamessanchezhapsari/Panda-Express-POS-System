@@ -201,20 +201,29 @@
   opacity: 1 !important;
 }
 
-/* Images - grayscale with high contrast */
+/* Images - keep original colors with border */
 .kiosk.high-contrast img {
-  filter: grayscale(100%) contrast(150%) brightness(1.2) !important;
   border: 3px solid #fff !important;
 }
 
-/* Remove blur effects */
+/* Remove dark overlays on images */
+.kiosk.high-contrast .bg-gradient-to-t,
+.kiosk.high-contrast .bg-gradient-to-r,
+.kiosk.high-contrast .bg-gradient-to-l,
+.kiosk.high-contrast [class*="from-black"] {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Remove blur effects on background decorations only */
 .kiosk.high-contrast .blur-\[150px\],
 .kiosk.high-contrast .blur-\[100px\],
-.kiosk.high-contrast .blur-3xl,
+.kiosk.high-contrast .blur-3xl {
+  display: none !important;
+}
+
 .kiosk.high-contrast .backdrop-blur-sm {
-  filter: none !important;
   backdrop-filter: none !important;
-  opacity: 0 !important;
 }
 
 /* Focus indicators */
@@ -222,6 +231,52 @@
 .kiosk.high-contrast input:focus {
   outline: 4px solid #ffff00 !important;
   outline-offset: 2px !important;
+}
+
+/* Selected items - high visibility with proper contrast */
+.kiosk.high-contrast .border-primary,
+.kiosk.high-contrast [class*="border-primary"] {
+  border-color: #0066ff !important;
+  border-width: 4px !important;
+}
+
+.kiosk.high-contrast .bg-primary\/10,
+.kiosk.high-contrast [class*="bg-primary"] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 4px solid #0066ff !important;
+}
+
+.kiosk.high-contrast .text-primary,
+.kiosk.high-contrast [class*="text-primary"] {
+  color: #0066ff !important;
+  font-weight: 700 !important;
+}
+
+/* Ring colors for selected indicators */
+.kiosk.high-contrast .ring-white,
+.kiosk.high-contrast [class*="ring-white"] {
+  --tw-ring-color: #0066ff !important;
+}
+
+.kiosk.high-contrast .bg-primary {
+  background-color: #0066ff !important;
+  color: #ffffff !important;
+}
+
+.kiosk.high-contrast .text-primary-foreground {
+  color: #ffffff !important;
+}
+
+/* Ensure checkmarks and icons on selected items are visible */
+.kiosk.high-contrast .bg-primary svg,
+.kiosk.high-contrast [class*="bg-primary"] svg {
+  color: #ffffff !important;
+}
+
+/* Muted text should still be visible */
+.kiosk.high-contrast .text-muted-foreground {
+  color: #cccccc !important;
 }
 
 /* =============================================

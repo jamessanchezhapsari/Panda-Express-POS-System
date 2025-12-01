@@ -6,6 +6,7 @@ import { AlertCircle, Clock } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 
 interface InactivityModalProps {
   open: boolean;
@@ -14,9 +15,10 @@ interface InactivityModalProps {
 }
 
 export function InactivityModal({ open, onInteract, onTimeout }: InactivityModalProps) {
-  const [countdown, setCountdown] = useState(10);
+  const [countdown, setCountdown] = useState(60);
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
   const dialogClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -32,6 +34,20 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
       }, 100);
     }
   }, [open, currentLang]);
+
+  // Announce when modal opens
+  useEffect(() => {
+    if (open && textToSpeechEnabled) {
+      const translations: Record<string, string> = {
+        en: "Are you still there?",
+        es: "¿Sigues ahí?",
+        fr: "Êtes-vous toujours là?",
+        zh: "你还在吗？"
+      };
+      const message = translations[currentLang] || translations.en;
+      speak(message, true, currentLang);
+    }
+  }, [open, textToSpeechEnabled, speak, currentLang]);
 
   useEffect(() => {
     if (!open) {
@@ -59,12 +75,12 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
   const handleInteract = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    setCountdown(10);
+    setCountdown(60);
     onInteract();
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setCountdown(10); onInteract(); } }}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { setCountdown(60); onInteract(); } }}>
       <DialogContent
         className={`${dialogClasses} w-full sm:max-w-xl p-0 flex flex-col pointer-events-none min-h-0 max-h-[90vh] overflow-y-auto`}
         style={{ maxHeight: 'min(90vh, 700px)' }}

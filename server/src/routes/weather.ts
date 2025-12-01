@@ -60,17 +60,23 @@ r.get("/", async (req, res) => {
           `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`
         );
         const geoData = (await geoResponse.json()) as any;
-        
+
         if (geoData.address) {
           // Try to get city, town, or village name
-          const city = geoData.address.city || geoData.address.town || geoData.address.village || geoData.address.county;
+          const city =
+            geoData.address.city ||
+            geoData.address.town ||
+            geoData.address.village ||
+            geoData.address.county;
           const state = geoData.address.state;
           locationName = state ? `${city}, ${state}` : city || locationName;
         }
       } catch (geoError) {
         console.error("Geolocation error:", geoError);
         // Fall back to coordinates if reverse geocoding fails
-        locationName = `${parseFloat(lat).toFixed(2)}, ${parseFloat(lon).toFixed(2)}`;
+        locationName = `${parseFloat(lat).toFixed(2)}, ${parseFloat(
+          lon
+        ).toFixed(2)}`;
       }
     }
 

@@ -1,4 +1,5 @@
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 
 interface AccessibilityDialogProps {
   open: boolean;
@@ -17,6 +18,11 @@ export default function AccessibilityDialog({ open, onClose }: AccessibilityDial
     maxTextSize,
   } = useAccessibility();
 
+  const {
+    textToSpeechEnabled,
+    setTextToSpeechEnabled,
+  } = useTextToSpeech();
+
   if (!open) return null;
 
   return (
@@ -33,6 +39,30 @@ export default function AccessibilityDialog({ open, onClose }: AccessibilityDial
         </h2>
 
         <div className="space-y-4">
+
+          {/* TEXT-TO-SPEECH */}
+          <button
+            onClick={() => setTextToSpeechEnabled(!textToSpeechEnabled)}
+            className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-2xl font-bold" data-i18n>
+                  Text to Speech
+                </div>
+                <div className="text-white/70" data-i18n>
+                  Audio reading of text and buttons
+                </div>
+              </div>
+              <div
+                className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
+                  textToSpeechEnabled ? "bg-green-500" : "bg-neutral-600"
+                }`}
+              >
+                <span className="text-2xl">{textToSpeechEnabled ? "✓" : "○"}</span>
+              </div>
+            </div>
+          </button>
 
           {/* HIGH CONTRAST */}
           <button

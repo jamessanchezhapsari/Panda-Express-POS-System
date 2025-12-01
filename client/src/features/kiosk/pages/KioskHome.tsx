@@ -1,11 +1,13 @@
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
 import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { useLanguage } from "../../../../contexts/LanguageContext";
 import { useAccessibility } from "../../../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../../../contexts/TextToSpeechContext";
+import { useTTSButton } from "../../../../hooks/useTTSButton";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
@@ -65,6 +67,12 @@ export function KioskHome() {
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
+  
+  // Track click state for language buttons with TTS
+  const languageClickCountRef = useRef<Record<string, number>>({});
+  const languageClickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  const accessibilityResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
   const navigate = useNavigate();
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
@@ -73,7 +81,29 @@ export function KioskHome() {
     highContrast,
     colorBlindMode,
     textSize,
+    resetToDefaults: resetAccessibility
   } = useAccessibility();
+  const { textToSpeechEnabled, speak, resetToDefaults: resetTTS } = useTextToSpeech();
+  
+  const handleStartOrder = useCallback(() => {
+    navigate("/kiosk/order");
+  }, [navigate]);
+  
+  const startOrderHandler = useTTSButton(handleStartOrder, "Start Order");
+  
+  const handleEarnPointsClick = useCallback(() => {
+    if (customer) {
+      navigate("/kiosk/order");
+    } else {
+      setOpenSignIn(true);
+    }
+  }, [customer, navigate]);
+  
+  const earnPointsText = customer 
+    ? `Welcome, ${customer.full_name.split(" ")[0]}! Ready to order?` 
+    : "Earn Points - Panda Rewards";
+  const earnPointsHandler = useTTSButton(handleEarnPointsClick, earnPointsText);
+  
   const hasRedirected = useRef(false);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
@@ -254,21 +284,62 @@ export function KioskHome() {
   }, [dishes.length]);
 
   // Handle language reset after 20 seconds of inactivity
-  const handleLanguageSelect = async (langCode: string) => {
-    setShowLanguageMenu(false);
+  const handleLanguageSelect = async (langCode: string, langLabel: string) => {
     if (langCode === currentLang) return;
-    await setLanguage(langCode);
+    
+    // If TTS is disabled, change language immediately
+    if (!textToSpeechEnabled) {
+      setShowLanguageMenu(false);
+      await setLanguage(langCode);
 
-    // Clear any previous timeout
-    if (languageResetTimeoutRef.current) {
-      clearTimeout(languageResetTimeoutRef.current);
+      if (languageResetTimeoutRef.current) {
+        clearTimeout(languageResetTimeoutRef.current);
+      }
+
+      if (langCode !== "en") {
+        languageResetTimeoutRef.current = setTimeout(async () => {
+          await setLanguage("en");
+          resetAccessibility();
+        }, 30000);
+      }
+      return;
     }
 
-    // If language is not English, set timeout to reset to English after 20 seconds
-    if (langCode !== "en") {
-      languageResetTimeoutRef.current = setTimeout(async () => {
-        await setLanguage("en");
-      }, 20000); // 20 seconds
+    const itemKey = `lang-${langCode}`;
+    const currentCount = languageClickCountRef.current[itemKey] || 0;
+    languageClickCountRef.current[itemKey] = currentCount + 1;
+
+    if (currentCount === 0) {
+      console.log(`[KioskHome] Speaking language: "${langLabel}" in ${langCode}`);
+      speak(langLabel, true, langCode);
+
+      if (languageClickTimeoutRef.current[itemKey]) {
+        clearTimeout(languageClickTimeoutRef.current[itemKey]);
+      }
+
+      languageClickTimeoutRef.current[itemKey] = setTimeout(() => {
+        languageClickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (currentCount === 1) {
+      if (languageClickTimeoutRef.current[itemKey]) {
+        clearTimeout(languageClickTimeoutRef.current[itemKey]);
+      }
+      languageClickCountRef.current[itemKey] = 0;
+      
+      setShowLanguageMenu(false);
+      await setLanguage(langCode);
+
+      if (languageResetTimeoutRef.current) {
+        clearTimeout(languageResetTimeoutRef.current);
+      }
+
+      if (langCode !== "en") {
+        languageResetTimeoutRef.current = setTimeout(async () => {
+          await setLanguage("en");
+          resetAccessibility();
+          resetTTS();
+        }, 30000);
+      }
     }
   };
 
@@ -284,18 +355,17 @@ export function KioskHome() {
     }
 
     const handleInteraction = () => {
-      // Clear existing timeout
       if (languageResetTimeoutRef.current) {
         clearTimeout(languageResetTimeoutRef.current);
       }
 
-      // Set new timeout for 20 seconds
       languageResetTimeoutRef.current = setTimeout(() => {
         setLanguage("en");
-      }, 20000);
+        resetAccessibility();
+        resetTTS();
+      }, 30000);
     };
 
-    // Start the timer
     handleInteraction();
 
     // Listen for clicks anywhere on the page
@@ -308,13 +378,52 @@ export function KioskHome() {
       document.removeEventListener("touchstart", handleInteraction);
       document.removeEventListener("keydown", handleInteraction);
     };
-  }, [currentLang, setLanguage]);
+  }, [currentLang, setLanguage, resetAccessibility, resetTTS]);
+
+  // Reset accessibility after 30 seconds of inactivity (only when accessibility features are enabled)
+  useEffect(() => {
+    const hasAccessibilityEnabled = highContrast || colorBlindMode || textSize > 0;
+    
+    if (!hasAccessibilityEnabled) {
+      if (accessibilityResetTimeoutRef.current) {
+        clearTimeout(accessibilityResetTimeoutRef.current);
+        accessibilityResetTimeoutRef.current = null;
+      }
+      return;
+    }
+
+    const handleInteraction = () => {
+      if (accessibilityResetTimeoutRef.current) {
+        clearTimeout(accessibilityResetTimeoutRef.current);
+      }
+
+      accessibilityResetTimeoutRef.current = setTimeout(() => {
+        resetAccessibility();
+        resetTTS();
+      }, 30000);
+    };
+
+    handleInteraction();
+
+    document.addEventListener("click", handleInteraction);
+    document.addEventListener("touchstart", handleInteraction);
+    document.addEventListener("keydown", handleInteraction);
+
+    return () => {
+      document.removeEventListener("click", handleInteraction);
+      document.removeEventListener("touchstart", handleInteraction);
+      document.removeEventListener("keydown", handleInteraction);
+    };
+  }, [highContrast, colorBlindMode, textSize, resetAccessibility, resetTTS]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
       if (languageResetTimeoutRef.current) {
         clearTimeout(languageResetTimeoutRef.current);
+      }
+      if (accessibilityResetTimeoutRef.current) {
+        clearTimeout(accessibilityResetTimeoutRef.current);
       }
     };
   }, []);
@@ -438,7 +547,7 @@ export function KioskHome() {
           {/* Right Half - Action Buttons */}
           <div className="flex flex-col gap-4 h-full justify-center">
             <button
-              onClick={() => navigate("/kiosk/order")}
+              onClick={startOrderHandler}
               className="group relative w-full h-32 bg-gradient-to-r from-[#C8102E] to-[#A00E25] rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(200,16,46,0.4)] hover:shadow-[0_20px_60px_rgba(200,16,46,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-white/20"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
@@ -452,13 +561,7 @@ export function KioskHome() {
             </button>
 
             <button
-              onClick={() => {
-                if (customer) {
-                  navigate("/kiosk/order");
-                } else {
-                  setOpenSignIn(true);
-                }
-              }}
+              onClick={earnPointsHandler}
               className="group relative w-full h-32 bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(217,119,6,0.4)] hover:shadow-[0_20px_60px_rgba(217,119,6,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-amber-400/30"
             >
               <div className="absolute inset-0 opacity-30">
@@ -497,7 +600,12 @@ export function KioskHome() {
               </button>
 
               <button
-                onClick={() => setShowAccessibilityMenu(!showAccessibilityMenu)}
+                onClick={() => {
+                  if (textToSpeechEnabled) {
+                    speak("Accessibility Options");
+                  }
+                  setShowAccessibilityMenu(!showAccessibilityMenu);
+                }}
                 className="group relative h-24 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/0 via-[#C8102E]/10 to-[#C8102E]/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
@@ -542,7 +650,7 @@ export function KioskHome() {
               ].map(lang => (
                 <button
                   key={lang.code}
-                  onClick={() => handleLanguageSelect(lang.code)}
+                  onClick={() => handleLanguageSelect(lang.code, lang.label)}
                   disabled={lang.code === currentLang}
                   className={`w-full bg-gradient-to-r rounded-2xl p-6 text-left hover:scale-[1.02] transition-all ${
                     lang.code === currentLang

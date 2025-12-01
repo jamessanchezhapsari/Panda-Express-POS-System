@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../contexts/TextToSpeechContext";
 import { translatePage } from "../utils/translate";
 import {
   getMenuItemsByCategory,
@@ -112,6 +113,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const { customer, updatePoints, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
+  const { textToSpeechEnabled, resetToDefaults: resetTTSToDefaults } = useTextToSpeech();
 
   // Menu items state
   const [sideItems, setSideItems] = useState<Product[]>([]);
@@ -209,9 +211,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
   const resetAccessibilityAndLanguage = useCallback(() => {
     resetToDefaults();
+    resetTTSToDefaults();
     localStorage.setItem("kiosk-language", "en");
     setLanguage("en");
-  }, [resetToDefaults, setLanguage]);
+  }, [resetToDefaults, resetTTSToDefaults, setLanguage]);
 
   const navigateToGateway = useCallback(() => {
     resetAccessibilityAndLanguage();
@@ -270,10 +273,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         clearTimeout(inactivityTimeoutRefVar.current);
       }
 
-      // Set new timeout for 20 seconds
+      // Set new timeout for 60 seconds
       const timeout = setTimeout(() => {
         setShowInactivityModal(true);
-      }, 20000); // 20 seconds
+      }, 60000); // 60 seconds
 
       inactivityTimeoutRefVar.current = timeout;
     };
@@ -343,10 +346,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(inactivityTimeoutRefVar.current);
     }
 
-    // Set new timeout for 20 seconds
+    // Set new timeout for 60 seconds
     const timeout = setTimeout(() => {
       setShowInactivityModal(true);
-    }, 20000);
+    }, 60000);
 
     inactivityTimeoutRefVar.current = timeout;
   };
@@ -434,8 +437,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setBuildItemOpen(false);
   };
 
-  const handleQuickAddProduct = (product: Product) => {
-    addItemToCart({ product, quantity: 1 });
+  const handleQuickAddProduct = (product: Product, quantity: number) => {
+    addItemToCart({ product, quantity });
     toast.success(translateDynamicString("Added to cart!", currentLang));
   };
 
@@ -571,9 +574,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }
 
       console.log(`[KioskFlowManager] Order success! Points earned: ${earned}`);
-      // Redirect to home after 7 seconds
+      // Redirect to home after 7 seconds (or 12 seconds if TTS is enabled)
+      const timeoutDuration = textToSpeechEnabled ? 12000 : 7000;
       const redirectTimeout = setTimeout(async () => {
-        console.log(`[KioskFlowManager] 7 second timeout on success screen - redirecting to home and logging off`);
+        console.log(`[KioskFlowManager] ${timeoutDuration/1000} second timeout on success screen - redirecting to home and logging off`);
         setCart([]);
         setShowUpsell(true);
         setSuccessOpen(false);
@@ -584,7 +588,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         }
         // Return kiosk to gateway with default accessibility/accessibility
         navigateToGateway();
-      }, 7000); // 7 seconds
+      }, timeoutDuration);
       setRedirectTimeoutId(redirectTimeout);
 
       if (orderId) {
@@ -604,6 +608,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       setCheckoutOpen(false);
       setSuccessOpen(true);
 
+      const timeoutDuration = textToSpeechEnabled ? 12000 : 7000;
       const redirectTimeout = setTimeout(async () => {
         setCart([]);
         setShowUpsell(true);
@@ -614,7 +619,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           await logout();
         }
         navigateToGateway();
-      }, 7000); // 7 seconds
+      }, timeoutDuration);
       setRedirectTimeoutId(redirectTimeout);
     }
     finally {
