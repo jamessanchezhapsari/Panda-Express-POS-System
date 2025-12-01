@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { ItemCard } from "./ItemCard";
@@ -6,7 +6,8 @@ import { Product } from "@/components/ProductCard";
 import { isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAccessibility } from "@/contexts/AccessibilityContext";
-import { translatePage } from "@/utils/translate";
+import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
+import { translatePage, getTranslatedText } from "@/utils/translate";
 
 const textMap: Record<string, Record<string, string>> = {
   "Tap an item to add it to your cart": {
@@ -44,12 +45,71 @@ export function QuickAddSheet({
 }: QuickAddSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+  
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  
   const accessibilityClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
     colorBlindMode ? "color-blind" : "",
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
+
+  useEffect(() => {
+    if (open && textToSpeechEnabled) {
+      Promise.all([
+        getTranslatedText(title, currentLang),
+        subtitle ? getTranslatedText(subtitle, currentLang) : Promise.resolve("")
+      ]).then(([translatedTitle, translatedSubtitle]) => {
+        speak(`${translatedTitle}. ${translatedSubtitle || ""}`, true, currentLang);
+      });
+    }
+  }, [open, textToSpeechEnabled, title, subtitle, speak, currentLang]);
+
+  // Handle product selection with TTS double-click support
+  const handleProductClick = (product: Product) => {
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      onSelectProduct(product);
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const itemKey = `product-${product.id}`;
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      if (currentLang === "en") {
+        speak(product.name, true, currentLang);
+      } else {
+        getTranslatedText(product.name, currentLang).then(translatedName => {
+          console.log(`[QuickAddSheet] Speaking product: "${product.name}" -> "${translatedName}" in ${currentLang}`);
+          speak(translatedName, true, currentLang);
+        });
+      }
+
+      // Clear any existing timeout for this item
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+
+      // Set timeout to reset click count
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      // Second click: perform the action
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onSelectProduct(product);
+    }
+  };
 
   useEffect(() => {
     if (!open || loading || currentLang === "en") return;
@@ -91,17 +151,19 @@ export function QuickAddSheet({
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                {products.map((product) => (
-                  <ItemCard
-                    key={product.id}
-                    name={product.name}
-                    image={product.image}
-                    displayName={product.name}
-                    price={Number((product as any).price ?? NaN)}
-                    premium={isPremiumMenuItem(product)}
-                    onClick={() => onSelectProduct(product)}
-                  />
-                ))}
+                {products.map((product) => {
+                  return (
+                    <ItemCard
+                      key={product.id}
+                      name={product.name}
+                      image={product.image}
+                      displayName={product.name}
+                      price={Number((product as any).price ?? NaN)}
+                      premium={isPremiumMenuItem(product)}
+                      onClick={() => handleProductClick(product)}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>

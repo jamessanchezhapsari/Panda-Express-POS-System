@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { ItemCard } from "./ItemCard";
 import { Button } from "../ui/button";
@@ -11,8 +11,9 @@ import { Product } from "../../types";
 import { getMenuItemsByCategory, isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { API_ENDPOINTS } from "@/config";
-import { translatePage } from "@/utils/translate";
+import { translatePage, getTranslatedText } from "@/utils/translate";
 
 interface ComboType {
   id: number;
@@ -58,7 +59,10 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Back": { es: "Atrás", fr: "Retour", zh: "返回" },
   "Continue": { es: "Continuar", fr: "Continuer", zh: "继续" },
   "Add to Cart": { es: "Agregar al Carrito", fr: "Ajouter au Panier", zh: "添加到购物车" },
-  "selected": { es: "seleccionado", fr: "sélectionné", zh: "已选" }
+  "selected": { es: "seleccionado", fr: "sélectionné", zh: "已选" },
+  "of": { es: "de", fr: "de", zh: "的" },
+  "entrees": { es: "entradas", fr: "plats principaux", zh: "主菜" },
+  "entree": { es: "entrada", fr: "plat principal", zh: "主菜" }
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -94,6 +98,12 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const [loading, setLoading] = useState(true);
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+  
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  
   const accessibilityClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -171,21 +181,101 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const maxEntrees = comboConfig.num_entrees;
   const currentProgress = (step / 3) * 100;
 
+  // Announce step changes with text-to-speech
+  useEffect(() => {
+    if (!open || !textToSpeechEnabled || loading) return;
+    
+    if (step === 1) {
+      const sideCount = comboConfig.num_sides ?? 1;
+      const sideText = sideCount === 1 
+        ? translateDynamicString("Side", currentLang) 
+        : `${sideCount} ${translateDynamicString("Sides", currentLang)}`;
+      const chooseText = translateDynamicString("Choose Your Side", currentLang);
+      const tapText = translateDynamicString("Tap items to add to your order", currentLang);
+      speak(`${chooseText}. ${tapText}`, true, currentLang);
+    } else if (step === 2) {
+      const entreesNeeded = maxEntrees === 1 
+        ? translateDynamicString("Choose 1 Entree", currentLang)
+        : maxEntrees === 2 
+        ? translateDynamicString("Choose 2 Entrees", currentLang)
+        : translateDynamicString("Choose 3 Entrees", currentLang);
+      const tapText = translateDynamicString("Tap items to add to your order", currentLang);
+      speak(`${entreesNeeded}. ${tapText}`, true, currentLang);
+    } else if (step === 3) {
+      const reviewText = translateDynamicString("Review Your Order", currentLang);
+      speak(`${reviewText}`, true, currentLang);
+    }
+  }, [step, open, textToSpeechEnabled, loading, speak, maxEntrees, comboConfig.num_sides, currentLang]);
+
   const handleSelectSide = (side: Product) => {
-    const maxSides = comboConfig.num_sides ?? 1;
-    if (maxSides <= 1) {
-      setSelectedSides([side]);
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      const maxSides = comboConfig.num_sides ?? 1;
+      if (maxSides <= 1) {
+        setSelectedSides([side]);
+        return;
+      }
+
+      if (selectedSides.length < maxSides) {
+        setSelectedSides([...selectedSides, side]);
+      } else {
+        const newSides = [...selectedSides];
+        newSides[newSides.length - 1] = side;
+        setSelectedSides(newSides);
+      }
       return;
     }
 
-    // For multi-side combos, allow adding up to maxSides (allow duplicates)
-    if (selectedSides.length < maxSides) {
-      setSelectedSides([...selectedSides, side]);
-    } else {
-      // replace the last selected side if at capacity
-      const newSides = [...selectedSides];
-      newSides[newSides.length - 1] = side;
-      setSelectedSides(newSides);
+    // TTS is enabled: implement double-click behavior
+    const itemKey = `side-${side.id}`;
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      if (currentLang === "en") {
+        speak(side.name, true, currentLang);
+      } else {
+        getTranslatedText(side.name, currentLang).then(translatedName => {
+          console.log(`[BuildItemSheet] Speaking side: "${side.name}" -> "${translatedName}" in ${currentLang}`);
+          speak(translatedName, true, currentLang);
+        });
+      }
+
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+
+      const maxSides = comboConfig.num_sides ?? 1;
+      
+      // Perform the action
+      if (maxSides <= 1) {
+        setSelectedSides([side]);
+      } else if (selectedSides.length < maxSides) {
+        setSelectedSides([...selectedSides, side]);
+      } else {
+        const newSides = [...selectedSides];
+        newSides[newSides.length - 1] = side;
+        setSelectedSides(newSides);
+      }
+      
+      // Announce simple status
+      if (currentLang === "en") {
+        const message = "Side added";
+        speak(message, true, currentLang);
+      } else {
+        getTranslatedText("Side added", currentLang).then(translatedMessage => {
+          speak(translatedMessage, true, currentLang);
+        });
+      }
     }
   };
 
@@ -206,13 +296,77 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   };
 
   const handleSelectEntree = (entree: Product) => {
-    if (selectedEntrees.length < maxEntrees) {
-      setSelectedEntrees([...selectedEntrees, entree]);
-    } else {
-      // If at max capacity, replace the last selected entree
-      const newEntrees = [...selectedEntrees];
-      newEntrees[newEntrees.length - 1] = entree;
-      setSelectedEntrees(newEntrees);
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      if (selectedEntrees.length < maxEntrees) {
+        setSelectedEntrees([...selectedEntrees, entree]);
+      } else {
+        const newEntrees = [...selectedEntrees];
+        newEntrees[newEntrees.length - 1] = entree;
+        setSelectedEntrees(newEntrees);
+      }
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const itemKey = `entree-${entree.id}`;
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      if (currentLang === "en") {
+        speak(entree.name, true, currentLang);
+      } else {
+        getTranslatedText(entree.name, currentLang).then(translatedName => {
+          console.log(`[BuildItemSheet] Speaking entree: "${entree.name}" -> "${translatedName}" in ${currentLang}`);
+          speak(translatedName, true, currentLang);
+        });
+      }
+
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+
+      // Calculate the new count BEFORE performing the action
+      let newCount: number;
+      if (selectedEntrees.length < maxEntrees) {
+        newCount = selectedEntrees.length + 1;
+      } else {
+        newCount = maxEntrees;
+      }
+
+      // Perform the action
+      if (selectedEntrees.length < maxEntrees) {
+        setSelectedEntrees([...selectedEntrees, entree]);
+      } else {
+        const newEntrees = [...selectedEntrees];
+        newEntrees[newEntrees.length - 1] = entree;
+        setSelectedEntrees(newEntrees);
+      }
+      
+      // Announce with count
+      if (currentLang === "en") {
+        const message = `Entree added, ${newCount} of ${maxEntrees} items selected`;
+        speak(message, true, currentLang);
+      } else {
+        Promise.all([
+          getTranslatedText("Entree added", currentLang),
+          getTranslatedText("of", currentLang),
+          getTranslatedText("items selected", currentLang)
+        ]).then(([addedText, ofText, selectedText]) => {
+          const message = `${addedText}, ${newCount} ${ofText} ${maxEntrees} ${selectedText}`;
+          speak(message, true, currentLang);
+        });
+      }
     }
   };
 
@@ -236,6 +390,18 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     : selectedSides.length > 0;
   const canProceedStep2 = selectedEntrees.length === maxEntrees;
 
+  // Announce entree selection progress
+  useEffect(() => {
+    if (textToSpeechEnabled && step === 2 && selectedEntrees.length > 0) {
+      const count = selectedEntrees.length;
+      const entreePlural = count === 1 
+        ? translateDynamicString("entree", currentLang)
+        : translateDynamicString("entrees", currentLang);
+      const message = `${count} ${translateDynamicString("of", currentLang)} ${maxEntrees} ${entreePlural} ${translateDynamicString("selected", currentLang)}`;
+      speak(message, true, currentLang);
+    }
+  }, [selectedEntrees.length, textToSpeechEnabled, step, maxEntrees, currentLang, speak]);
+
   const handleNext = () => {
     if (step === 1 && canProceedStep1) {
       setStep(2);
@@ -258,6 +424,87 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
       setSelectedSides([]);
       setSelectedEntrees([]);
       setQuantity(1);
+    }
+  };
+
+  // TTS-aware wrapper for Add to Cart button
+  const handleAddToCartWithTTS = () => {
+    const total = calculateTotal();
+    const addToCartText = translateDynamicString("Add to Cart", currentLang);
+    const totalText = translateDynamicString("Total", currentLang);
+    const buttonText = `${addToCartText}. ${totalText}: $${total.toFixed(2)}`;
+    
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      handleAddToCartClick();
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const itemKey = 'add-to-cart-button';
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      speak(buttonText, true, currentLang);
+
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+
+      // Set timeout to reset click count
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      // Second click: perform the action
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      handleAddToCartClick();
+    }
+  };
+
+  // TTS-aware wrapper for Continue/Next button
+  const handleNextWithTTS = () => {
+    const canProceed = step === 1 ? canProceedStep1 : canProceedStep2;
+    if (!canProceed) return;
+
+    const continueText = translateDynamicString("Continue", currentLang);
+    const buttonText = step === 1 
+      ? continueText
+      : `${continueText}. ${selectedEntrees.length} ${translateDynamicString("of", currentLang)} ${maxEntrees} ${translateDynamicString("selected", currentLang)}`;
+    
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      handleNext();
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const itemKey = 'continue-button';
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      speak(buttonText, true, currentLang);
+
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+
+      // Set timeout to reset click count
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      // Second click: perform the action
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      handleNext();
     }
   };
 
@@ -540,7 +787,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             <Button
               size="sm"
               className="flex-1 h-10 text-sm shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-              onClick={handleNext}
+              onClick={handleNextWithTTS}
               disabled={step === 1 ? !canProceedStep1 : !canProceedStep2}
             >
               {step === 1
@@ -552,7 +799,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
             <Button
               size="sm"
               className="flex-1 h-10 text-sm shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-              onClick={handleAddToCartClick}
+              onClick={handleAddToCartWithTTS}
             >
               {translateDynamicString("Add to Cart", currentLang)} • ${calculateTotal().toFixed(2)}
             </Button>

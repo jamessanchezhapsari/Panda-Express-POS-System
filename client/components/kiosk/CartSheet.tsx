@@ -5,10 +5,11 @@ import { ScrollArea } from "../ui/scroll-area";
 import { QuantityStepper } from "./QuantityStepper";
 import { Separator } from "../ui/separator";
 import { Trash2, Plus } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { translatePage } from "@/utils/translate";
 
 // const productNameTranslations: Record<string, Record<string, string>> = {
@@ -85,6 +86,11 @@ export function CartSheet({
 }: CartSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+  
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -94,6 +100,30 @@ export function CartSheet({
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
+
+  const handleCheckoutWithTTS = () => {
+    if (!textToSpeechEnabled) {
+      onCheckout();
+      return;
+    }
+    const itemKey = 'checkout-button';
+    const count = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = count + 1;
+
+    if (count === 0) {
+      const checkoutText = `${translateDynamicString("Checkout", currentLang)}. ${translateDynamicString("Total", currentLang)}: $${total.toFixed(2)}`;
+      speak(checkoutText, true, currentLang);
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (count === 1) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onCheckout();
+    }
+  };
 
   const aggregateSelections = (items: any[]) => {
     const counts: Record<string, { name: string; count: number }> = {};
@@ -273,7 +303,7 @@ export function CartSheet({
               <Button
                 size="lg"
                 className="h-14 flex-1 text-lg"
-                onClick={onCheckout}
+                onClick={handleCheckoutWithTTS}
               >
                 {translateDynamicString("Checkout", currentLang)} • ${total.toFixed(2)}
               </Button>

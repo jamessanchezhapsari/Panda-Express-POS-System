@@ -5,6 +5,8 @@ import { Badge } from "../ui/badge";
 import { ImageWithFallback } from "../figma/ImageWithFallback";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
+import { useEffect, useRef } from "react";
 import KitchenDisplay from "../kitchen/OrderQueue";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
@@ -36,12 +38,85 @@ interface UpsellSheetProps {
 export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+  
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
     colorBlindMode ? "color-blind" : "",
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
+
+  // Announce when sheet opens
+  useEffect(() => {
+    if (open && textToSpeechEnabled) {
+      const announcement = `${translateDynamicString("Complete Your Meal?", currentLang)} ${translateDynamicString("Drink & Appetizer Combo", currentLang)} ${translateDynamicString("Bundle Price", currentLang)} $6.99. ${translateDynamicString("Save", currentLang)} $1.51`;
+      speak(announcement, true, currentLang);
+    }
+  }, [open, textToSpeechEnabled, speak, currentLang]);
+
+  // TTS-aware wrapper for Add to Order button
+  const handleAddBundleWithTTS = () => {
+    if (!textToSpeechEnabled) {
+      onAddBundle();
+      return;
+    }
+
+    const itemKey = 'add-bundle-button';
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      const announcement = `${translateDynamicString("Add to Order", currentLang)}. $6.99`;
+      speak(announcement, true, currentLang);
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onAddBundle();
+    }
+  };
+
+  // TTS-aware wrapper for No Thanks button
+  const handleSkipWithTTS = () => {
+    if (!textToSpeechEnabled) {
+      onSkip();
+      return;
+    }
+
+    const itemKey = 'skip-button';
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      const announcement = translateDynamicString("No Thanks", currentLang);
+      speak(announcement, true, currentLang);
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onSkip();
+    }
+  };
+  
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onSkip()}>
       <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-3xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
@@ -118,7 +193,7 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                     <Button 
                       size="lg"
                       className="w-full h-14 text-lg"
-                      onClick={onAddBundle}
+                      onClick={handleAddBundleWithTTS}
                     >
                       {translateDynamicString("Add to Order", currentLang)} • $6.99
                     </Button>
@@ -126,7 +201,7 @@ export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
                       variant="ghost"
                       size="lg"
                       className="w-full h-14 text-lg"
-                      onClick={onSkip}
+                      onClick={handleSkipWithTTS}
                     >
                       {translateDynamicString("No Thanks", currentLang)}
                     </Button>

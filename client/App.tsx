@@ -7,6 +7,7 @@ import { CustomerProvider } from "./contexts/CustomerContext";
 import { OrderProvider, useOrders } from "./contexts/OrderContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { AccessibilityProvider } from "./contexts/AccessibilityContext";
+import { TextToSpeechProvider } from "./contexts/TextToSpeechContext";
 import { KioskHome } from "./src/features/kiosk/pages/KioskHome";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
@@ -103,33 +104,34 @@ export default function App() {
   return (
     <BrowserRouter>
       <AccessibilityProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <CustomerProvider>
-              <OrderProvider>
-                <Suspense
-                  fallback={
-                    <div className="min-h-screen flex items-center justify-center">
-                      <p className="text-lg font-medium text-muted-foreground">Loading...</p>
-                    </div>
-                  }
-                >
-                  <Routes>
-                    <Route path="/" element={<PageTitle title="Gateway"><GatewayRoute /></PageTitle>} />
-                    <Route path="/kiosk" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
-                    <Route path="/kiosk/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
-                    <Route path="/login" element={<PageTitle title="Login"><LoginRoute /></PageTitle>} />
-                    <Route path="/cashier" element={<PageTitle title="Cashier"><CashierRoute /></PageTitle>} />
-                    <Route path="/manager" element={<PageTitle title="Manager"><ManagerRoute /></PageTitle>} />
-                    <Route path="/kitchen" element={<PageTitle title="Kitchen"><KitchenPage /></PageTitle>} />
-                    <Route path="/menu-board" element={<PageTitle title="Menu Board"><MenuBoardPage /></PageTitle>} />
-                  </Routes>
-                </Suspense>
-                <Toaster />
-              </OrderProvider>
-            </CustomerProvider>
-          </AuthProvider>
-        </LanguageProvider>
+        <TextToSpeechProvider>
+          <LanguageProvider>
+            <AuthProvider>
+              <CustomerProvider>
+                <OrderProvider>
+                  <Suspense
+                    fallback={
+                      <div className="min-h-screen flex items-center justify-center">
+                        <p className="text-lg font-medium text-muted-foreground">Loading...</p>
+                      </div>
+                    }
+                  >
+                    <Routes>
+                      <Route path="/" element={<PageTitle title="Gateway"><GatewayRoute /></PageTitle>} />
+                      <Route path="/kiosk" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
+                      <Route path="/kiosk/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
+                      <Route path="/login" element={<PageTitle title="Login"><LoginRoute /></PageTitle>} />
+                      <Route path="/cashier" element={<PageTitle title="Cashier"><CashierRoute /></PageTitle>} />
+                      <Route path="/manager" element={<PageTitle title="Manager"><ManagerRoute /></PageTitle>} />
+                      <Route path="/kitchen" element={<PageTitle title="Kitchen"><KitchenPage /></PageTitle>} />
+                    </Routes>
+                  </Suspense>
+                  <Toaster />
+                </OrderProvider>
+              </CustomerProvider>
+            </AuthProvider>
+          </LanguageProvider>
+        </TextToSpeechProvider>
       </AccessibilityProvider>
     </BrowserRouter>
   );

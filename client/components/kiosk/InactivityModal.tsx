@@ -6,6 +6,7 @@ import { AlertCircle, Clock } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 
 interface InactivityModalProps {
   open: boolean;
@@ -17,6 +18,7 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
   const [countdown, setCountdown] = useState(60);
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
   const dialogClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -32,6 +34,20 @@ export function InactivityModal({ open, onInteract, onTimeout }: InactivityModal
       }, 100);
     }
   }, [open, currentLang]);
+
+  // Announce when modal opens
+  useEffect(() => {
+    if (open && textToSpeechEnabled) {
+      const translations: Record<string, string> = {
+        en: "Are you still there?",
+        es: "¿Sigues ahí?",
+        fr: "Êtes-vous toujours là?",
+        zh: "你还在吗？"
+      };
+      const message = translations[currentLang] || translations.en;
+      speak(message, true, currentLang);
+    }
+  }, [open, textToSpeechEnabled, speak, currentLang]);
 
   useEffect(() => {
     if (!open) {
