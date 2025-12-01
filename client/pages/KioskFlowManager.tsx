@@ -437,8 +437,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setBuildItemOpen(false);
   };
 
-  const handleQuickAddProduct = (product: Product) => {
-    addItemToCart({ product, quantity: 1 });
+  const handleQuickAddProduct = (product: Product, quantity: number) => {
+    addItemToCart({ product, quantity });
     toast.success(translateDynamicString("Added to cart!", currentLang));
   };
 
