@@ -82,37 +82,14 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("accessibility-focus-visible", String(focusVisible));
   }, [focusVisible]);
 
-  // Apply enhanced focus styles when keyboard navigation is enabled
+  // Apply enhanced focus styles only when keyboard navigation is explicitly enabled
   useEffect(() => {
-    if (keyboardNavigation || focusVisible) {
+    if (keyboardNavigation) {
       document.body.classList.add("keyboard-navigation");
     } else {
       document.body.classList.remove("keyboard-navigation");
     }
-  }, [keyboardNavigation, focusVisible]);
-
-  // Detect keyboard vs mouse usage for focus visibility
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Tab") {
-        document.body.classList.add("keyboard-navigation");
-      }
-    };
-
-    const handleMouseDown = () => {
-      if (!keyboardNavigation && !focusVisible) {
-        document.body.classList.remove("keyboard-navigation");
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("mousedown", handleMouseDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("mousedown", handleMouseDown);
-    };
-  }, [keyboardNavigation, focusVisible]);
+  }, [keyboardNavigation]);
 
   return (
     <AccessibilityContext.Provider
