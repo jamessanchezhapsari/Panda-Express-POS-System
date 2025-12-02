@@ -15,14 +15,26 @@ interface ItemCardProps {
 const PREMIUM_LABEL = "+$1.30";
 
 export function ItemCard({ name, displayName, image, calories, premium, selected, price, onClick }: ItemCardProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <Card
-      className={`cursor-pointer transition-all active:scale-95 overflow-visible min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 ${
+      className={`cursor-pointer transition-all active:scale-95 overflow-visible min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 focus:outline-none focus-visible:ring-3 focus-visible:ring-[#C8102E] focus-visible:ring-offset-2 ${
         selected
           ? 'border-2 border-primary bg-primary/10 shadow-sm'
           : 'border-2 border-border hover:border-muted hover:shadow-lg'
       }`}
       onClick={onClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-pressed={selected}
+      aria-label={`${displayName || name}${premium ? ', premium item, plus $1.30' : ''}${price ? `, $${price.toFixed(2)}` : ''}${calories ? `, ${calories} calories` : ''}${selected ? ', selected' : ''}`}
     >
       {/* small top-right selected indicator like cashier layout */}
       {selected && (

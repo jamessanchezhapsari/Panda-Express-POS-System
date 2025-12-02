@@ -7,6 +7,7 @@ import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../contexts/TextToSpeechContext";
 import { useTTSButton } from "../hooks/useTTSButton";
+import { SkipLink } from "@/components/ui/SkipLink";
 import { API_ENDPOINTS } from "@/config";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -241,6 +242,9 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       ${highContrast ? 'high-contrast' : ''}
       ${colorBlindMode ? 'color-blind' : ''}
       text-size-${textSize}`}>
+      {/* Skip link for keyboard users */}
+      <SkipLink targetId="main-menu-content">Skip to menu</SkipLink>
+
       <KioskHeader
         onHome={onBackToGateway}
         showHomeButton
@@ -261,33 +265,39 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       )}
 
       <ScrollArea className="flex-1">
-        <div className="p-4 pb-24">
+        <main id="main-menu-content" className="p-4 pb-24" tabIndex={-1} aria-label="Menu categories">
           <div className="max-w-7xl mx-auto">
             <h1 className="text-center mb-6 text-2xl" data-i18n>What would you like today?</h1>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"
+              role="list"
+              aria-label="Available menu categories"
+            >
               {comboCards.map((c) => (
-                <CategoryTile
-                  key={`combo-${c.id}`}
-                  name={c.name}
-                  description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
-                  image={c.image}
-                  onClick={() => handleCategoryClick(c.id, c.name, c.description)}
-                />
+                <div key={`combo-${c.id}`} role="listitem">
+                  <CategoryTile
+                    name={c.name}
+                    description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
+                    image={c.image}
+                    onClick={() => handleCategoryClick(c.id, c.name, c.description)}
+                  />
+                </div>
               ))}
 
               {categoryCards.map((category) => (
-                <CategoryTile
-                  key={`cat-${category.id}`}
-                  name={category.name}
-                  description={`${category.description}${category.price ? ` • ${prices[category.id] ?? category.price}` : ""}`}
-                  image={category.image}
-                  onClick={() => handleCategoryClick(category.id, category.name, category.description)}
-                />
+                <div key={`cat-${category.id}`} role="listitem">
+                  <CategoryTile
+                    name={category.name}
+                    description={`${category.description}${category.price ? ` • ${prices[category.id] ?? category.price}` : ""}`}
+                    image={category.image}
+                    onClick={() => handleCategoryClick(category.id, category.name, category.description)}
+                  />
+                </div>
               ))}
             </div>
           </div>
-        </div>
+        </main>
       </ScrollArea>
 
       <CartButton
