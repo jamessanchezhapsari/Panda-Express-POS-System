@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { User } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { useSessionTimeout } from "../hooks/useSessionTimeout";
 
 interface AuthContextType {
   user: User | null;
@@ -17,6 +18,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+
+  const handleSessionExpiring = useCallback(() => {
+    toast.warning("Your session will expire in 1 minute. Click anywhere to stay logged in.", {
+      duration: 10000,
+    });
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    setUser(null);
+    toast.error("Your session has expired. Please log in again.");
+    navigate("/login");
+  }, [navigate]);
+
+  // Session timeout hook - only enabled when user is logged in
+  useSessionTimeout({
+    onSessionExpiring: handleSessionExpiring,
+    onSessionExpired: handleSessionExpired,
+    enabled: !!user,
+  });
 
   useEffect(() => {
     setIsLoading(false);

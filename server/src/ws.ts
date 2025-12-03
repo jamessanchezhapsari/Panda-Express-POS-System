@@ -190,4 +190,28 @@ export async function broadcastUnfinishedOrders() {
   }
 }
 
-export default { initWebSocket, broadcastUnfinishedOrders };
+// Broadcast kiosk status updates to all connected clients
+export async function broadcastKioskStatus() {
+  if (!wss) return;
+  try {
+    const result = await pool.query(
+      `SELECT id, name, location, status, last_ping, created_at, updated_at
+       FROM kiosk
+       ORDER BY id`
+    );
+
+    const payload = JSON.stringify({ type: "kiosks", data: result.rows });
+    wss.clients.forEach((client: WebSocket) => {
+      if (client.readyState === WebSocket.OPEN) client.send(payload);
+    });
+    console.log("[WS] Broadcasted kiosk status to all clients");
+  } catch (err) {
+    console.error("[WS] Failed to broadcast kiosk status:", err);
+  }
+}
+
+export default {
+  initWebSocket,
+  broadcastUnfinishedOrders,
+  broadcastKioskStatus,
+};

@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
     LOGIN: `${API_BASE_URL}/api/auth/login`,
     LOGOUT: `${API_BASE_URL}/api/auth/logout`,
     ME: `${API_BASE_URL}/api/auth/me`,
+    REFRESH: `${API_BASE_URL}/api/auth/refresh`,
   },
   MENU: {
     ALL: `${API_BASE_URL}/api/menu-items`,
@@ -90,5 +91,27 @@ export const API_ENDPOINTS = {
     LOGIN: `${API_BASE_URL}/api/customer/login`,
     LOGOUT: `${API_BASE_URL}/api/customer/logout`,
     ME: `${API_BASE_URL}/api/customer/me`,
+  },
+  KIOSK_MANAGEMENT: {
+    ALL: `${API_BASE_URL}/api/kiosk-management`,
+    BY_ID: (id: string | number) =>
+      `${API_BASE_URL}/api/kiosk-management/${id}`,
+    CREATE: `${API_BASE_URL}/api/kiosk-management`,
+    UPDATE_STATUS: (id: string | number) =>
+      `${API_BASE_URL}/api/kiosk-management/${id}/status`,
+    UPDATE: (id: string | number) =>
+      `${API_BASE_URL}/api/kiosk-management/${id}`,
+    DELETE: (id: string | number) =>
+      `${API_BASE_URL}/api/kiosk-management/${id}`,
+    HEARTBEAT: (id: string | number) =>
+      `${API_BASE_URL}/api/kiosk-management/${id}/heartbeat`,
+    STATUS: (id: string | number) =>
+      `${API_BASE_URL}/api/kiosk-management/${id}/status`,
+  },
+  KITCHEN: {
+    ORDERS: `${API_BASE_URL}/api/kitchen/orders`,
+    COMPLETE_ORDER: (id: string | number) =>
+      `${API_BASE_URL}/api/kitchen/orders/${id}/complete`,
+    VERIFY: `${API_BASE_URL}/api/kitchen/verify`,
   },
 } as const;

@@ -11,8 +11,12 @@ import {
   SalesByItem,
   ProductUse,
 } from "../types.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
+
+// All manager routes require manager or admin role
+router.use(requireAuth(["manager", "admin"]));
 
 // HELPER FUNCTIONS:
 

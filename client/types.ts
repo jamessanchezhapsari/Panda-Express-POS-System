@@ -21,7 +21,7 @@ export interface User {
   employee_id: string | number;
   email: string;
   full_name: string;
-  role: "admin" | "manager" | "cashier";
+  role: "admin" | "manager" | "cashier" | "cook";
 }
 
 export interface XReport {
@@ -68,6 +68,16 @@ export interface Employee {
   id: number;
   name: string;
   role: string;
+}
+
+export interface Kiosk {
+  id: number;
+  name: string;
+  location: string | null;
+  status: "active" | "locked" | "maintenance" | "offline";
+  last_ping: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface SalesByDay {
