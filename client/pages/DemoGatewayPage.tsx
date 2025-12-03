@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Store, UserCog, LayoutGrid } from "lucide-react";
-import { Store, UserCog, Languages, Accessibility } from "lucide-react";
+import { Store, UserCog, ChefHat, LayoutGrid } from "lucide-react";
 import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { useTTSButton } from "@/hooks/useTTSButton";
 import pandaLogo from "../assets/panda-logo.svg";
@@ -11,13 +10,15 @@ import { MenuBoardSheet } from "@/components/MenuBoardSheet";
 interface DemoGatewayPageProps {
   onSelectKiosk: () => void;
   onSelectCashier: () => void;
+  onSelectKitchen: () => void;
 }
 
-export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayPageProps) {
+export function DemoGatewayPage({ onSelectKiosk, onSelectCashier, onSelectKitchen }: DemoGatewayPageProps) {
   const [menuBoardOpen, setMenuBoardOpen] = useState(false);
   const { textToSpeechEnabled } = useTextToSpeech();
   const startOrderHandler = useTTSButton(onSelectKiosk, "Start Order");
   const loginHandler = useTTSButton(onSelectCashier, "Login");
+  const kitchenHandler = useTTSButton(onSelectKitchen, "Kitchen Display");
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -32,10 +33,10 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
       <main className="flex-1 flex items-center justify-center p-8">
         <div className="max-w-6xl w-full">
           <h1 className="text-center mb-12">Welcome to Panda Express</h1>
-          
-          <div className="grid md:grid-cols-2 gap-8">
+
+          <div className="grid md:grid-cols-3 gap-8">
             {/* Customer Kiosk Card */}
-            <Card 
+            <Card
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-primary"
             >
               <CardHeader className="text-center pb-4">
@@ -48,8 +49,8 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   className="w-full h-16 text-xl"
                   onClick={startOrderHandler}
                 >
@@ -62,7 +63,7 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
             </Card>
 
             {/* Cashier/Manager Card */}
-            <Card 
+            <Card
               className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-primary"
             >
               <CardHeader className="text-center pb-4">
@@ -75,8 +76,8 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   variant="outline"
                   className="w-full h-16 text-xl"
                   onClick={loginHandler}
@@ -85,6 +86,34 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
                 </Button>
                 <p className="text-center text-muted-foreground mt-4">
                   Access POS terminal and management dashboard
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Kitchen Display Card */}
+            <Card
+              className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-primary"
+            >
+              <CardHeader className="text-center pb-4">
+                <div className="mx-auto mb-4 w-24 h-24 rounded-full bg-orange-500 flex items-center justify-center">
+                  <ChefHat className="w-12 h-12 text-white" />
+                </div>
+                <CardTitle className="text-3xl">Kitchen Display</CardTitle>
+                <CardDescription className="text-lg">
+                  View and manage orders
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full h-16 text-xl"
+                  onClick={kitchenHandler}
+                >
+                  Open Kitchen
+                </Button>
+                <p className="text-center text-muted-foreground mt-4">
+                  Monitor incoming orders and update status
                 </p>
               </CardContent>
             </Card>
@@ -106,4 +135,3 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier }: DemoGatewayP
     </div>
   );
 }
-

@@ -36,6 +36,7 @@ function GatewayRoute() {
     <DemoGatewayPage
       onSelectKiosk={() => navigate("/kiosk")}
       onSelectCashier={() => navigate("/login")}
+      onSelectKitchen={() => navigate("/kitchen")}
     />
   );
 }
