@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
-import { Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
+import { Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock, QrCode } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 import { API_BASE_URL } from "../../config";
 import AccessibilityDialog from "./AccessibilityDialog";
+import { QRLoginDialog } from "./QRLoginDialog";
 
 interface KioskHeaderProps {
   onHome?: () => void;
@@ -27,6 +28,7 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
+  const [showQRLogin, setShowQRLogin] = useState(false);
 
   const handleHomeClick = async () => {
     // Reset language to English before going home
@@ -130,6 +132,17 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
 
         {/* Right side: buttons */}
         <div className="relative flex items-center gap-2">
+          {!customer && (
+            <Button
+              variant="ghost"
+              size="default"
+              className="h-11 min-w-[44px] text-white hover:bg-white/20 hover:text-white"
+              onClick={() => setShowQRLogin(true)}
+              aria-label="Scan to sign in"
+            >
+              <QrCode className="w-5 h-5" />
+            </Button>
+          )}
 
           {/* Language selector */}
           <div className="relative">
@@ -175,6 +188,10 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
           />
         </div>
       </div>
+      <QRLoginDialog
+        open={showQRLogin}
+        onClose={() => setShowQRLogin(false)}
+      />
     </header>
   );
 }
