@@ -97,7 +97,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
       }
 
       const updatedKiosk = await response.json();
-      setKiosks((prev) => prev.map((k) => (k.id === id ? updatedKiosk : k)));
+      //setKiosks((prev) => prev.map((k) => (k.id === id ? updatedKiosk : k)));
       onSuccess(`Kiosk "${updatedKiosk.name}" status updated to ${status}`);
     } catch (err) {
       onError(err instanceof Error ? err.message : "Failed to update kiosk status");
@@ -127,7 +127,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
       }
 
       const createdKiosk = await response.json();
-      setKiosks((prev) => [...prev, createdKiosk]);
+      //setKiosks((prev) => [...prev, createdKiosk]);
       setNewKiosk({ name: "", location: "" });
       setShowAddDialog(false);
       onSuccess(`Kiosk "${createdKiosk.name}" added successfully`);
@@ -148,7 +148,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
         throw new Error(errorData.error || "Failed to delete kiosk");
       }
 
-      setKiosks((prev) => prev.filter((k) => k.id !== id));
+      //setKiosks((prev) => prev.filter((k) => k.id !== id));
       setShowDeleteDialog({ open: false, kiosk: null });
       onSuccess("Kiosk deleted successfully");
     } catch (err) {
