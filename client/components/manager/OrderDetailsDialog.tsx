@@ -63,6 +63,7 @@ interface OrderDetailsDialogProps {
   onCancel: (orderId: string) => void;
   onRefund: (orderId: string, total: number) => void;
   onEdit: (orderId: string) => void;
+  userRole?: "admin" | "manager" | "cashier";
 }
 
 export function OrderDetailsDialog({
@@ -72,6 +73,7 @@ export function OrderDetailsDialog({
   onCancel,
   onRefund,
   onEdit,
+  userRole,
 }: OrderDetailsDialogProps) {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -141,6 +143,7 @@ export function OrderDetailsDialog({
   const canEdit = orderDetails?.order_status === "In Progress";
   const canCancel = orderDetails?.order_status === "In Progress";
   const canRefund = orderDetails?.order_status === "Completed" || orderDetails?.order_status === "In Progress";
+  const isManager = userRole === "manager" || userRole === "admin";
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -265,7 +268,7 @@ export function OrderDetailsDialog({
 
         {orderDetails && (
           <DialogFooter className="flex-col sm:flex-row gap-2">
-            {canEdit && (
+            {isManager && canEdit && (
               <Button
                 variant="outline"
                 onClick={() => onEdit(String(orderDetails.id))}
@@ -275,7 +278,7 @@ export function OrderDetailsDialog({
                 Edit Order
               </Button>
             )}
-            {canCancel && (
+            {isManager && canCancel && (
               <Button
                 variant="outline"
                 onClick={() => onCancel(String(orderDetails.id))}
@@ -285,7 +288,7 @@ export function OrderDetailsDialog({
                 Cancel Order
               </Button>
             )}
-            {canRefund && (
+            {isManager && canRefund && (
               <Button
                 variant="outline"
                 onClick={() => onRefund(String(orderDetails.id), parseFloat(orderDetails.total_price))}

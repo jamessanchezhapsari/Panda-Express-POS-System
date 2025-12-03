@@ -815,6 +815,7 @@ export function ManagerDashboard({
               recentOrders={recentOrders}
               isLoading={isLoading}
               onFetchRecentOrders={fetchRecentOrders}
+              userRole={currentUser?.role}
             />
           </TabsContent>
 

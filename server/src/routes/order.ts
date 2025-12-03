@@ -330,7 +330,13 @@ router.get("/search", async (req, res) => {
   try {
     const { order_id, date_from, date_to, status, limit = 100 } = req.query;
 
-    console.log(`  Search params:`, { order_id, date_from, date_to, status, limit });
+    console.log(`  Search params:`, {
+      order_id,
+      date_from,
+      date_to,
+      status,
+      limit,
+    });
 
     let query = `
       SELECT o.*, c.full_name as customer_name
@@ -552,11 +558,9 @@ router.post("/:id/cancel", async (req, res) => {
     );
 
     if (managerCheck.rows.length === 0) {
-      return res
-        .status(403)
-        .json({
-          error: "Invalid manager credentials or insufficient permissions",
-        });
+      return res.status(403).json({
+        error: "Invalid manager credentials or insufficient permissions",
+      });
     }
 
     // Get order info
@@ -681,11 +685,9 @@ router.post("/:id/refund", async (req, res) => {
     );
 
     if (managerCheck.rows.length === 0) {
-      return res
-        .status(403)
-        .json({
-          error: "Invalid manager credentials or insufficient permissions",
-        });
+      return res.status(403).json({
+        error: "Invalid manager credentials or insufficient permissions",
+      });
     }
 
     // Get order and payment info

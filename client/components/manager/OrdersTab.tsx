@@ -24,12 +24,14 @@ interface OrdersTabProps {
   recentOrders: Order[];
   isLoading: boolean;
   onFetchRecentOrders: () => Promise<void>;
+  userRole?: "admin" | "manager" | "cashier";
 }
 
 export function OrdersTab({
   recentOrders,
   isLoading,
   onFetchRecentOrders,
+  userRole,
 }: OrdersTabProps) {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderDetailsOpen, setOrderDetailsOpen] = useState(false);
@@ -47,6 +49,9 @@ export function OrdersTab({
   const [searchResults, setSearchResults] = useState<Order[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchActive, setSearchActive] = useState(false);
+
+  // Role-based permission check
+  const isManager = userRole === "manager" || userRole === "admin";
 
   const handleSearch = async () => {
     // Validate at least one search criteria (status "all" doesn't count)
@@ -74,7 +79,7 @@ export function OrdersTab({
       }
 
       const data = await response.json();
-      
+
       // Transform the data to match the Order interface
       const transformedOrders: Order[] = data.map((order: any) => {
         let displayName = "Guest";
@@ -102,7 +107,7 @@ export function OrdersTab({
 
       setSearchResults(transformedOrders);
       setSearchActive(true);
-      
+
       if (transformedOrders.length === 0) {
         toast.info("No orders found matching your criteria");
       } else {
@@ -250,7 +255,7 @@ export function OrdersTab({
           <Search className="w-5 h-5 text-muted-foreground" />
           <h4 className="font-medium">Search Orders</h4>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="space-y-1.5">
             <Label htmlFor="searchOrderId" className="text-sm">Order #</Label>
@@ -263,7 +268,7 @@ export function OrdersTab({
               className="h-9"
             />
           </div>
-          
+
           <div className="space-y-1.5">
             <Label htmlFor="searchDateFrom" className="text-sm">From Date</Label>
             <Input
@@ -274,7 +279,7 @@ export function OrdersTab({
               className="h-9"
             />
           </div>
-          
+
           <div className="space-y-1.5">
             <Label htmlFor="searchDateTo" className="text-sm">To Date</Label>
             <Input
@@ -285,7 +290,7 @@ export function OrdersTab({
               className="h-9"
             />
           </div>
-          
+
           <div className="space-y-1.5">
             <Label htmlFor="searchStatus" className="text-sm">Status</Label>
             <Select value={searchStatus} onValueChange={setSearchStatus}>
@@ -302,7 +307,7 @@ export function OrdersTab({
               </SelectContent>
             </Select>
           </div>
-          
+
           <div className="flex items-end gap-2">
             <Button
               onClick={handleSearch}
@@ -332,8 +337,8 @@ export function OrdersTab({
       {/* Results Header */}
       <div className="flex justify-between items-center">
         <h3>
-          {searchActive 
-            ? `Search Results (${displayedOrders.length} order${displayedOrders.length !== 1 ? "s" : ""})` 
+          {searchActive
+            ? `Search Results (${displayedOrders.length} order${displayedOrders.length !== 1 ? "s" : ""})`
             : "Recent Orders (Last 100)"}
         </h3>
         {!searchActive && (
@@ -396,7 +401,7 @@ export function OrdersTab({
                       <Eye className="w-4 h-4" />
                       View
                     </Button>
-                    {canCancel(order.orderDetails.notes) && (
+                    {isManager && canCancel(order.orderDetails.notes) && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -407,7 +412,7 @@ export function OrdersTab({
                         Cancel
                       </Button>
                     )}
-                    {canRefund(order.orderDetails.notes) && (
+                    {isManager && canRefund(order.orderDetails.notes) && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -434,6 +439,7 @@ export function OrdersTab({
         onCancel={handleCancelOrder}
         onRefund={handleRefundOrder}
         onEdit={handleEditOrder}
+        userRole={userRole}
       />
 
       {/* Cancel Order Dialog */}
