@@ -100,181 +100,185 @@ export default function AccessibilityDialog({ open, onClose }: AccessibilityDial
     >
       <div
         ref={dialogRef}
-        className="bg-white rounded-3xl p-8 max-w-2xl w-full mx-8 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-3xl p-6 max-w-2xl w-full mx-8 shadow-2xl max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="accessibility-dialog-title" className="text-4xl font-bold text-black mb-6" data-i18n>
-          Accessibility Options
-        </h2>
+        <div className="overflow-y-auto flex-1 min-h-0 pr-2">
+          <h2 id="accessibility-dialog-title" className="text-4xl font-bold text-black mb-6" data-i18n>
+            Accessibility Options
+          </h2>
 
-        <div className="space-y-4" role="group" aria-label="Accessibility settings">
+          <div className="space-y-4" role="group" aria-label="Accessibility settings">
 
-          {/* TEXT-TO-SPEECH */}
-          <button
-            onClick={() => setTextToSpeechEnabled(!textToSpeechEnabled)}
-            className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-            aria-pressed={textToSpeechEnabled}
-            aria-describedby="tts-description"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold" data-i18n>
-                  Text to Speech
+            {/* TEXT-TO-SPEECH */}
+            <button
+              onClick={() => setTextToSpeechEnabled(!textToSpeechEnabled)}
+              className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              aria-pressed={textToSpeechEnabled}
+              aria-describedby="tts-description"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-2xl font-bold" data-i18n>
+                    Text to Speech
+                  </div>
+                  <div id="tts-description" className="text-white/70" data-i18n>
+                    Audio reading of text and buttons
+                  </div>
                 </div>
-                <div id="tts-description" className="text-white/70" data-i18n>
-                  Audio reading of text and buttons
-                </div>
-              </div>
-              <div
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
-                  textToSpeechEnabled ? "bg-green-500" : "bg-neutral-600"
-                }`}
-                aria-hidden="true"
-              >
-                <span className="text-2xl">{textToSpeechEnabled ? "✓" : "○"}</span>
-              </div>
-            </div>
-          </button>
-
-          {/* KEYBOARD NAVIGATION */}
-          <button
-            onClick={() => setKeyboardNavigation(!keyboardNavigation)}
-            className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-            aria-pressed={keyboardNavigation}
-            aria-describedby="keyboard-nav-description"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold" data-i18n>
-                  Keyboard Navigation
-                </div>
-                <div id="keyboard-nav-description" className="text-white/70" data-i18n>
-                  Enhanced focus indicators for keyboard users
-                </div>
-              </div>
-              <div
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
-                  keyboardNavigation ? "bg-green-500" : "bg-neutral-600"
-                }`}
-                aria-hidden="true"
-              >
-                <span className="text-2xl">{keyboardNavigation ? "✓" : "○"}</span>
-              </div>
-            </div>
-          </button>
-
-          {/* HIGH CONTRAST */}
-          <button
-            onClick={() => setHighContrast(!highContrast)}
-            className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-            aria-pressed={highContrast}
-            aria-describedby="high-contrast-description"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold" data-i18n>
-                  High Contrast Mode
-                </div>
-                <div id="high-contrast-description" className="text-white/70" data-i18n>
-                  Better visibility for low vision
-                </div>
-              </div>
-              <div
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
-                  highContrast ? "bg-green-500" : "bg-neutral-600"
-                }`}
-                aria-hidden="true"
-              >
-                <span className="text-2xl">{highContrast ? "✓" : "○"}</span>
-              </div>
-            </div>
-          </button>
-
-          {/* COLOR BLIND MODE */}
-          <button
-            onClick={() => setColorBlindMode(!colorBlindMode)}
-            className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-            aria-pressed={colorBlindMode}
-            aria-describedby="color-blind-description"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold" data-i18n>
-                  Color Blind Mode
-                </div>
-                <div id="color-blind-description" className="text-white/70" data-i18n>
-                  Adjusted colors for color blindness
-                </div>
-              </div>
-              <div
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
-                  colorBlindMode ? "bg-green-500" : "bg-neutral-600"
-                }`}
-                aria-hidden="true"
-              >
-                <span className="text-2xl">{colorBlindMode ? "✓" : "○"}</span>
-              </div>
-            </div>
-          </button>
-
-          {/* TEXT SIZE */}
-          <div
-            className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left"
-            role="group"
-            aria-labelledby="text-size-label"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div id="text-size-label" className="text-2xl font-bold" data-i18n>
-                  Text Size
-                </div>
-                <div className="text-white/70" data-i18n>
-                  Increase text size for readability
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* Decrease */}
-                <button
-                  onClick={() => setTextSize(Math.max(0, textSize - 1))}
-                  disabled={textSize === 0}
-                  className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                  aria-label="Decrease text size"
-                >
-                  <span className="text-4xl font-mono" aria-hidden="true">-</span>
-                </button>
-
-                {/* Label */}
                 <div
-                  className="w-32 text-center text-xl font-bold"
-                  data-i18n
-                  aria-live="polite"
-                  aria-atomic="true"
+                  className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
+                    textToSpeechEnabled ? "bg-green-500" : "bg-neutral-600"
+                  }`}
+                  aria-hidden="true"
                 >
-                  {textSizeLabels[textSize]}
+                  <span className="text-2xl">{textToSpeechEnabled ? "✓" : "○"}</span>
+                </div>
+              </div>
+            </button>
+
+            {/* KEYBOARD NAVIGATION */}
+            <button
+              onClick={() => setKeyboardNavigation(!keyboardNavigation)}
+              className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              aria-pressed={keyboardNavigation}
+              aria-describedby="keyboard-nav-description"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-2xl font-bold" data-i18n>
+                    Keyboard Navigation
+                  </div>
+                  <div id="keyboard-nav-description" className="text-white/70" data-i18n>
+                    Enhanced focus indicators for keyboard users
+                  </div>
+                </div>
+                <div
+                  className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
+                    keyboardNavigation ? "bg-green-500" : "bg-neutral-600"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span className="text-2xl">{keyboardNavigation ? "✓" : "○"}</span>
+                </div>
+              </div>
+            </button>
+
+            {/* HIGH CONTRAST */}
+            <button
+              onClick={() => setHighContrast(!highContrast)}
+              className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              aria-pressed={highContrast}
+              aria-describedby="high-contrast-description"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-2xl font-bold" data-i18n>
+                    High Contrast Mode
+                  </div>
+                  <div id="high-contrast-description" className="text-white/70" data-i18n>
+                    Better visibility for low vision
+                  </div>
+                </div>
+                <div
+                  className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
+                    highContrast ? "bg-green-500" : "bg-neutral-600"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span className="text-2xl">{highContrast ? "✓" : "○"}</span>
+                </div>
+              </div>
+            </button>
+
+            {/* COLOR BLIND MODE */}
+            <button
+              onClick={() => setColorBlindMode(!colorBlindMode)}
+              className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              aria-pressed={colorBlindMode}
+              aria-describedby="color-blind-description"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-2xl font-bold" data-i18n>
+                    Color Blind Mode
+                  </div>
+                  <div id="color-blind-description" className="text-white/70" data-i18n>
+                    Adjusted colors for color blindness
+                  </div>
+                </div>
+                <div
+                  className={`w-16 h-16 rounded-full flex items-center justify-center transition-colors ${
+                    colorBlindMode ? "bg-green-500" : "bg-neutral-600"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span className="text-2xl">{colorBlindMode ? "✓" : "○"}</span>
+                </div>
+              </div>
+            </button>
+
+            {/* TEXT SIZE */}
+            <div
+              className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left"
+              role="group"
+              aria-labelledby="text-size-label"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div id="text-size-label" className="text-2xl font-bold" data-i18n>
+                    Text Size
+                  </div>
+                  <div className="text-white/70" data-i18n>
+                    Increase text size for readability
+                  </div>
                 </div>
 
-                {/* Increase */}
-                <button
-                  onClick={() => setTextSize(Math.min(maxTextSize, textSize + 1))}
-                  disabled={textSize === maxTextSize}
-                  className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                  aria-label="Increase text size"
-                >
-                  <span className="text-4xl font-mono" aria-hidden="true">+</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {/* Decrease */}
+                  <button
+                    onClick={() => setTextSize(Math.max(0, textSize - 1))}
+                    disabled={textSize === 0}
+                    className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                    aria-label="Decrease text size"
+                  >
+                    <span className="text-4xl font-mono" aria-hidden="true">-</span>
+                  </button>
+
+                  {/* Label */}
+                  <div
+                    className="w-32 text-center text-xl font-bold"
+                    data-i18n
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {textSizeLabels[textSize]}
+                  </div>
+
+                  {/* Increase */}
+                  <button
+                    onClick={() => setTextSize(Math.min(maxTextSize, textSize + 1))}
+                    disabled={textSize === maxTextSize}
+                    className="w-16 h-16 rounded-full flex items-center justify-center bg-neutral-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-neutral-500 transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                    aria-label="Increase text size"
+                  >
+                    <span className="text-4xl font-mono" aria-hidden="true">+</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <button
-          onClick={onClose}
-          className="w-full mt-6 bg-[#C8102E] text-white rounded-2xl p-6 text-2xl font-bold hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-          data-i18n
-        >
-          Close
-        </button>
+        <div className="mt-4 pt-4">
+          <button
+            onClick={onClose}
+            className="w-full bg-[#C8102E] text-white rounded-2xl p-6 text-2xl font-bold hover:scale-[1.02] transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            data-i18n
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
   );
