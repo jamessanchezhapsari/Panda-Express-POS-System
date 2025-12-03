@@ -12,6 +12,7 @@ import {
   ProductUse,
 } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
+import { broadcastEmployeeUpdate, broadcastInventoryUpdate } from "../ws.js";
 
 const router = express.Router();
 
@@ -633,6 +634,9 @@ router.patch("/inventory/:id/availability", async (req, res) => {
       return res.status(404).json({ error: "Inventory item not found" });
     }
 
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
+
     console.log(`  [SUCCESS] Inventory availability updated successfully`);
     res.json(result.rows[0]);
   } catch (err) {
@@ -654,6 +658,9 @@ router.post("/employee/insert", async (req, res) => {
       "INSERT INTO employee (name, role) VALUES ($1, $2) RETURNING *",
       [name, role]
     );
+
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee created successfully`);
     res.json(result.rows[0]);
@@ -691,6 +698,9 @@ router.patch("/employee/:id/role", async (req, res) => {
       console.log(`  [FAIL] Employee not found`);
       return res.status(404).json({ error: "Employee not found" });
     }
+
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee role updated successfully`);
     res.json(result.rows[0]);
@@ -735,6 +745,9 @@ router.delete("/employee/:id/delete", async (req, res) => {
       "DELETE FROM current_employee WHERE id  = $1",
       [id]
     );
+
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee deleted successfully`);
     res.json({ success: true, message: "Employee deleted successfully" });

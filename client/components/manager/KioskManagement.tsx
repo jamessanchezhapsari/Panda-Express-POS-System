@@ -22,8 +22,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { RefreshCw, Plus, Lock, Unlock, Wrench, Power, Trash2 } from "lucide-react";
+import { Plus, Lock, Unlock, Wrench, Power, Trash2 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
+import { useManagerWebSocket } from "../../hooks/useManagerWebSocket";
 
 export interface Kiosk {
   id: number;
@@ -68,11 +69,17 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
     }
   };
 
+  // WebSocket for real-time kiosk updates
+  useManagerWebSocket({
+    onKiosks: (data) => {
+      console.log('[KioskManagement] Received kiosks via WebSocket:', data.length, 'kiosks');
+      setKiosks(data);
+    },
+  });
+
   useEffect(() => {
     fetchKiosks();
-    // Set up polling for real-time updates every 30 seconds
-    const interval = setInterval(fetchKiosks, 30000);
-    return () => clearInterval(interval);
+    // No more polling - WebSocket handles real-time updates
   }, []);
 
   const updateKioskStatus = async (id: number, status: Kiosk["status"]) => {
@@ -178,7 +185,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="flex gap-2 items-center">
         <Button
           variant="outline"
           className="h-9 px-3 text-sm"
@@ -187,15 +194,9 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
           <Plus className="w-4 h-4 mr-2" />
           Add Kiosk
         </Button>
-        <Button
-          variant="outline"
-          className="h-9 px-3 text-sm"
-          onClick={fetchKiosks}
-          disabled={isLoading}
-        >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <span className="text-sm text-muted-foreground ml-auto">
+          {kiosks.length} kiosks — Live updates enabled
+        </span>
       </div>
 
       <ScrollArea className="h-[calc(100vh-280px)]">

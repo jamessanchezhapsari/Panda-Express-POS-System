@@ -67,18 +67,18 @@ export function KioskHome() {
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
-  
+
   // Track click state for language buttons with TTS
   const languageClickCountRef = useRef<Record<string, number>>({});
   const languageClickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
   const accessibilityResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const navigate = useNavigate();
   const location = useLocation();
   const { kioskId } = useParams<{ kioskId?: string }>();
   const { customer, setCustomer } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
-  
+
   // Build the order path based on whether we have a kiosk ID
   const orderPath = kioskId ? `/kiosk/${kioskId}/order` : "/kiosk/order";
   const {
@@ -88,13 +88,13 @@ export function KioskHome() {
     resetToDefaults: resetAccessibility
   } = useAccessibility();
   const { textToSpeechEnabled, speak, resetToDefaults: resetTTS } = useTextToSpeech();
-  
+
   const handleStartOrder = useCallback(() => {
     navigate(orderPath);
   }, [navigate, orderPath]);
-  
+
   const startOrderHandler = useTTSButton(handleStartOrder, "Start Order");
-  
+
   const handleEarnPointsClick = useCallback(() => {
     if (customer) {
       navigate(orderPath);
@@ -102,12 +102,12 @@ export function KioskHome() {
       setOpenSignIn(true);
     }
   }, [customer, navigate, orderPath]);
-  
-  const earnPointsText = customer 
-    ? `Welcome, ${customer.full_name.split(" ")[0]}! Ready to order?` 
+
+  const earnPointsText = customer
+    ? `Welcome, ${customer.full_name.split(" ")[0]}! Ready to order?`
     : "Earn Points - Panda Rewards";
   const earnPointsHandler = useTTSButton(handleEarnPointsClick, earnPointsText);
-  
+
   const hasRedirected = useRef(false);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
@@ -291,7 +291,7 @@ export function KioskHome() {
   // Handle language reset after 20 seconds of inactivity
   const handleLanguageSelect = async (langCode: string, langLabel: string) => {
     if (langCode === currentLang) return;
-    
+
     // If TTS is disabled, change language immediately
     if (!textToSpeechEnabled) {
       setShowLanguageMenu(false);
@@ -330,7 +330,7 @@ export function KioskHome() {
         clearTimeout(languageClickTimeoutRef.current[itemKey]);
       }
       languageClickCountRef.current[itemKey] = 0;
-      
+
       setShowLanguageMenu(false);
       await setLanguage(langCode);
 
@@ -388,7 +388,7 @@ export function KioskHome() {
   // Reset accessibility after 30 seconds of inactivity (only when accessibility features are enabled)
   useEffect(() => {
     const hasAccessibilityEnabled = highContrast || colorBlindMode || textSize > 0;
-    
+
     if (!hasAccessibilityEnabled) {
       if (accessibilityResetTimeoutRef.current) {
         clearTimeout(accessibilityResetTimeoutRef.current);
@@ -636,7 +636,7 @@ export function KioskHome() {
         </div>
       </footer>
 
-      <AccessibilityDialog 
+      <AccessibilityDialog
         open={showAccessibilityMenu}
         onClose={() => setShowAccessibilityMenu(false)}
       />

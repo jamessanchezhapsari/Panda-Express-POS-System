@@ -2,7 +2,11 @@ import express from "express";
 import pool from "../db.js";
 import { Order } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
-import { broadcastUnfinishedOrders } from "../ws.js";
+import {
+  broadcastUnfinishedOrders,
+  broadcastRecentOrders,
+  broadcastInventoryUpdate,
+} from "../ws.js";
 
 const router = express.Router();
 
@@ -185,9 +189,15 @@ router.post("/", async (req, res) => {
 
     res.status(201).json({ success: true, order_id: orderId });
 
-    // Notify connected kitchen displays
+    // Notify connected kitchen displays and manager dashboards
     broadcastUnfinishedOrders().catch((e) =>
       console.error("[WS] Broadcast error:", e)
+    );
+    broadcastRecentOrders().catch((e) =>
+      console.error("[WS] Broadcast recent orders error:", e)
+    );
+    broadcastInventoryUpdate().catch((e) =>
+      console.error("[WS] Broadcast inventory error:", e)
     );
   } catch (error: any) {
     console.log(`  [WARN] Error occurred, rolling back transaction...`);
@@ -439,6 +449,9 @@ router.patch("/:id/status", async (req, res) => {
     broadcastUnfinishedOrders().catch((e) =>
       console.error("[WS] Broadcast error:", e)
     );
+    broadcastRecentOrders().catch((e) =>
+      console.error("[WS] Broadcast recent orders error:", e)
+    );
   } catch (error) {
     console.error(`  [ERROR] Error updating order status:`, error);
     console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
@@ -651,9 +664,15 @@ router.post(
         reason: reason || "No reason provided",
       });
 
-      // Broadcast to kitchen displays
+      // Broadcast to kitchen displays and manager dashboards
       broadcastUnfinishedOrders().catch((e) =>
         console.error("[WS] Broadcast error:", e)
+      );
+      broadcastRecentOrders().catch((e) =>
+        console.error("[WS] Broadcast recent orders error:", e)
+      );
+      broadcastInventoryUpdate().catch((e) =>
+        console.error("[WS] Broadcast inventory error:", e)
       );
     } catch (error: any) {
       await client.query("ROLLBACK");
@@ -976,9 +995,15 @@ router.patch("/:id/edit", async (req, res) => {
       new_total: totalPrice,
     });
 
-    // Broadcast to kitchen displays
+    // Broadcast to kitchen displays and manager dashboards
     broadcastUnfinishedOrders().catch((e) =>
       console.error("[WS] Broadcast error:", e)
+    );
+    broadcastRecentOrders().catch((e) =>
+      console.error("[WS] Broadcast recent orders error:", e)
+    );
+    broadcastInventoryUpdate().catch((e) =>
+      console.error("[WS] Broadcast inventory error:", e)
     );
   } catch (error: any) {
     await client.query("ROLLBACK");

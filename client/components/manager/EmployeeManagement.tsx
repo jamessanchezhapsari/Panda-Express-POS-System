@@ -38,19 +38,13 @@ export function EmployeeManagement({
   return (
     <>
       <div className="space-y-4">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowAddEmployeeDialog(true)}>Add Employee</Button>
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowUpdateRoleDialog({ open: true, id: null })}>Update Role</Button>
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteEmployeeDialog({ open: true, id: null })}>Delete Employee</Button>
-          <Button
-            variant="outline"
-            className="h-9 px-3 text-sm"
-            onClick={onFetchEmployees}
-            disabled={isLoading}
-          >
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
-          </Button>
+          <span className="text-sm text-muted-foreground ml-auto">
+            {employees.length} employees — Live updates enabled
+          </span>
         </div>
 
         {error && (

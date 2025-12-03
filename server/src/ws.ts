@@ -210,8 +210,73 @@ export async function broadcastKioskStatus() {
   }
 }
 
+// Broadcast inventory updates to all connected clients
+export async function broadcastInventoryUpdate() {
+  if (!wss) return;
+  try {
+    const result = await pool.query(`SELECT * FROM inventory ORDER BY id`);
+
+    const payload = JSON.stringify({ type: "inventory", data: result.rows });
+    wss.clients.forEach((client: WebSocket) => {
+      if (client.readyState === WebSocket.OPEN) client.send(payload);
+    });
+    console.log("[WS] Broadcasted inventory update to all clients");
+  } catch (err) {
+    console.error("[WS] Failed to broadcast inventory:", err);
+  }
+}
+
+// Broadcast employee updates to all connected clients
+export async function broadcastEmployeeUpdate() {
+  if (!wss) return;
+  try {
+    const result = await pool.query(
+      `SELECT e.id, e.name, e.role FROM employee e
+       WHERE e.active = TRUE
+       ORDER BY e.id`
+    );
+
+    const payload = JSON.stringify({ type: "employees", data: result.rows });
+    wss.clients.forEach((client: WebSocket) => {
+      if (client.readyState === WebSocket.OPEN) client.send(payload);
+    });
+    console.log("[WS] Broadcasted employee update to all clients");
+  } catch (err) {
+    console.error("[WS] Failed to broadcast employees:", err);
+  }
+}
+
+// Broadcast recent orders (all orders, not just unfinished) to all connected clients
+export async function broadcastRecentOrders(limit: number = 50) {
+  if (!wss) return;
+  try {
+    const result = await pool.query(
+      `SELECT o.*, c.full_name as customer_name
+         FROM "order" o
+         LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+         ORDER BY o.order_timestamp DESC
+         LIMIT $1`,
+      [limit]
+    );
+
+    const payload = JSON.stringify({
+      type: "recent_orders",
+      data: result.rows,
+    });
+    wss.clients.forEach((client: WebSocket) => {
+      if (client.readyState === WebSocket.OPEN) client.send(payload);
+    });
+    console.log("[WS] Broadcasted recent orders to all clients");
+  } catch (err) {
+    console.error("[WS] Failed to broadcast recent orders:", err);
+  }
+}
+
 export default {
   initWebSocket,
   broadcastUnfinishedOrders,
   broadcastKioskStatus,
+  broadcastInventoryUpdate,
+  broadcastEmployeeUpdate,
+  broadcastRecentOrders,
 };

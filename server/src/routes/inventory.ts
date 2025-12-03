@@ -2,6 +2,7 @@ import express from "express";
 import pool from "../db.js";
 import { InventoryItem, InventoryRestock } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
+import { broadcastInventoryUpdate } from "../ws.js";
 
 const router = express.Router();
 
@@ -66,6 +67,9 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
       [name, quantity, category, unit, reorder_threshold, availability ?? true]
     );
 
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
+
     res.status(201).json(result.rows[0] as InventoryItem);
   } catch (err) {
     console.error("Error inserting inventory:", err);
@@ -120,6 +124,9 @@ router.patch(
         );
       }
 
+      // Broadcast inventory update to all connected clients
+      broadcastInventoryUpdate();
+
       res.json(result.rows[0] as InventoryItem);
     } catch (err) {
       console.error("Error updating quantity and restock history:", err);
@@ -141,6 +148,9 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({ error: "Inventory item not found" });
     }
+
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
 
     res.json({ success: true });
   } catch (err) {

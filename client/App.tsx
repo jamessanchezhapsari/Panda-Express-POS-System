@@ -46,7 +46,7 @@ function GatewayRoute() {
 function KioskHomeRoute() {
   const { kioskId } = useParams<{ kioskId?: string }>();
   const numericKioskId = kioskId ? parseInt(kioskId, 10) : 1; // Default to kiosk 1
-  
+
   return (
     <KioskStatusProvider kioskId={numericKioskId}>
       <KioskHome />
@@ -60,7 +60,7 @@ function KioskOrderRoute() {
   const { kioskId } = useParams<{ kioskId?: string }>();
   const numericKioskId = kioskId ? parseInt(kioskId, 10) : 1; // Default to kiosk 1
   const kioskPath = kioskId ? `/kiosk/${kioskId}` : "/kiosk";
-  
+
   return (
     <KioskStatusProvider kioskId={numericKioskId}>
       <KioskFlowManager onBackToGateway={() => navigate(kioskPath)} />

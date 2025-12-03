@@ -339,14 +339,8 @@ export function OrdersTab({
         <h3>
           {searchActive
             ? `Search Results (${displayedOrders.length} order${displayedOrders.length !== 1 ? "s" : ""})`
-            : "Recent Orders (Last 100)"}
+            : `Recent Orders (${displayedOrders.length} orders) — Live updates enabled`}
         </h3>
-        {!searchActive && (
-          <Button variant="outline" size="sm" onClick={onFetchRecentOrders} disabled={isLoading}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        )}
       </div>
 
       <ScrollArea className="h-[calc(100vh-380px)]">

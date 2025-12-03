@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Input } from "./ui/input";
@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Wifi, WifiOff } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
@@ -42,6 +42,7 @@ import { MenuInventoryTab } from "./manager/MenuInventoryTab";
 import { InventoryTab } from "./manager/InventoryTab";
 import { KioskManagement } from "./manager/KioskManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
+import { useManagerWebSocket } from "../hooks/useManagerWebSocket";
 
 interface ManagerDashboardProps {
   orders: Order[];
@@ -94,6 +95,71 @@ export function ManagerDashboard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [wsConnected, setWsConnected] = useState(false);
+
+  // Transform raw order data from API/WebSocket to Order interface
+  const transformOrderData = useCallback((data: any[]): Order[] => {
+    return data.map((order: any) => {
+      let displayName = 'Guest';
+      if (order.customer_name) {
+        displayName = order.customer_name;
+      } else if (order.employee_id) {
+        displayName = `Employee #${order.employee_id}`;
+      }
+
+      return {
+        id: order.id,
+        items: [],
+        orderDetails: {
+          name: displayName,
+          email: '',
+          phone: '',
+          address: '',
+          deliveryMethod: order.order_type === 1 ? 'dine-in' : 'to-go',
+          notes: order.order_status || '',
+        },
+        timestamp: new Date(order.order_timestamp),
+        total: parseFloat(order.total_price) || 0,
+      };
+    });
+  }, []);
+
+  // WebSocket hook for real-time updates
+  useManagerWebSocket({
+    onRecentOrders: (data) => {
+      console.log('[ManagerDashboard] Received recent_orders via WebSocket:', data.length, 'orders');
+      setRecentOrders(transformOrderData(data));
+    },
+    onInventory: (data) => {
+      console.log('[ManagerDashboard] Received inventory via WebSocket:', data.length, 'items');
+      setInventory(data);
+      // Update availability state
+      const availabilityState = data.reduce(
+        (acc: { [key: string]: boolean }, item: Inventory) => ({ ...acc, [item.id]: item.availability }),
+        {}
+      );
+      setInventoryAvailability(availabilityState);
+    },
+    onEmployees: (data) => {
+      console.log('[ManagerDashboard] Received employees via WebSocket:', data.length, 'employees');
+      setEmployees(data);
+    },
+    onKiosks: (data) => {
+      console.log('[ManagerDashboard] Received kiosks via WebSocket:', data.length, 'kiosks');
+      // KioskManagement component handles its own state, but we could pass this down if needed
+    },
+    onConnect: () => {
+      console.log('[ManagerDashboard] WebSocket connected');
+      setWsConnected(true);
+    },
+    onDisconnect: () => {
+      console.log('[ManagerDashboard] WebSocket disconnected');
+      setWsConnected(false);
+    },
+    onError: (err) => {
+      console.error('[ManagerDashboard] WebSocket error:', err);
+    },
+  });
 
   //////// Menu Item buttons API integration ////////
   // Menu Item dialog management
@@ -440,39 +506,10 @@ export function ManagerDashboard({
       }
 
       const data = await response.json();
-      console.log('[ManagerDashboard] Recent orders data:', data);
-      console.log('[ManagerDashboard] Number of orders:', data.length);
+      console.log('[ManagerDashboard] Recent orders data:', data.length, 'orders');
 
-      // Transform the data to match the Order interface
-      const transformedOrders = data.map((order: any) => {
-        console.log('[ManagerDashboard] Processing order:', order);
-
-        // Determine name to display
-        let displayName = 'Guest';
-        if (order.customer_name) {
-          displayName = order.customer_name;
-        } else if (order.employee_id) {
-          displayName = `Employee #${order.employee_id}`;
-        }
-
-        return {
-          id: order.id,
-          items: [], // Items are in separate table, we'll just show summary
-          orderDetails: {
-            name: displayName,
-            email: '',
-            phone: '',
-            address: '',
-            deliveryMethod: order.order_type === 1 ? 'dine-in' : 'to-go',
-            notes: order.order_status || '',
-          },
-          timestamp: new Date(order.order_timestamp),
-          total: parseFloat(order.total_price) || 0,
-        };
-      });
-
-      console.log('[ManagerDashboard] Transformed orders:', transformedOrders);
-      setRecentOrders(transformedOrders);
+      // Use shared transform function
+      setRecentOrders(transformOrderData(data));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch recent orders';
       setError(errorMessage);
@@ -721,6 +758,21 @@ export function ManagerDashboard({
                 currentUser?.email ||
                 (currentUser?.employee_id != null ? String(currentUser.employee_id) : "")}
             </span>
+
+            {/* WebSocket connection status indicator */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md text-xs" title={wsConnected ? "Real-time updates active" : "Reconnecting..."}>
+              {wsConnected ? (
+                <>
+                  <Wifi className="w-3 h-3 text-green-500" />
+                  <span className="text-green-600 dark:text-green-400">Live</span>
+                </>
+              ) : (
+                <>
+                  <WifiOff className="w-3 h-3 text-yellow-500" />
+                  <span className="text-yellow-600 dark:text-yellow-400">Connecting...</span>
+                </>
+              )}
+            </div>
 
             <Button variant="outline" onClick={onClose} className="h-11 min-w-[44px]">
               Close
@@ -1277,7 +1329,7 @@ export function ManagerDashboard({
                 </>
               ) : !showRestockHistoryInInventory ? (
                 <>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 items-center">
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
@@ -1319,15 +1371,9 @@ export function ManagerDashboard({
                       Delete Item
                     </Button>
 
-                    <Button
-                      variant="outline"
-                      className="h-9 px-3 text-sm"
-                      onClick={fetchInventory}
-                      disabled={isLoading}
-                    >
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Refresh
-                    </Button>
+                    <span className="text-sm text-muted-foreground ml-auto">
+                      {inventory.length} items — Live updates enabled
+                    </span>
                   </div>
 
                   <InventoryManagement
