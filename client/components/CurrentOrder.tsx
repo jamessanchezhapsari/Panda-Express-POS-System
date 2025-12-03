@@ -5,6 +5,9 @@ import { Badge } from "./ui/badge";
 import { Trash2, Edit, Plus, Minus } from "lucide-react";
 import { Product } from "./ProductCard";
 import { ComboSelection } from "./ComboBuilder";
+import { useEffect } from "react";
+import { useLanguage } from "../contexts/LanguageContext";
+import { translatePage } from "../utils/translate";
 
 // Helper function to determine if an entree is premium based on price
 const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
@@ -41,11 +44,21 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
+  const { currentLang } = useLanguage();
+
+  useEffect(() => {
+    try {
+      translatePage(currentLang);
+    } catch (err) {
+      // ignore translation errors in UI
+    }
+  }, [currentLang]);
+
   return (
     <div className="h-full flex flex-col bg-muted/30 border-l overflow-hidden">
       <div className="px-4 py-3 border-b bg-background shrink-0">
         <div className="flex items-center justify-between mb-2">
-          <h2>Current Order</h2>
+          <h2 data-i18n>Current Order</h2>
           {items.length > 0 && (
             <Button
               variant="outline"
@@ -53,7 +66,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
               className="h-12 px-4"
               onClick={onClearOrder}
             >
-              Clear
+              <span data-i18n>Clear</span>
             </Button>
           )}
         </div>
@@ -63,7 +76,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
       </div>
 
       {items.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground p-8 text-center text-lg">
+        <div className="flex-1 flex items-center justify-center text-muted-foreground p-8 text-center text-lg" data-i18n>
           No items in order
         </div>
       ) : (
@@ -158,17 +171,17 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
           <div className="shrink-0 border-t bg-background p-4 space-y-4">
             <div className="space-y-2">
               <div className="flex justify-between text-muted-foreground text-lg">
-                <span>Subtotal</span>
+                <span data-i18n>Subtotal</span>
                 <span>${totalPrice.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-muted-foreground text-lg">
-                <span>Tax (8.5%)</span>
-                <span>${(totalPrice * 0.085).toFixed(2)}</span>
+                <span data-i18n>Tax (8.25%)</span>
+                <span>${(totalPrice * 0.0825).toFixed(2)}</span>
               </div>
               <Separator />
               <div className="flex justify-between text-2xl">
-                <span>Total</span>
-                <span>${(totalPrice * 1.085).toFixed(2)}</span>
+                <span data-i18n>Total</span>
+                <span>${(totalPrice * 1.0825).toFixed(2)}</span>
               </div>
             </div>
 
@@ -178,7 +191,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
               size="lg"
               disabled={items.length === 0}
             >
-              Complete Order
+              <span data-i18n>Complete Order</span>
             </Button>
           </div>
         </>
