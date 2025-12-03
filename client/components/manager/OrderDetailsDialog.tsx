@@ -1,0 +1,306 @@
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { ScrollArea } from "../ui/scroll-area";
+import { Separator } from "../ui/separator";
+import {
+  Package,
+  Clock,
+  User,
+  DollarSign,
+  Edit2,
+  XCircle,
+  RefreshCw,
+  AlertCircle
+} from "lucide-react";
+import { API_ENDPOINTS } from "../../config";
+
+interface OrderItem {
+  combo_item_id: number;
+  menu_item_id: number;
+  name: string;
+  price: number;
+  type: string;
+}
+
+interface OrderCombo {
+  combo_id: number;
+  combo_type_id: number;
+  combo_name: string;
+  combo_price: number;
+  items: OrderItem[];
+}
+
+interface OrderDetails {
+  id: number;
+  employee_id: number;
+  customer_id: number | null;
+  customer_name: string | null;
+  order_type: number;
+  total_price: string;
+  order_status: string;
+  order_timestamp: string;
+  combos: OrderCombo[];
+  payment: {
+    id: number;
+    payment_type: string;
+    amount: string;
+  } | null;
+}
+
+interface OrderDetailsDialogProps {
+  open: boolean;
+  onClose: () => void;
+  orderId: string | null;
+  onCancel: (orderId: string) => void;
+  onRefund: (orderId: string, total: number) => void;
+  onEdit: (orderId: string) => void;
+}
+
+export function OrderDetailsDialog({
+  open,
+  onClose,
+  orderId,
+  onCancel,
+  onRefund,
+  onEdit,
+}: OrderDetailsDialogProps) {
+  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open && orderId) {
+      fetchOrderDetails();
+    } else {
+      setOrderDetails(null);
+      setError(null);
+    }
+  }, [open, orderId]);
+
+  const fetchOrderDetails = async () => {
+    if (!orderId) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch(API_ENDPOINTS.ORDER.DETAILS(orderId), {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || errorData.message || "Failed to fetch order details");
+      }
+
+      const data = await response.json();
+      setOrderDetails(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load order details");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "In Progress":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
+      case "Completed":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+      case "Cancelled":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
+      case "Refunded":
+      case "Partially Refunded":
+        return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200";
+      default:
+        return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
+    }
+  };
+
+  const getOrderTypeLabel = (type: number) => {
+    switch (type) {
+      case 1:
+        return "Dine-In";
+      case 2:
+        return "To-Go";
+      default:
+        return "Online";
+    }
+  };
+
+  const canEdit = orderDetails?.order_status === "In Progress";
+  const canCancel = orderDetails?.order_status === "In Progress";
+  const canRefund = orderDetails?.order_status === "Completed" || orderDetails?.order_status === "In Progress";
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh]">
+        <DialogHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Package className="w-5 h-5" />
+              <DialogTitle>Order #{orderId}</DialogTitle>
+            </div>
+            {orderDetails && (
+              <Badge className={getStatusColor(orderDetails.order_status)}>
+                {orderDetails.order_status}
+              </Badge>
+            )}
+          </div>
+          <DialogDescription>
+            View order details and manage order status
+          </DialogDescription>
+        </DialogHeader>
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <RefreshCw className="w-8 h-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-12 gap-4">
+            <AlertCircle className="w-12 h-12 text-destructive" />
+            <p className="text-destructive">{error}</p>
+            <Button variant="outline" onClick={fetchOrderDetails}>
+              Try Again
+            </Button>
+          </div>
+        ) : orderDetails ? (
+          <ScrollArea className="max-h-[60vh]">
+            <div className="space-y-6 pr-4">
+              {/* Order Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Order Time</p>
+                    <p className="font-medium">
+                      {new Date(orderDetails.order_timestamp).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <User className="w-4 h-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Customer</p>
+                    <p className="font-medium">
+                      {orderDetails.customer_name || `Employee #${orderDetails.employee_id}`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Package className="w-4 h-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Order Type</p>
+                    <p className="font-medium">{getOrderTypeLabel(orderDetails.order_type)}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Payment</p>
+                    <p className="font-medium capitalize">
+                      {orderDetails.payment?.payment_type || "N/A"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Order Items */}
+              <div>
+                <h4 className="font-semibold mb-3">Order Items</h4>
+                <div className="space-y-4">
+                  {orderDetails.combos.map((combo) => (
+                    <div
+                      key={combo.combo_id}
+                      className="border rounded-lg p-4 space-y-2"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium">{combo.combo_name}</span>
+                        <span className="text-muted-foreground">
+                          ${combo.combo_price.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="pl-4 space-y-1">
+                        {combo.items.map((item, idx) => (
+                          <div
+                            key={`${item.combo_item_id}-${idx}`}
+                            className="flex justify-between text-sm"
+                          >
+                            <span className="text-muted-foreground">
+                              • {item.name}
+                              <span className="ml-2 text-xs capitalize opacity-60">
+                                ({item.type})
+                              </span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Total */}
+              <div className="flex justify-between items-center text-lg font-semibold">
+                <span>Total</span>
+                <span>${parseFloat(orderDetails.total_price).toFixed(2)}</span>
+              </div>
+            </div>
+          </ScrollArea>
+        ) : null}
+
+        {orderDetails && (
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            {canEdit && (
+              <Button
+                variant="outline"
+                onClick={() => onEdit(String(orderDetails.id))}
+                className="gap-2"
+              >
+                <Edit2 className="w-4 h-4" />
+                Edit Order
+              </Button>
+            )}
+            {canCancel && (
+              <Button
+                variant="outline"
+                onClick={() => onCancel(String(orderDetails.id))}
+                className="gap-2 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+              >
+                <XCircle className="w-4 h-4" />
+                Cancel Order
+              </Button>
+            )}
+            {canRefund && (
+              <Button
+                variant="outline"
+                onClick={() => onRefund(String(orderDetails.id), parseFloat(orderDetails.total_price))}
+                className="gap-2 text-green-600 hover:text-green-700 hover:bg-green-50"
+              >
+                <DollarSign className="w-4 h-4" />
+                Process Refund
+              </Button>
+            )}
+            <Button variant="default" onClick={onClose}>
+              Close
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -366,6 +366,540 @@ router.patch("/:id/status", async (req, res) => {
   }
 });
 
+// Get order details with items for editing
+router.get("/:id/details", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Get order details for editing`);
+
+  try {
+    const { id } = req.params;
+    console.log(`  Order ID: ${id}`);
+
+    // Get order basic info
+    const orderResult = await pool.query(
+      `SELECT o.*, c.full_name as customer_name
+       FROM "order" o
+       LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+       WHERE o.id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderResult.rows[0];
+
+    // Check if order can be edited (only In Progress orders)
+    if (order.order_status !== "In Progress") {
+      return res.status(400).json({
+        error: "Cannot edit order",
+        message: "Only orders with 'In Progress' status can be edited",
+      });
+    }
+
+    // Get combo items
+    const combosResult = await pool.query(
+      `SELECT
+        oc.id as combo_id,
+        oc.combo_type_id,
+        oc.price as combo_price,
+        ct.name as combo_name,
+        ci.id as combo_item_id,
+        ci.menu_item_id,
+        mi.name as item_name,
+        mi.price as item_price,
+        ci.item_type
+      FROM order_combo oc
+      JOIN combo_type ct ON ct.id = oc.combo_type_id
+      JOIN combo_item ci ON ci.combo_id = oc.id
+      JOIN menu_item mi ON mi.id = ci.menu_item_id
+      WHERE oc.order_id = $1
+      ORDER BY oc.id, ci.item_type`,
+      [id]
+    );
+
+    // Group items by combo
+    const combos = combosResult.rows.reduce((acc: any[], item: any) => {
+      let combo = acc.find((c) => c.combo_id === item.combo_id);
+      if (!combo) {
+        combo = {
+          combo_id: item.combo_id,
+          combo_type_id: item.combo_type_id,
+          combo_name: item.combo_name,
+          combo_price: parseFloat(item.combo_price),
+          items: [],
+        };
+        acc.push(combo);
+      }
+      combo.items.push({
+        combo_item_id: item.combo_item_id,
+        menu_item_id: item.menu_item_id,
+        name: item.item_name,
+        price: parseFloat(item.item_price),
+        type: item.item_type,
+      });
+      return acc;
+    }, []);
+
+    // Get payment info
+    const paymentResult = await pool.query(
+      `SELECT * FROM payment WHERE order_id = $1`,
+      [id]
+    );
+
+    res.json({
+      ...order,
+      combos,
+      payment: paymentResult.rows[0] || null,
+    });
+
+    console.log(`  [OK] Order details retrieved`);
+  } catch (error) {
+    console.error(`  [ERROR] Error fetching order details:`, error);
+    res.status(500).json({ error: "Failed to fetch order details" });
+  }
+});
+
+// Cancel order with manager approval
+router.post("/:id/cancel", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Cancel order`);
+
+  const client = await pool.connect();
+
+  try {
+    const { id } = req.params;
+    const { manager_id, reason, restore_inventory = true } = req.body;
+
+    console.log(`  Order ID: ${id}`);
+    console.log(`  Manager ID: ${manager_id}`);
+    console.log(`  Reason: ${reason}`);
+
+    if (!manager_id) {
+      return res.status(400).json({ error: "Manager approval required" });
+    }
+
+    // Verify manager exists and has manager role
+    const managerCheck = await client.query(
+      `SELECT * FROM app_user2 WHERE user_id = $1 AND role IN ('manager', 'admin')`,
+      [manager_id]
+    );
+
+    if (managerCheck.rows.length === 0) {
+      return res
+        .status(403)
+        .json({
+          error: "Invalid manager credentials or insufficient permissions",
+        });
+    }
+
+    // Get order info
+    const orderResult = await client.query(
+      `SELECT * FROM "order" WHERE id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderResult.rows[0];
+
+    // Check if order can be cancelled
+    if (order.order_status === "Cancelled") {
+      return res.status(400).json({ error: "Order is already cancelled" });
+    }
+
+    if (order.order_status === "Completed") {
+      return res.status(400).json({
+        error: "Cannot cancel completed order",
+        message: "Use refund instead for completed orders",
+      });
+    }
+
+    await client.query("BEGIN");
+
+    // Restore inventory if requested
+    if (restore_inventory) {
+      // Get all combo items for this order
+      const comboItemsResult = await client.query(
+        `SELECT ci.menu_item_id, COUNT(*) as quantity
+         FROM order_combo oc
+         JOIN combo_item ci ON ci.combo_id = oc.id
+         WHERE oc.order_id = $1
+         GROUP BY ci.menu_item_id`,
+        [id]
+      );
+
+      // Restore inventory for each item
+      for (const item of comboItemsResult.rows) {
+        const ingredients = await client.query(
+          `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+          [item.menu_item_id]
+        );
+
+        for (const ing of ingredients.rows) {
+          const restoreQty = parseFloat(ing.quantity) * parseInt(item.quantity);
+          await client.query(
+            `UPDATE inventory SET quantity = quantity + $1 WHERE id = $2`,
+            [restoreQty, ing.inventory_id]
+          );
+        }
+      }
+      console.log(`  [OK] Inventory restored`);
+    }
+
+    // Update order status to Cancelled
+    await client.query(
+      `UPDATE "order"
+       SET order_status = 'Cancelled'
+       WHERE id = $1`,
+      [id]
+    );
+
+    await client.query("COMMIT");
+
+    console.log(`  [OK] Order cancelled successfully`);
+    res.json({
+      success: true,
+      message: "Order cancelled successfully",
+      order_id: id,
+      cancelled_by: manager_id,
+      reason: reason || "No reason provided",
+    });
+
+    // Broadcast to kitchen displays
+    broadcastUnfinishedOrders().catch((e) =>
+      console.error("[WS] Broadcast error:", e)
+    );
+  } catch (error: any) {
+    await client.query("ROLLBACK");
+    console.error(`  [ERROR] Error cancelling order:`, error);
+    res.status(500).json({ error: error.message || "Failed to cancel order" });
+  } finally {
+    client.release();
+  }
+});
+
+// Process refund for completed order
+router.post("/:id/refund", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Process refund`);
+
+  const client = await pool.connect();
+
+  try {
+    const { id } = req.params;
+    const {
+      manager_id,
+      refund_amount,
+      reason,
+      refund_type = "full",
+    } = req.body;
+
+    console.log(`  Order ID: ${id}`);
+    console.log(`  Manager ID: ${manager_id}`);
+    console.log(`  Refund Type: ${refund_type}`);
+    console.log(`  Refund Amount: ${refund_amount}`);
+
+    if (!manager_id) {
+      return res
+        .status(400)
+        .json({ error: "Manager approval required for refunds" });
+    }
+
+    // Verify manager
+    const managerCheck = await client.query(
+      `SELECT * FROM app_user2 WHERE user_id = $1 AND role IN ('manager', 'admin')`,
+      [manager_id]
+    );
+
+    if (managerCheck.rows.length === 0) {
+      return res
+        .status(403)
+        .json({
+          error: "Invalid manager credentials or insufficient permissions",
+        });
+    }
+
+    // Get order and payment info
+    const orderResult = await client.query(
+      `SELECT o.*, p.amount as paid_amount, p.payment_type, p.id as payment_id
+       FROM "order" o
+       LEFT JOIN payment p ON p.order_id = o.id
+       WHERE o.id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderResult.rows[0];
+
+    if (order.order_status === "Refunded") {
+      return res.status(400).json({ error: "Order has already been refunded" });
+    }
+
+    const orderTotal = parseFloat(order.total_price);
+    let actualRefundAmount = orderTotal;
+
+    if (refund_type === "partial") {
+      if (!refund_amount || refund_amount <= 0) {
+        return res
+          .status(400)
+          .json({ error: "Refund amount required for partial refund" });
+      }
+      if (refund_amount > orderTotal) {
+        return res
+          .status(400)
+          .json({ error: "Refund amount cannot exceed order total" });
+      }
+      actualRefundAmount = refund_amount;
+    }
+
+    await client.query("BEGIN");
+
+    // Update order status
+    const newStatus =
+      refund_type === "full" ? "Refunded" : "Partially Refunded";
+    await client.query(
+      `UPDATE "order"
+       SET order_status = $1
+       WHERE id = $2`,
+      [newStatus, id]
+    );
+
+    // Insert refund payment record (negative amount)
+    await client.query(
+      `INSERT INTO payment (order_id, payment_type, amount, timestamp)
+       VALUES ($1, $2, $3, CURRENT_TIMESTAMP(0))`,
+      [id, "refund", -actualRefundAmount]
+    );
+
+    await client.query("COMMIT");
+
+    console.log(`  [OK] Refund processed successfully`);
+    res.json({
+      success: true,
+      message: `${
+        refund_type === "full" ? "Full" : "Partial"
+      } refund processed successfully`,
+      order_id: id,
+      refund_amount: actualRefundAmount,
+      refund_type: refund_type,
+      processed_by: manager_id,
+      reason: reason || "No reason provided",
+    });
+  } catch (error: any) {
+    await client.query("ROLLBACK");
+    console.error(`  [ERROR] Error processing refund:`, error);
+    res
+      .status(500)
+      .json({ error: error.message || "Failed to process refund" });
+  } finally {
+    client.release();
+  }
+});
+
+// Edit order items (before completion)
+router.patch("/:id/edit", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Edit order`);
+
+  const client = await pool.connect();
+
+  try {
+    const { id } = req.params;
+    const { items, employee_id } = req.body;
+
+    console.log(`  Order ID: ${id}`);
+    console.log(`  Employee ID: ${employee_id}`);
+
+    // Get order info
+    const orderResult = await client.query(
+      `SELECT * FROM "order" WHERE id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderResult.rows[0];
+
+    // Only allow editing In Progress orders
+    if (order.order_status !== "In Progress") {
+      return res.status(400).json({
+        error: "Cannot edit order",
+        message: "Only orders with 'In Progress' status can be edited",
+      });
+    }
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: "Items are required" });
+    }
+
+    await client.query("BEGIN");
+
+    // Get current order items and restore inventory
+    const currentCombos = await client.query(
+      `SELECT ci.menu_item_id, COUNT(*) as quantity
+       FROM order_combo oc
+       JOIN combo_item ci ON ci.combo_id = oc.id
+       WHERE oc.order_id = $1
+       GROUP BY ci.menu_item_id`,
+      [id]
+    );
+
+    // Restore inventory for current items
+    for (const item of currentCombos.rows) {
+      const ingredients = await client.query(
+        `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+        [item.menu_item_id]
+      );
+
+      for (const ing of ingredients.rows) {
+        const restoreQty = parseFloat(ing.quantity) * parseInt(item.quantity);
+        await client.query(
+          `UPDATE inventory SET quantity = quantity + $1 WHERE id = $2`,
+          [restoreQty, ing.inventory_id]
+        );
+      }
+    }
+
+    // Delete current combo items and combos
+    await client.query(
+      `DELETE FROM combo_item WHERE combo_id IN (SELECT id FROM order_combo WHERE order_id = $1)`,
+      [id]
+    );
+    await client.query(`DELETE FROM order_combo WHERE order_id = $1`, [id]);
+
+    // Add new items (same logic as create order)
+    let totalPrice = 0;
+
+    for (const combo of items) {
+      const { combo_type_id, combo_items } = combo;
+
+      if (!combo_items || combo_items.length === 0) {
+        throw new Error("Combo has no items");
+      }
+
+      let comboPrice = 0;
+
+      // For normal combos, start with base price
+      if (combo_type_id !== 5) {
+        const comboTypeRes = await client.query(
+          `SELECT base_price FROM combo_type WHERE id = $1`,
+          [combo_type_id]
+        );
+        comboPrice = parseFloat(comboTypeRes.rows[0]?.base_price ?? 0);
+      } else {
+        // For a la carte, sum up each item's price
+        for (const item of combo_items) {
+          const priceRes = await client.query(
+            `SELECT price FROM menu_item WHERE id = $1`,
+            [item.menu_item_id]
+          );
+          const price = parseFloat(priceRes.rows[0]?.price ?? 0);
+          comboPrice += price * (item.quantity ?? 1);
+        }
+      }
+
+      totalPrice += comboPrice;
+
+      // Insert order_combo
+      const comboInsert = await client.query(
+        `INSERT INTO order_combo (order_id, combo_type_id, price)
+         VALUES ($1, $2, $3)
+         RETURNING id`,
+        [id, combo_type_id, comboPrice]
+      );
+      const comboId = comboInsert.rows[0].id;
+
+      // Insert combo items and update inventory
+      for (const item of combo_items) {
+        const { menu_item_id, quantity } = item;
+
+        const menuItemRes = await client.query(
+          `SELECT category FROM menu_item WHERE id = $1`,
+          [menu_item_id]
+        );
+        const itemType = menuItemRes.rows[0]?.category ?? "item";
+
+        for (let i = 0; i < quantity; i++) {
+          await client.query(
+            `INSERT INTO combo_item (combo_id, menu_item_id, item_type)
+             VALUES ($1, $2, $3)`,
+            [comboId, menu_item_id, itemType]
+          );
+        }
+
+        // Update inventory
+        const ingredients = await client.query(
+          `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+          [menu_item_id]
+        );
+
+        for (const ing of ingredients.rows) {
+          const requiredQty = parseFloat(ing.quantity) * quantity;
+
+          // Check stock
+          const inv = await client.query(
+            `SELECT quantity FROM inventory WHERE id = $1`,
+            [ing.inventory_id]
+          );
+
+          if (parseFloat(inv.rows[0].quantity) < requiredQty) {
+            throw new Error(
+              `Insufficient stock for inventory_id ${ing.inventory_id}`
+            );
+          }
+
+          await client.query(
+            `UPDATE inventory SET quantity = quantity - $1 WHERE id = $2`,
+            [requiredQty, ing.inventory_id]
+          );
+        }
+      }
+    }
+
+    // Update order total
+    await client.query(`UPDATE "order" SET total_price = $1 WHERE id = $2`, [
+      totalPrice,
+      id,
+    ]);
+
+    // Update payment amount
+    await client.query(`UPDATE payment SET amount = $1 WHERE order_id = $2`, [
+      totalPrice,
+      id,
+    ]);
+
+    await client.query("COMMIT");
+
+    console.log(`  [OK] Order edited successfully`);
+    res.json({
+      success: true,
+      message: "Order updated successfully",
+      order_id: id,
+      new_total: totalPrice,
+    });
+
+    // Broadcast to kitchen displays
+    broadcastUnfinishedOrders().catch((e) =>
+      console.error("[WS] Broadcast error:", e)
+    );
+  } catch (error: any) {
+    await client.query("ROLLBACK");
+    console.error(`  [ERROR] Error editing order:`, error);
+    res.status(500).json({ error: error.message || "Failed to edit order" });
+  } finally {
+    client.release();
+  }
+});
+
 // Get order by ID (catch-all parameterized route should come last)
 router.get("/:id", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();

@@ -21,6 +21,10 @@ export const API_ENDPOINTS = {
     RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
     UNFINISHED: `${API_BASE_URL}/api/order/unfinished`,
     STATUS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/status`,
+    DETAILS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/details`,
+    CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
+    REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
+    EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}/edit`,
   },
   MENU_ITEMS: {
     ALL: `${API_BASE_URL}/api/menu-items`,
