@@ -667,6 +667,17 @@ CREATE TABLE menu_item_ingredient (
     unit VARCHAR(50) NOT NULL
 );
 """,
+        "kiosks.sql": """DROP TABLE IF EXISTS kiosk CASCADE;
+CREATE TABLE IF NOT EXISTS kiosk (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    location VARCHAR(255),
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'locked', 'maintenance', 'offline')),
+    last_ping TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+""",
     }
 
     # Create output directory if it doesn't exist
@@ -695,6 +706,15 @@ CREATE TABLE menu_item_ingredient (
         f.write(create_table_statements["menu_item_ingredient.sql"] + "\n" + "\n".join(menu_item_ingredients))
     with open(os.path.join(output_dir, "menu_item_ingredient.sql"), "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager
         f.write("\nSELECT setval(pg_get_serial_sequence('menu_item_ingredient', 'id'), COALESCE(MAX(id), 1)) FROM menu_item_ingredient;\n")
+
+    # Generate kiosk seed data - 3 kiosks in the Lobby
+    kiosk_inserts = [
+        "INSERT INTO kiosk (name, location, status) VALUES ('Kiosk 1', 'Lobby', 'active');",
+        "INSERT INTO kiosk (name, location, status) VALUES ('Kiosk 2', 'Lobby', 'active');",
+        "INSERT INTO kiosk (name, location, status) VALUES ('Kiosk 3', 'Lobby', 'active');",
+    ]
+    with open(os.path.join(output_dir, "kiosks.sql"), "w") as f:
+        f.write(create_table_statements["kiosks.sql"] + "\n" + "\n".join(kiosk_inserts))
 
     # Write employee credentials to a text file for demo purposes
     with open(os.path.join(output_dir, "CREDENTIALS.txt"), "w") as f:
@@ -728,6 +748,7 @@ def load_data_to_db():
     output_dir = "generated_sql"
     sql_files = [
         "employees.sql",
+        "kiosks.sql",
         "menu_items.sql",
         "inventory.sql",
         "inventory_restock.sql",
