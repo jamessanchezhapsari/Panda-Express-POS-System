@@ -149,7 +149,7 @@ export function OrderDetailsDialog({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh]">
         <DialogHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-6">
             <div className="flex items-center gap-2">
               <Package className="w-5 h-5" />
               <DialogTitle>Order #{orderId}</DialogTitle>
