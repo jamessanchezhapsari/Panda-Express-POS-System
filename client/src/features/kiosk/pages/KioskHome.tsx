@@ -1,5 +1,5 @@
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
-import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
+import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, QrCode } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
@@ -9,6 +9,7 @@ import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { translatePage } from "../../../../utils/translate";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
+import { QRLoginDialog } from "@/components/kiosk/QRLoginDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const BUILD_TIME_GOOGLE_CLIENT_ID =
@@ -65,6 +66,7 @@ export function KioskHome() {
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
+  const [showQRLogin, setShowQRLogin] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { customer, setCustomer } = useCustomer();
@@ -596,6 +598,17 @@ export function KioskHome() {
               ></div>
             </div>
 
+              <button
+                className="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 py-3 text-lg font-semibold text-neutral-700 hover:bg-neutral-100 transition"
+                onClick={() => {
+                  setOpenSignIn(false);
+                  setShowQRLogin(true);
+                }}
+              >
+                <QrCode className="w-5 h-5" />
+                Use QR code
+              </button>
+
             {errMsg && <div className="text-red-600 mb-2">{errMsg}</div>}
             {errMsg && <div className="text-red-600 mb-2">{getTranslatedText(errMsg)}</div>}
             <div className="flex justify-end gap-2">
@@ -630,6 +643,11 @@ export function KioskHome() {
           </div>
         </div>
       )}
+
+      <QRLoginDialog
+        open={showQRLogin}
+        onClose={() => setShowQRLogin(false)}
+      />
 
       {showLocationPermission && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[150]">

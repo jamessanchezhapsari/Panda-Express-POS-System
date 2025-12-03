@@ -71,5 +71,9 @@ export const API_ENDPOINTS = {
     LOGIN: `${API_BASE_URL}/api/customer/login`,
     LOGOUT: `${API_BASE_URL}/api/customer/logout`,
     ME: `${API_BASE_URL}/api/customer/me`,
+    QR_CREATE_SESSION: `${API_BASE_URL}/api/customer/qr-login/session`,
+    QR_SESSION_STATUS: (code: string) =>
+      `${API_BASE_URL}/api/customer/qr-login/session/${code}/status`,
+    QR_CLAIM: `${API_BASE_URL}/api/customer/qr-login/claim`,
   },
 } as const;
