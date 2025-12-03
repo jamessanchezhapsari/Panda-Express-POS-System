@@ -54,7 +54,7 @@ router.post("/", async (req, res) => {
       `INSERT INTO "order" (employee_id, order_type, total_price, order_status, order_timestamp)
        VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
        RETURNING id`,
-      [employee_id, order_type, 0, "In Progress"]
+      [employee_id, order_type, 0, "completed"]
     );
     const orderId = orderRes.rows[0].id;
     console.log(`  [OK] Order created with ID: ${orderId}`);
