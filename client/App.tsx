@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import PageTitle from "./components/PageTitle";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -8,6 +8,7 @@ import { OrderProvider, useOrders } from "./contexts/OrderContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { AccessibilityProvider } from "./contexts/AccessibilityContext";
 import { TextToSpeechProvider } from "./contexts/TextToSpeechContext";
+import { KioskStatusProvider } from "./contexts/KioskStatusContext";
 import { KioskHome } from "./src/features/kiosk/pages/KioskHome";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
@@ -43,13 +44,28 @@ function GatewayRoute() {
 
 // Kiosk idle/home screen
 function KioskHomeRoute() {
-  return <KioskHome />;
+  const { kioskId } = useParams<{ kioskId?: string }>();
+  const numericKioskId = kioskId ? parseInt(kioskId, 10) : 1; // Default to kiosk 1
+  
+  return (
+    <KioskStatusProvider kioskId={numericKioskId}>
+      <KioskHome />
+    </KioskStatusProvider>
+  );
 }
 
 // Kiosk ordering flow
 function KioskOrderRoute() {
   const navigate = useNavigate();
-  return <KioskFlowManager onBackToGateway={() => navigate("/kiosk")} />;
+  const { kioskId } = useParams<{ kioskId?: string }>();
+  const numericKioskId = kioskId ? parseInt(kioskId, 10) : 1; // Default to kiosk 1
+  const kioskPath = kioskId ? `/kiosk/${kioskId}` : "/kiosk";
+  
+  return (
+    <KioskStatusProvider kioskId={numericKioskId}>
+      <KioskFlowManager onBackToGateway={() => navigate(kioskPath)} />
+    </KioskStatusProvider>
+  );
 }
 
 // Login page with auth
@@ -117,7 +133,9 @@ export default function App() {
                     <Routes>
                       <Route path="/" element={<PageTitle title="Gateway"><GatewayRoute /></PageTitle>} />
                       <Route path="/kiosk" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
+                      <Route path="/kiosk/:kioskId" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
                       <Route path="/kiosk/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
+                      <Route path="/kiosk/:kioskId/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
                       <Route path="/login" element={<PageTitle title="Login"><LoginRoute /></PageTitle>} />
                       <Route path="/cashier" element={<PageTitle title="Cashier"><CashierRoute /></PageTitle>} />
                       <Route path="/manager" element={<PageTitle title="Manager"><ManagerRoute /></PageTitle>} />

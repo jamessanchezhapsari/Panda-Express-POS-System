@@ -1,7 +1,7 @@
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
 import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { useLanguage } from "../../../../contexts/LanguageContext";
@@ -75,8 +75,12 @@ export function KioskHome() {
   
   const navigate = useNavigate();
   const location = useLocation();
+  const { kioskId } = useParams<{ kioskId?: string }>();
   const { customer, setCustomer } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
+  
+  // Build the order path based on whether we have a kiosk ID
+  const orderPath = kioskId ? `/kiosk/${kioskId}/order` : "/kiosk/order";
   const {
     highContrast,
     colorBlindMode,
@@ -86,18 +90,18 @@ export function KioskHome() {
   const { textToSpeechEnabled, speak, resetToDefaults: resetTTS } = useTextToSpeech();
   
   const handleStartOrder = useCallback(() => {
-    navigate("/kiosk/order");
-  }, [navigate]);
+    navigate(orderPath);
+  }, [navigate, orderPath]);
   
   const startOrderHandler = useTTSButton(handleStartOrder, "Start Order");
   
   const handleEarnPointsClick = useCallback(() => {
     if (customer) {
-      navigate("/kiosk/order");
+      navigate(orderPath);
     } else {
       setOpenSignIn(true);
     }
-  }, [customer, navigate]);
+  }, [customer, navigate, orderPath]);
   
   const earnPointsText = customer 
     ? `Welcome, ${customer.full_name.split(" ")[0]}! Ready to order?` 
@@ -138,7 +142,7 @@ export function KioskHome() {
 
     const data = await r.json();
     setCustomer(data.customer);
-    navigate("/kiosk/order");
+    navigate(orderPath);
   };
 
   const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -213,13 +217,14 @@ export function KioskHome() {
 
   useEffect(() => {
     // Only redirect once when customer is detected and we haven't redirected yet
-    if (customer && !hasRedirected.current && location.pathname === '/kiosk') {
+    const kioskBasePath = kioskId ? `/kiosk/${kioskId}` : '/kiosk';
+    if (customer && !hasRedirected.current && location.pathname === kioskBasePath) {
       hasRedirected.current = true;
-      navigate("/kiosk/order", { replace: true });
+      navigate(orderPath, { replace: true });
     } else if (!customer) {
       hasRedirected.current = false;
     }
-  }, [customer, navigate, location.pathname]);
+  }, [customer, navigate, location.pathname, kioskId, orderPath]);
 
   // Fetch Google client ID at runtime if it wasn't embedded at build time
   useEffect(() => {
@@ -725,7 +730,7 @@ export function KioskHome() {
                     setOpenSignIn(false);
                     setEmail("");
                     setPwd("");
-                    navigate("/kiosk/order");
+                    navigate(orderPath);
                   } catch {
                     setErrMsg("Invalid email or password");
                   }
