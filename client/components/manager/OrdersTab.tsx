@@ -1,9 +1,18 @@
 import { useState } from "react";
-import { RefreshCw, Eye, XCircle, DollarSign, Edit2 } from "lucide-react";
+import { RefreshCw, Eye, XCircle, DollarSign, Search, X } from "lucide-react";
 import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { ScrollArea } from "../ui/scroll-area";
 import { Separator } from "../ui/separator";
 import { Badge } from "../ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 import { Order } from "./types";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
 import { ManagerApprovalDialog } from "./ManagerApprovalDialog";
@@ -29,6 +38,94 @@ export function OrdersTab({
   const [orderToCancel, setOrderToCancel] = useState<string | null>(null);
   const [orderToRefund, setOrderToRefund] = useState<{ id: string; total: number } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Search state
+  const [searchOrderId, setSearchOrderId] = useState("");
+  const [searchDateFrom, setSearchDateFrom] = useState("");
+  const [searchDateTo, setSearchDateTo] = useState("");
+  const [searchStatus, setSearchStatus] = useState<string>("");
+  const [searchResults, setSearchResults] = useState<Order[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchActive, setSearchActive] = useState(false);
+
+  const handleSearch = async () => {
+    // Validate at least one search criteria (status "all" doesn't count)
+    const effectiveStatus = searchStatus && searchStatus !== "all" ? searchStatus : "";
+    if (!searchOrderId && !searchDateFrom && !searchDateTo && !effectiveStatus) {
+      toast.error("Please enter at least one search criteria");
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      const response = await fetch(
+        API_ENDPOINTS.ORDER.SEARCH({
+          order_id: searchOrderId || undefined,
+          date_from: searchDateFrom || undefined,
+          date_to: searchDateTo || undefined,
+          status: effectiveStatus || undefined,
+          limit: 100,
+        }),
+        { credentials: "include" }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to search orders");
+      }
+
+      const data = await response.json();
+      
+      // Transform the data to match the Order interface
+      const transformedOrders: Order[] = data.map((order: any) => {
+        let displayName = "Guest";
+        if (order.customer_name) {
+          displayName = order.customer_name;
+        } else if (order.employee_id) {
+          displayName = `Employee #${order.employee_id}`;
+        }
+
+        return {
+          id: String(order.id),
+          items: [],
+          orderDetails: {
+            name: displayName,
+            email: "",
+            phone: "",
+            address: "",
+            deliveryMethod: order.order_type === 1 ? "dine-in" : order.order_type === 2 ? "to-go" : "online",
+            notes: order.order_status || "",
+          },
+          timestamp: new Date(order.order_timestamp),
+          total: parseFloat(order.total_price) || 0,
+        };
+      });
+
+      setSearchResults(transformedOrders);
+      setSearchActive(true);
+      
+      if (transformedOrders.length === 0) {
+        toast.info("No orders found matching your criteria");
+      } else {
+        toast.success(`Found ${transformedOrders.length} order${transformedOrders.length > 1 ? "s" : ""}`);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to search orders");
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchOrderId("");
+    setSearchDateFrom("");
+    setSearchDateTo("");
+    setSearchStatus("");
+    setSearchResults(null);
+    setSearchActive(false);
+  };
+
+  // Use search results if active, otherwise use recent orders
+  const displayedOrders = searchActive && searchResults ? searchResults : recentOrders;
 
   const handleViewOrder = (orderId: string) => {
     setSelectedOrderId(orderId);
@@ -147,25 +244,118 @@ export function OrdersTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3>Recent Orders (Last 100)</h3>
-        <Button variant="outline" size="sm" onClick={onFetchRecentOrders} disabled={isLoading}>
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+      {/* Search Section */}
+      <div className="bg-muted/30 rounded-lg p-4 space-y-4">
+        <div className="flex items-center gap-2">
+          <Search className="w-5 h-5 text-muted-foreground" />
+          <h4 className="font-medium">Search Orders</h4>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="searchOrderId" className="text-sm">Order #</Label>
+            <Input
+              id="searchOrderId"
+              type="number"
+              placeholder="Enter order ID"
+              value={searchOrderId}
+              onChange={(e) => setSearchOrderId(e.target.value)}
+              className="h-9"
+            />
+          </div>
+          
+          <div className="space-y-1.5">
+            <Label htmlFor="searchDateFrom" className="text-sm">From Date</Label>
+            <Input
+              id="searchDateFrom"
+              type="date"
+              value={searchDateFrom}
+              onChange={(e) => setSearchDateFrom(e.target.value)}
+              className="h-9"
+            />
+          </div>
+          
+          <div className="space-y-1.5">
+            <Label htmlFor="searchDateTo" className="text-sm">To Date</Label>
+            <Input
+              id="searchDateTo"
+              type="date"
+              value={searchDateTo}
+              onChange={(e) => setSearchDateTo(e.target.value)}
+              className="h-9"
+            />
+          </div>
+          
+          <div className="space-y-1.5">
+            <Label htmlFor="searchStatus" className="text-sm">Status</Label>
+            <Select value={searchStatus} onValueChange={setSearchStatus}>
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="All statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="In Progress">In Progress</SelectItem>
+                <SelectItem value="Completed">Completed</SelectItem>
+                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                <SelectItem value="Refunded">Refunded</SelectItem>
+                <SelectItem value="Partially Refunded">Partially Refunded</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex items-end gap-2">
+            <Button
+              onClick={handleSearch}
+              disabled={isSearching}
+              className="h-9 flex-1"
+            >
+              {isSearching ? (
+                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Search className="w-4 h-4 mr-2" />
+              )}
+              Search
+            </Button>
+            {searchActive && (
+              <Button
+                variant="outline"
+                onClick={clearSearch}
+                className="h-9"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
-      <ScrollArea className="h-[calc(100vh-260px)]">
-        {isLoading ? (
+
+      {/* Results Header */}
+      <div className="flex justify-between items-center">
+        <h3>
+          {searchActive 
+            ? `Search Results (${displayedOrders.length} order${displayedOrders.length !== 1 ? "s" : ""})` 
+            : "Recent Orders (Last 100)"}
+        </h3>
+        {!searchActive && (
+          <Button variant="outline" size="sm" onClick={onFetchRecentOrders} disabled={isLoading}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        )}
+      </div>
+
+      <ScrollArea className="h-[calc(100vh-380px)]">
+        {isLoading || isSearching ? (
           <div className="flex items-center justify-center p-8">
             <RefreshCw className="w-8 h-8 animate-spin" />
           </div>
-        ) : recentOrders.length === 0 ? (
+        ) : displayedOrders.length === 0 ? (
           <div className="flex items-center justify-center h-40 text-muted-foreground">
-            No orders yet
+            {searchActive ? "No orders found matching your criteria" : "No orders yet"}
           </div>
         ) : (
           <div className="space-y-4">
-            {recentOrders.map((order) => (
+            {displayedOrders.map((order) => (
               <div key={order.id} className="border rounded-lg p-4 space-y-4">
                 <div className="flex justify-between items-start">
                   <div>

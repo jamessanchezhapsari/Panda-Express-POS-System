@@ -322,6 +322,71 @@ router.get("/recent/:limit", async (req, res) => {
   }
 });
 
+// Search orders by ID or date range
+router.get("/search", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Search orders`);
+
+  try {
+    const { order_id, date_from, date_to, status, limit = 100 } = req.query;
+
+    console.log(`  Search params:`, { order_id, date_from, date_to, status, limit });
+
+    let query = `
+      SELECT o.*, c.full_name as customer_name
+      FROM "order" o
+      LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+      WHERE 1=1
+    `;
+    const params: any[] = [];
+    let paramIndex = 1;
+
+    // Search by order ID
+    if (order_id) {
+      query += ` AND o.id = $${paramIndex}`;
+      params.push(parseInt(order_id as string));
+      paramIndex++;
+    }
+
+    // Search by date range
+    if (date_from) {
+      query += ` AND o.order_timestamp >= $${paramIndex}::timestamp`;
+      params.push(`${date_from} 00:00:00`);
+      paramIndex++;
+    }
+
+    if (date_to) {
+      query += ` AND o.order_timestamp <= $${paramIndex}::timestamp`;
+      params.push(`${date_to} 23:59:59`);
+      paramIndex++;
+    }
+
+    // Filter by status
+    if (status) {
+      query += ` AND o.order_status = $${paramIndex}`;
+      params.push(status);
+      paramIndex++;
+    }
+
+    query += ` ORDER BY o.order_timestamp DESC LIMIT $${paramIndex}`;
+    params.push(parseInt(limit as string) || 100);
+
+    console.log(`  Query:`, query);
+    console.log(`  Params:`, params);
+
+    const result = await pool.query<any>(query, params);
+
+    console.log(`  [OK] Query successful`);
+    console.log(`  Orders found: ${result.rows.length}`);
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(`  [ERROR] Error searching orders:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    res.status(500).json({ error: "Failed to search orders" });
+  }
+});
+
 // Update order status
 router.patch("/:id/status", async (req, res) => {
   const timestamp = new Date().toISOString();

@@ -25,6 +25,15 @@ export const API_ENDPOINTS = {
     CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
     REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
     EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}/edit`,
+    SEARCH: (params: { order_id?: string; date_from?: string; date_to?: string; status?: string; limit?: number }) => {
+      const searchParams = new URLSearchParams();
+      if (params.order_id) searchParams.append("order_id", params.order_id);
+      if (params.date_from) searchParams.append("date_from", params.date_from);
+      if (params.date_to) searchParams.append("date_to", params.date_to);
+      if (params.status) searchParams.append("status", params.status);
+      if (params.limit) searchParams.append("limit", params.limit.toString());
+      return `${API_BASE_URL}/api/order/search?${searchParams.toString()}`;
+    },
   },
   MENU_ITEMS: {
     ALL: `${API_BASE_URL}/api/menu-items`,
