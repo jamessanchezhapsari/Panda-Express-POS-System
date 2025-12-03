@@ -32,7 +32,8 @@ router.post("/", async (req, res) => {
     if (!order_type || (order_type !== 1 && order_type !== 2)) {
       console.log(`  [FAIL] Invalid or missing order_type`);
       return res.status(400).json({
-        error: "Missing or invalid order_type: must be 1 (dine-in) or 2 (to-go)",
+        error:
+          "Missing or invalid order_type: must be 1 (dine-in) or 2 (to-go)",
       });
     }
 

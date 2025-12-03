@@ -66,10 +66,10 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
   const { customer } = useCustomer();
-  
+
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
-  
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -395,7 +395,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
 
         {/* Bottom Action Bar */}
         <div className="border-t p-6 bg-card shrink-0">
-          <Button 
+          <Button
             size="lg"
             className="w-full h-16 text-xl"
             onClick={handlePayWithTTS}

@@ -206,8 +206,8 @@ export default function KitchenDisplay(): JSX.Element {
               {orders.map((order) => {
                 const ageMinutes = getOrderAge(order.order_timestamp);
                 const orderTypeLabel = order.order_type === 1 ? "Dine In" : "To Go";
-                const orderTypeBadgeClass = order.order_type === 1 
-                  ? "bg-blue-100 text-blue-800" 
+                const orderTypeBadgeClass = order.order_type === 1
+                  ? "bg-blue-100 text-blue-800"
                   : "bg-orange-100 text-orange-800";
                 return (
                 <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>

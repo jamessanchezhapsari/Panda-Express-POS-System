@@ -33,7 +33,8 @@ r.post("/orders", async (req, res) => {
   console.log(`\n[${timestamp}] [KIOSK] Create order`);
 
   try {
-    const { items, order_type, customer_id, total_price, subtotal_for_points } = req.body as any;
+    const { items, order_type, customer_id, total_price, subtotal_for_points } =
+      req.body as any;
 
     console.log(`  Received items:`, JSON.stringify(items, null, 2));
     console.log(`  Order Type: ${order_type}`);
@@ -48,7 +49,12 @@ r.post("/orders", async (req, res) => {
 
     if (!order_type || (order_type !== 1 && order_type !== 2)) {
       console.log(`  [FAIL] Invalid or missing order_type`);
-      return res.status(400).json({ error: "order_type_required", message: "order_type must be 1 (dine-in) or 2 (to-go)" });
+      return res
+        .status(400)
+        .json({
+          error: "order_type_required",
+          message: "order_type must be 1 (dine-in) or 2 (to-go)",
+        });
     }
 
     await client.query("begin");
@@ -61,14 +67,20 @@ r.post("/orders", async (req, res) => {
       values (null, $1, $2, 'In Progress', date_trunc('second', now()), $3)
       returning id
     `;
-    const o = await client.query(insOrder, [order_type, 0, customer_id || null]);
+    const o = await client.query(insOrder, [
+      order_type,
+      0,
+      customer_id || null,
+    ]);
     const orderId = o.rows[0].id;
     console.log(`  Order created with ID: ${orderId}`);
 
     for (const item of items) {
       // Handle combo orders
       if (item.combo_type_id && item.combo_items) {
-        console.log(`  Processing combo type ${item.combo_type_id} with ${item.combo_items.length} items`);
+        console.log(
+          `  Processing combo type ${item.combo_type_id} with ${item.combo_items.length} items`
+        );
 
         const comboTypeRes = await client.query(
           `select base_price from combo_type where id = $1`,
@@ -151,7 +163,12 @@ r.post("/orders", async (req, res) => {
           insert into order_item(order_id, menu_item_id, qty, unit_price)
           values ($1, $2, $3, $4)
         `;
-        await client.query(insItem, [orderId, item.menu_item_id, qty, unitPrice]);
+        await client.query(insItem, [
+          orderId,
+          item.menu_item_id,
+          qty,
+          unitPrice,
+        ]);
       }
     }
 
@@ -165,10 +182,10 @@ r.post("/orders", async (req, res) => {
     }
 
     // Update order with total price
-    await client.query(
-      `update "order" set total_price = $1 where id = $2`,
-      [total, orderId]
-    );
+    await client.query(`update "order" set total_price = $1 where id = $2`, [
+      total,
+      orderId,
+    ]);
 
     console.log(`  Order total: ${total}`);
     console.log(`  Total type: ${typeof total}`);
@@ -177,14 +194,22 @@ r.post("/orders", async (req, res) => {
     if (customer_id) {
       let pointsBase = subtotal_for_points || total;
       const pointsEarned = Math.round(pointsBase * 100);
-      console.log(`  Calculation: Math.round(${pointsBase} * 100) = ${pointsEarned} (base: ${subtotal_for_points ? "subtotal" : "total"})`);
-      console.log(`  Awarding ${pointsEarned} points to customer ${customer_id}`);
-      
+      console.log(
+        `  Calculation: Math.round(${pointsBase} * 100) = ${pointsEarned} (base: ${
+          subtotal_for_points ? "subtotal" : "total"
+        })`
+      );
+      console.log(
+        `  Awarding ${pointsEarned} points to customer ${customer_id}`
+      );
+
       const updateResult = await client.query(
         `UPDATE app_user2 SET points = points + $1 WHERE user_id = $2 RETURNING points`,
         [pointsEarned, customer_id]
       );
-      console.log(`  [OK] Points awarded. New total: ${updateResult.rows[0]?.points}`);
+      console.log(
+        `  [OK] Points awarded. New total: ${updateResult.rows[0]?.points}`
+      );
     }
 
     await client.query("commit");
@@ -193,14 +218,27 @@ r.post("/orders", async (req, res) => {
 
     let pointsBase = subtotal_for_points || total;
     const pointsEarned = Math.round(pointsBase * 100);
-    console.log(`  [RESPONSE] Sending: order_id=${orderId}, total_price=${total}, points_earned=${pointsEarned}`);
-    res.status(201).json({ order_id: orderId, total_price: total, points_earned: pointsEarned });
+    console.log(
+      `  [RESPONSE] Sending: order_id=${orderId}, total_price=${total}, points_earned=${pointsEarned}`
+    );
+    res
+      .status(201)
+      .json({
+        order_id: orderId,
+        total_price: total,
+        points_earned: pointsEarned,
+      });
     // Notify kitchen displays via websockets
     await broadcastUnfinishedOrders();
   } catch (error) {
     console.log(`  [ERROR] Order creation failed:`, error);
     await client.query("rollback");
-    res.status(400).json({ error: "order_failed", details: error instanceof Error ? error.message : String(error) });
+    res
+      .status(400)
+      .json({
+        error: "order_failed",
+        details: error instanceof Error ? error.message : String(error),
+      });
   } finally {
     client.release();
   }
