@@ -1,14 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { API_ENDPOINTS } from "@/config";
-import { AlertTriangle, Lock, Wrench, WifiOff } from "lucide-react";
+import { AlertTriangle, Lock, Wrench, WifiOff, XCircle } from "lucide-react";
 
-type KioskStatus = "active" | "locked" | "maintenance" | "offline";
+type KioskStatus = "active" | "locked" | "maintenance" | "offline" | "invalid";
 
 interface KioskStatusContextType {
   kioskId: number;
   status: KioskStatus;
   isLoading: boolean;
   error: string | null;
+  isValid: boolean;
   checkStatus: () => Promise<void>;
 }
 
@@ -31,6 +32,7 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
   const [status, setStatus] = useState<KioskStatus>("active");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isValid, setIsValid] = useState(true);
 
   const checkStatus = useCallback(async () => {
     try {
@@ -42,10 +44,11 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
       });
 
       if (!response.ok) {
-        // If kiosk doesn't exist in DB, treat as active (allow usage)
+        // If kiosk doesn't exist in DB, mark as invalid and block access
         if (response.status === 404) {
-          setStatus("active");
-          setError(null);
+          setStatus("invalid");
+          setIsValid(false);
+          setError("Kiosk not found");
           return;
         }
         throw new Error("Failed to check kiosk status");
@@ -53,11 +56,13 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
 
       const data = await response.json();
       setStatus(data.status || "active");
+      setIsValid(true);
       setError(null);
     } catch (err) {
       console.error("Failed to check kiosk status:", err);
-      // On error, default to active to not block customers
+      // On network error, allow usage but log the error
       setStatus("active");
+      setIsValid(true);
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setIsLoading(false);
@@ -83,14 +88,15 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
     status,
     isLoading,
     error,
+    isValid,
     checkStatus,
   };
 
   return (
     <KioskStatusContext.Provider value={value}>
       {children}
-      {/* Blocking overlay when kiosk is not active */}
-      {!isLoading && status !== "active" && (
+      {/* Blocking overlay when kiosk is not active or invalid */}
+      {!isLoading && (status !== "active" || !isValid) && (
         <KioskBlockedOverlay status={status} />
       )}
     </KioskStatusContext.Provider>
@@ -120,6 +126,12 @@ function KioskBlockedOverlay({ status }: KioskBlockedOverlayProps) {
       title: "Kiosk Offline",
       message: "This kiosk is currently offline. Please use another kiosk or visit the counter.",
       bgColor: "from-gray-600 to-gray-800",
+    },
+    invalid: {
+      icon: <XCircle className="w-24 h-24 text-white" />,
+      title: "Invalid Kiosk",
+      message: "This kiosk does not exist. Please use a valid kiosk or visit the counter.",
+      bgColor: "from-slate-700 to-slate-900",
     },
   };
 
