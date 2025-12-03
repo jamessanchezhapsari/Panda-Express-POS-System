@@ -15,16 +15,24 @@ router.post("/", async (req, res) => {
   console.log(`  [OK] Database client acquired`);
 
   try {
-    const { employee_id, order } = req.body;
+    const { employee_id, order_type, order } = req.body;
 
     console.log(`  Order details:`);
     console.log(`    Employee ID: ${employee_id}`);
+    console.log(`    Order Type: ${order_type}`);
 
     if (!employee_id || !order || !order.items || !order.payment) {
       console.log(`  [FAIL] Missing required fields`);
       return res.status(400).json({
         error:
           "Missing required fields: employee_id, order.items, or order.payment",
+      });
+    }
+
+    if (!order_type || (order_type !== 1 && order_type !== 2)) {
+      console.log(`  [FAIL] Invalid or missing order_type`);
+      return res.status(400).json({
+        error: "Missing or invalid order_type: must be 1 (dine-in) or 2 (to-go)",
       });
     }
 
@@ -41,7 +49,7 @@ router.post("/", async (req, res) => {
       `INSERT INTO "order" (employee_id, order_type, total_price, order_status, order_timestamp)
        VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP(0))
        RETURNING id`,
-      [employee_id, 1, 0, "In Progress"]
+      [employee_id, order_type, 0, "In Progress"]
     );
     const orderId = orderRes.rows[0].id;
     console.log(`  [OK] Order created with ID: ${orderId}`);

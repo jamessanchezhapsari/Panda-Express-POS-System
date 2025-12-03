@@ -205,12 +205,19 @@ export default function KitchenDisplay(): JSX.Element {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {orders.map((order) => {
                 const ageMinutes = getOrderAge(order.order_timestamp);
+                const orderTypeLabel = order.order_type === 1 ? "Dine In" : "To Go";
+                const orderTypeBadgeClass = order.order_type === 1 
+                  ? "bg-blue-100 text-blue-800" 
+                  : "bg-orange-100 text-orange-800";
                 return (
                 <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-lg">Order #{order.id}</CardTitle>
                       <div className="flex items-center gap-2">
+                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${orderTypeBadgeClass}`}>
+                          {orderTypeLabel}
+                        </span>
                         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
                           {ageMinutes}m
                         </span>

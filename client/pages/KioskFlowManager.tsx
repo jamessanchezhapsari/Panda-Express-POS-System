@@ -491,7 +491,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setCheckoutOpen(true);
   };
 
-  const handleCompleteCheckout = async (paymentMethod: string, email?: string) => {
+  const handleCompleteCheckout = async (paymentMethod: string, email?: string, orderType?: "dine-in" | "to-go") => {
     if (processingOrder) {
       toast.info(translateDynamicString("Processing order...", currentLang));
       return;
@@ -533,7 +533,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         }
       });
 
-      console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
+      console.log(`[KioskFlowManager] Checkout - Order Type: ${orderType}, Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
       console.log(`[KioskFlowManager] Checkout - Cart items:`, JSON.stringify(cart, null, 2));
       console.log(`[KioskFlowManager] Checkout - Formatted items:`, JSON.stringify(items, null, 2));
       if (email) {
@@ -546,6 +546,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         credentials: "include",
         body: JSON.stringify({
           items,
+          order_type: orderType === "dine-in" ? 1 : 2,
           customer_id: customer?.id,
           total_price: finalTotal,
           tip_amount: tip,

@@ -97,7 +97,7 @@ export function OrdersTab({
             email: "",
             phone: "",
             address: "",
-            deliveryMethod: order.order_type === 1 ? "dine-in" : order.order_type === 2 ? "to-go" : "online",
+            deliveryMethod: order.order_type === 1 ? "dine-in" : "to-go",
             notes: order.order_status || "",
           },
           timestamp: new Date(order.order_timestamp),

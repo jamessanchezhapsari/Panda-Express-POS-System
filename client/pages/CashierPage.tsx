@@ -49,7 +49,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [processingOrder, setProcessingOrder] = useState(false);
-  const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string } | null>(null);
+  const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string; orderType?: "dine-in" | "to-go" } | null>(null);
 
   // Order history state
   const [showOrderHistory, setShowOrderHistory] = useState(false);
@@ -87,7 +87,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             email: '',
             phone: '',
             address: '',
-            deliveryMethod: order.order_type === 1 ? 'dine-in' : order.order_type === 2 ? 'to-go' : 'online',
+            deliveryMethod: order.order_type === 1 ? 'dine-in' : 'to-go',
             notes: order.order_status || '',
           },
           timestamp: new Date(order.order_timestamp),
@@ -374,6 +374,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         credentials: "include",
         body: JSON.stringify({
           employee_id: user.user_id,
+          order_type: orderDetails.orderType === "dine-in" ? 1 : 2,
           order: {
             items: orderItems,
             payment: {
@@ -402,7 +403,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       // Show order confirmation dialog
       setOrderConfirmation({
         orderId: newOrder.id,
-        orderNumber: `#${String(apiResponse.order_id || Date.now()).padStart(4, '0')}`
+        orderNumber: `#${String(apiResponse.order_id || Date.now()).padStart(4, '0')}`,
+        orderType: orderDetails.orderType
       });
 
       onOrderComplete(newOrder);
@@ -578,6 +580,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           open={!!orderConfirmation}
           onClose={handleCloseOrderConfirmation}
           orderNumber={orderConfirmation.orderNumber}
+          orderType={orderConfirmation.orderType}
           onPrintReceipt={handlePrintReceipt}
         />
       )}

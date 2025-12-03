@@ -33,9 +33,10 @@ r.post("/orders", async (req, res) => {
   console.log(`\n[${timestamp}] [KIOSK] Create order`);
 
   try {
-    const { items, order_type = 2, customer_id, total_price, subtotal_for_points } = req.body as any;
+    const { items, order_type, customer_id, total_price, subtotal_for_points } = req.body as any;
 
     console.log(`  Received items:`, JSON.stringify(items, null, 2));
+    console.log(`  Order Type: ${order_type}`);
     console.log(`  Customer ID: ${customer_id || "Guest"}`);
     console.log(`  Total price from frontend: ${total_price}`);
     console.log(`  Subtotal for points from frontend: ${subtotal_for_points}`);
@@ -43,6 +44,11 @@ r.post("/orders", async (req, res) => {
     if (!Array.isArray(items) || items.length === 0) {
       console.log(`  [FAIL] No items provided`);
       return res.status(400).json({ error: "no_items" });
+    }
+
+    if (!order_type || (order_type !== 1 && order_type !== 2)) {
+      console.log(`  [FAIL] Invalid or missing order_type`);
+      return res.status(400).json({ error: "order_type_required", message: "order_type must be 1 (dine-in) or 2 (to-go)" });
     }
 
     await client.query("begin");

@@ -134,9 +134,8 @@ export function OrderDetailsDialog({
       case 1:
         return "Dine-In";
       case 2:
-        return "To-Go";
       default:
-        return "Online";
+        return "To-Go";
     }
   };
 

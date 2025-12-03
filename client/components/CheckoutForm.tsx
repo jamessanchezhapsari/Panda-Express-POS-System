@@ -7,7 +7,7 @@ import { Textarea } from "./ui/textarea";
 import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Product } from "./ProductCard";
-import { CreditCard, Banknote, Smartphone, Check, Loader2 } from "lucide-react";
+import { CreditCard, Banknote, Smartphone, Check, Loader2, UtensilsCrossed, ShoppingBag } from "lucide-react";
 import { ComboSelection } from "./ComboBuilder";
 
 interface CartItem {
@@ -33,9 +33,11 @@ export interface OrderDetails {
   notes: string;
   paymentMethod?: string;
   amountTendered?: number;
+  orderType?: "dine-in" | "to-go";
 }
 
 export function CheckoutForm({ open, onClose, items, onConfirm, processing = false }: CheckoutFormProps) {
+  const [orderType, setOrderType] = useState<"dine-in" | "to-go" | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [amountTendered, setAmountTendered] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
@@ -45,6 +47,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
   const changeDue = tenderedAmount - totalPrice;
 
   const handleClose = () => {
+    setOrderType(null);
     setPaymentMethod("");
     setAmountTendered("");
     setNotes("");
@@ -69,13 +72,14 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
       deliveryMethod: "in-store",
       notes: notes,
       paymentMethod: paymentMethod,
-      amountTendered: paymentMethod === "cash" ? tenderedAmount : totalPrice
+      amountTendered: paymentMethod === "cash" ? tenderedAmount : totalPrice,
+      orderType: orderType!
     });
 
     // Don't close the dialog here - let the parent handle it after processing
   };
 
-  const canComplete = paymentMethod !== "" && (paymentMethod !== "cash" || tenderedAmount >= totalPrice);
+  const canComplete = orderType !== null && paymentMethod !== "" && (paymentMethod !== "cash" || tenderedAmount >= totalPrice);
 
   const getItemDescription = (item: CartItem) => {
     if (!item.comboSelections) {
@@ -158,8 +162,52 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
               </div>
             </div>
 
-            {/* Right Column - Payment */}
+            {/* Right Column - Order Type & Payment */}
             <div className="space-y-6">
+            {/* Order Type Selection */}
+            <div>
+              <h3 className="text-lg mb-4">Order Type</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setOrderType("dine-in")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    orderType === "dine-in" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {orderType === "dine-in" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <UtensilsCrossed className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg">Dine In</p>
+                    <p className="text-sm text-muted-foreground">Eat in restaurant</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderType("to-go")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    orderType === "to-go" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {orderType === "to-go" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <ShoppingBag className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg">To Go</p>
+                    <p className="text-sm text-muted-foreground">Take out</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
             <div>
               <h3 className="text-lg mb-4">Payment Method</h3>
               <div className="grid grid-cols-1 gap-3">

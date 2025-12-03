@@ -59,8 +59,8 @@ PAYMENT_TYPES = ["cash", "card", "mobile"]
 # Portion of orders that should come from the kiosk (no cashier/employee)
 KIOSK_ORDER_SHARE = 0.35
 KIOSK_ORDER_TYPE = 2  # matches kiosk endpoint default
-# Cashier terminal order types (keep variety for dine-in/to-go/online)
-CASHIER_ORDER_TYPES = [1, 2, 3]
+# Cashier terminal order types (dine-in or to-go only - no online orders)
+CASHIER_ORDER_TYPES = [1, 2]
 
 # -------------------------
 # PEAK MODELING
