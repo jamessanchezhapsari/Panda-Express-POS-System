@@ -75,6 +75,7 @@ export interface RefundOrderRequest {
   refund_type: "full" | "partial";
   refund_amount?: number;
   reason?: string;
+  restore_inventory?: boolean;
 }
 
 export interface EditOrderRequest {

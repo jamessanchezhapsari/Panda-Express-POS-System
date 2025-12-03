@@ -19,7 +19,7 @@ import {
   Edit2,
   XCircle,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
 
@@ -60,8 +60,7 @@ interface OrderDetailsDialogProps {
   open: boolean;
   onClose: () => void;
   orderId: string | null;
-  onCancel: (orderId: string) => void;
-  onRefund: (orderId: string, total: number) => void;
+  onCancelRefund: (orderId: string, total: number, status: string) => void;
   onEdit: (orderId: string) => void;
   userRole?: "admin" | "manager" | "cashier";
 }
@@ -70,8 +69,7 @@ export function OrderDetailsDialog({
   open,
   onClose,
   orderId,
-  onCancel,
-  onRefund,
+  onCancelRefund,
   onEdit,
   userRole,
 }: OrderDetailsDialogProps) {
@@ -140,8 +138,7 @@ export function OrderDetailsDialog({
   };
 
   const canEdit = orderDetails?.order_status === "In Progress";
-  const canCancel = orderDetails?.order_status === "In Progress";
-  const canRefund = orderDetails?.order_status === "Completed" || orderDetails?.order_status === "In Progress";
+  const canCancelRefund = orderDetails?.order_status === "In Progress" || orderDetails?.order_status === "Completed";
   const isManager = userRole === "manager" || userRole === "admin";
 
   return (
@@ -277,24 +274,18 @@ export function OrderDetailsDialog({
                 Edit Order
               </Button>
             )}
-            {isManager && canCancel && (
+            {isManager && canCancelRefund && (
               <Button
                 variant="outline"
-                onClick={() => onCancel(String(orderDetails.id))}
+                onClick={() => onCancelRefund(
+                  String(orderDetails.id),
+                  parseFloat(orderDetails.total_price),
+                  orderDetails.order_status
+                )}
                 className="gap-2 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
               >
                 <XCircle className="w-4 h-4" />
-                Cancel Order
-              </Button>
-            )}
-            {isManager && canRefund && (
-              <Button
-                variant="outline"
-                onClick={() => onRefund(String(orderDetails.id), parseFloat(orderDetails.total_price))}
-                className="gap-2 text-green-600 hover:text-green-700 hover:bg-green-50"
-              >
-                <DollarSign className="w-4 h-4" />
-                Process Refund
+                {orderDetails.order_status === "In Progress" ? "Cancel & Refund" : "Process Refund"}
               </Button>
             )}
             <Button variant="default" onClick={onClose}>

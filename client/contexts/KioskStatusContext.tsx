@@ -41,7 +41,7 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isValid, setIsValid] = useState(true);
-  
+
   // WebSocket refs
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | undefined>(undefined);
@@ -116,7 +116,7 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
       socket.addEventListener("message", (ev) => {
         try {
           const msg = JSON.parse(ev.data);
-          
+
           // Listen for kiosks broadcast
           if (msg?.type === "kiosks" && Array.isArray(msg.data)) {
             const myKiosk = msg.data.find((k: Kiosk) => k.id === kioskId);

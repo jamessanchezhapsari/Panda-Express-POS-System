@@ -15,8 +15,7 @@ import {
 } from "../ui/select";
 import { Order } from "./types";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
-import { ManagerApprovalDialog } from "./ManagerApprovalDialog";
-import { RefundDialog } from "./RefundDialog";
+import { CancelRefundDialog } from "./CancelRefundDialog";
 import { API_ENDPOINTS } from "../../config";
 import { toast } from "sonner";
 
@@ -35,10 +34,12 @@ export function OrdersTab({
 }: OrdersTabProps) {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderDetailsOpen, setOrderDetailsOpen] = useState(false);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
-  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
-  const [orderToCancel, setOrderToCancel] = useState<string | null>(null);
-  const [orderToRefund, setOrderToRefund] = useState<{ id: string; total: number } | null>(null);
+  const [cancelRefundDialogOpen, setCancelRefundDialogOpen] = useState(false);
+  const [orderToCancelRefund, setOrderToCancelRefund] = useState<{
+    id: string;
+    total: number;
+    status: string;
+  } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   // Search state
@@ -137,16 +138,10 @@ export function OrdersTab({
     setOrderDetailsOpen(true);
   };
 
-  const handleCancelOrder = (orderId: string) => {
-    setOrderToCancel(orderId);
+  const handleCancelRefund = (orderId: string, total: number, status: string) => {
+    setOrderToCancelRefund({ id: orderId, total, status });
     setOrderDetailsOpen(false);
-    setCancelDialogOpen(true);
-  };
-
-  const handleRefundOrder = (orderId: string, total: number) => {
-    setOrderToRefund({ id: orderId, total });
-    setOrderDetailsOpen(false);
-    setRefundDialogOpen(true);
+    setCancelRefundDialogOpen(true);
   };
 
   const handleEditOrder = (orderId: string) => {
@@ -155,49 +150,19 @@ export function OrdersTab({
     setOrderDetailsOpen(false);
   };
 
-  const processCancelOrder = async (managerId: number, reason: string) => {
-    if (!orderToCancel) return;
-
-    setActionLoading(true);
-    try {
-      const response = await fetch(API_ENDPOINTS.ORDER.CANCEL(orderToCancel), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          manager_id: managerId,
-          reason,
-          restore_inventory: true,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to cancel order");
-      }
-
-      toast.success(`Order #${orderToCancel} has been cancelled`);
-      setCancelDialogOpen(false);
-      setOrderToCancel(null);
-      onFetchRecentOrders();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to cancel order");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const processRefund = async (
+  const processCancelRefund = async (
     managerId: number,
     refundType: "full" | "partial",
     amount: number,
-    reason: string
+    reason: string,
+    restoreInventory: boolean
   ) => {
-    if (!orderToRefund) return;
+    if (!orderToCancelRefund) return;
 
     setActionLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.REFUND(orderToRefund.id), {
+      // Use the refund endpoint which now handles both cancel+refund and just refund
+      const response = await fetch(API_ENDPOINTS.ORDER.REFUND(orderToCancelRefund.id), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -206,22 +171,27 @@ export function OrdersTab({
           refund_type: refundType,
           refund_amount: amount,
           reason,
+          restore_inventory: restoreInventory,
         }),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to process refund");
+        throw new Error(errorData.error || "Failed to process cancel & refund");
       }
 
+      const isInProgress = orderToCancelRefund.status === "In Progress";
+      const actionText = isInProgress ? "cancelled & refunded" : "refunded";
+      const refundText = refundType === "full" ? "Full" : "Partial";
+
       toast.success(
-        `${refundType === "full" ? "Full" : "Partial"} refund of $${amount.toFixed(2)} processed for Order #${orderToRefund.id}`
+        `Order #${orderToCancelRefund.id} has been ${actionText}. ${refundText} refund of $${amount.toFixed(2)} processed.`
       );
-      setRefundDialogOpen(false);
-      setOrderToRefund(null);
+      setCancelRefundDialogOpen(false);
+      setOrderToCancelRefund(null);
       onFetchRecentOrders();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to process refund");
+      toast.error(err instanceof Error ? err.message : "Failed to process cancel & refund");
     } finally {
       setActionLoading(false);
     }
@@ -244,8 +214,8 @@ export function OrdersTab({
     }
   };
 
-  const canCancel = (status: string) => status === "In Progress";
-  const canRefund = (status: string) => status === "Completed" || status === "In Progress";
+  // Can cancel & refund for In Progress orders, or just refund for Completed
+  const canCancelRefund = (status: string) => status === "In Progress" || status === "Completed";
 
   return (
     <div className="space-y-4">
@@ -395,26 +365,15 @@ export function OrdersTab({
                       <Eye className="w-4 h-4" />
                       View
                     </Button>
-                    {isManager && canCancel(order.orderDetails.notes) && (
+                    {isManager && canCancelRefund(order.orderDetails.notes) && (
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleCancelOrder(order.id)}
+                        onClick={() => handleCancelRefund(order.id, order.total, order.orderDetails.notes)}
                         className="gap-1 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
                       >
                         <XCircle className="w-4 h-4" />
-                        Cancel
-                      </Button>
-                    )}
-                    {isManager && canRefund(order.orderDetails.notes) && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleRefundOrder(order.id, order.total)}
-                        className="gap-1 text-green-600 hover:text-green-700 hover:bg-green-50"
-                      >
-                        <DollarSign className="w-4 h-4" />
-                        Refund
+                        {order.orderDetails.notes === "In Progress" ? "Cancel & Refund" : "Refund"}
                       </Button>
                     )}
                   </div>
@@ -430,37 +389,23 @@ export function OrdersTab({
         open={orderDetailsOpen}
         onClose={() => setOrderDetailsOpen(false)}
         orderId={selectedOrderId}
-        onCancel={handleCancelOrder}
-        onRefund={handleRefundOrder}
+        onCancelRefund={handleCancelRefund}
         onEdit={handleEditOrder}
         userRole={userRole}
       />
 
-      {/* Cancel Order Dialog */}
-      <ManagerApprovalDialog
-        open={cancelDialogOpen}
-        onClose={() => {
-          setCancelDialogOpen(false);
-          setOrderToCancel(null);
-        }}
-        onApprove={processCancelOrder}
-        title="Cancel Order"
-        description={`Cancel Order #${orderToCancel}? This will restore inventory and mark the order as cancelled.`}
-        actionLabel="Cancel Order"
-        isLoading={actionLoading}
-      />
-
-      {/* Refund Dialog */}
-      {orderToRefund && (
-        <RefundDialog
-          open={refundDialogOpen}
+      {/* Cancel & Refund Dialog */}
+      {orderToCancelRefund && (
+        <CancelRefundDialog
+          open={cancelRefundDialogOpen}
           onClose={() => {
-            setRefundDialogOpen(false);
-            setOrderToRefund(null);
+            setCancelRefundDialogOpen(false);
+            setOrderToCancelRefund(null);
           }}
-          onRefund={processRefund}
-          orderId={orderToRefund.id}
-          orderTotal={orderToRefund.total}
+          onCancelRefund={processCancelRefund}
+          orderId={orderToCancelRefund.id}
+          orderTotal={orderToCancelRefund.total}
+          orderStatus={orderToCancelRefund.status}
           isLoading={actionLoading}
         />
       )}

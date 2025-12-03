@@ -459,10 +459,10 @@ router.patch("/:id/status", async (req, res) => {
   }
 });
 
-// Get order details with items for editing
+// Get order details with items for viewing/editing
 router.get("/:id/details", async (req, res) => {
   const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [ORDER] Get order details for editing`);
+  console.log(`\n[${timestamp}] [ORDER] Get order details`);
 
   try {
     const { id } = req.params;
@@ -482,14 +482,6 @@ router.get("/:id/details", async (req, res) => {
     }
 
     const order = orderResult.rows[0];
-
-    // Check if order can be edited (only In Progress orders)
-    if (order.order_status !== "In Progress") {
-      return res.status(400).json({
-        error: "Cannot edit order",
-        message: "Only orders with 'In Progress' status can be edited",
-      });
-    }
 
     // Get combo items
     const combosResult = await pool.query(
@@ -686,7 +678,7 @@ router.post(
   }
 );
 
-// Process refund for completed order (manager/admin only)
+// Process refund for order (manager/admin only)
 router.post(
   "/:id/refund",
   requireAuth(["manager", "admin"]),
@@ -703,12 +695,14 @@ router.post(
         refund_amount,
         reason,
         refund_type = "full",
+        restore_inventory = false,
       } = req.body;
 
       console.log(`  Order ID: ${id}`);
       console.log(`  Manager ID: ${manager_id}`);
       console.log(`  Refund Type: ${refund_type}`);
       console.log(`  Refund Amount: ${refund_amount}`);
+      console.log(`  Restore Inventory: ${restore_inventory}`);
 
       if (!manager_id) {
         return res
@@ -743,10 +737,13 @@ router.post(
 
       const order = orderResult.rows[0];
 
-      if (order.order_status === "Refunded") {
+      if (
+        order.order_status === "Refunded" ||
+        order.order_status === "Cancelled"
+      ) {
         return res
           .status(400)
-          .json({ error: "Order has already been refunded" });
+          .json({ error: "Order has already been refunded or cancelled" });
       }
 
       const orderTotal = parseFloat(order.total_price);
@@ -768,9 +765,43 @@ router.post(
 
       await client.query("BEGIN");
 
-      // Update order status
-      const newStatus =
-        refund_type === "full" ? "Refunded" : "Partially Refunded";
+      // Restore inventory if requested (for cancel & refund combined action)
+      if (restore_inventory) {
+        // Get all combo items for this order
+        const comboItemsResult = await client.query(
+          `SELECT ci.menu_item_id, COUNT(*) as quantity
+         FROM order_combo oc
+         JOIN combo_item ci ON ci.combo_id = oc.id
+         WHERE oc.order_id = $1
+         GROUP BY ci.menu_item_id`,
+          [id]
+        );
+
+        // Restore inventory for each item
+        for (const item of comboItemsResult.rows) {
+          const ingredients = await client.query(
+            `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+            [item.menu_item_id]
+          );
+
+          for (const ing of ingredients.rows) {
+            const restoreQty =
+              parseFloat(ing.quantity) * parseInt(item.quantity);
+            await client.query(
+              `UPDATE inventory SET quantity = quantity + $1 WHERE id = $2`,
+              [restoreQty, ing.inventory_id]
+            );
+          }
+        }
+        console.log(`  [OK] Inventory restored`);
+      }
+
+      // Update order status - use "Cancelled" if inventory is restored, otherwise refund status
+      const newStatus = restore_inventory
+        ? "Cancelled"
+        : refund_type === "full"
+        ? "Refunded"
+        : "Partially Refunded";
       await client.query(
         `UPDATE "order"
        SET order_status = $1
@@ -790,15 +821,29 @@ router.post(
       console.log(`  [OK] Refund processed successfully`);
       res.json({
         success: true,
-        message: `${
+        message: `${restore_inventory ? "Order cancelled and " : ""}${
           refund_type === "full" ? "Full" : "Partial"
         } refund processed successfully`,
         order_id: id,
         refund_amount: actualRefundAmount,
         refund_type: refund_type,
+        inventory_restored: restore_inventory,
         processed_by: manager_id,
         reason: reason || "No reason provided",
       });
+
+      // Broadcast updates
+      broadcastUnfinishedOrders().catch((e) =>
+        console.error("[WS] Broadcast error:", e)
+      );
+      broadcastRecentOrders().catch((e) =>
+        console.error("[WS] Broadcast recent orders error:", e)
+      );
+      if (restore_inventory) {
+        broadcastInventoryUpdate().catch((e) =>
+          console.error("[WS] Broadcast inventory error:", e)
+        );
+      }
     } catch (error: any) {
       await client.query("ROLLBACK");
       console.error(`  [ERROR] Error processing refund:`, error);
