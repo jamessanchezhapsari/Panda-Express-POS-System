@@ -346,11 +346,11 @@
 }
 
 /* Text Size Adjustments - Override Tailwind classes */
-.kiosk.text-size-0 { 
+.kiosk.text-size-0 {
   --font-size: 16px;
 }
 
-.kiosk.text-size-1 { 
+.kiosk.text-size-1 {
   --font-size: 20px;
 }
 
@@ -371,7 +371,7 @@
 .kiosk.text-size-1 h3 { font-size: 1.625rem !important; line-height: 1.4 !important; }
 .kiosk.text-size-1 h4 { font-size: 1.375rem !important; line-height: 1.4 !important; }
 
-.kiosk.text-size-2 { 
+.kiosk.text-size-2 {
   --font-size: 24px;
 }
 
@@ -470,8 +470,10 @@
 /* Get Help Button Styles */
 .get-help-button {
   position: fixed;
-  bottom: 6rem;
-  left: 1rem;
+  /* keep the button anchored near the bottom-left, with a small consistent inset
+     and support for device safe-area insets (iPhone notch / home indicator). */
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  left: calc(1.25rem + env(safe-area-inset-left, 0px));
   z-index: 50;
   background: linear-gradient(135deg, #C8102E 0%, #A00E25 100%);
   color: white;
