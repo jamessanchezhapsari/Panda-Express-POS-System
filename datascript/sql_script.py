@@ -143,17 +143,37 @@ def generate_sql_files():
         'password': admin_password
     })
 
-    roles = ["cashier", "cook", "manager"]
-    for i in range(NUM_EMPLOYEES):
-        role = random.choice(roles)
-        name = fake.name().replace("'", "''")  # Escape quotes for SQL
-        password = f"pass{i+1}"  # Password based on sequential ID
+    # Add fixed demo employees with guaranteed roles (IDs 2, 3, 4)
+    demo_employees = [
+        (2, "Demo Manager", "manager", "pass2"),
+        (3, "Demo Cashier", "cashier", "pass3"),
+        (4, "Demo Cook", "cook", "pass4"),
+    ]
+    for emp_id, name, role, password in demo_employees:
         password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         employees.append(
             f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
         )
         employee_credentials.append({
-            'id': i + 2,  # ID starts at 2 (admin is 1)
+            'id': emp_id,
+            'name': name,
+            'role': role,
+            'password': password
+        })
+
+    # Generate random employees (IDs 5 through NUM_EMPLOYEES + 4)
+    roles = ["cashier", "cook", "manager"]
+    for i in range(NUM_EMPLOYEES):
+        role = random.choice(roles)
+        name = fake.name().replace("'", "''")  # Escape quotes for SQL
+        emp_id = i + 5  # IDs start at 5 (1=admin, 2-4=demo employees)
+        password = f"pass{emp_id}"  # Password matches employee ID
+        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        employees.append(
+            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
+        )
+        employee_credentials.append({
+            'id': emp_id,
             'name': name.replace("''", "'"),  # Unescape for display
             'role': role,
             'password': password
@@ -505,8 +525,8 @@ def generate_sql_files():
     scale = TARGET_REVENUE / est_revenue
 
     # Second pass: generate actual SQL
-    # Employee IDs: admin is 1, then 2 through NUM_EMPLOYEES+1 for other employees
-    all_employee_ids = list(range(1, NUM_EMPLOYEES + 2))  # Include all employees including admin (ID 1)
+    # Employee IDs: admin is 1, demo employees are 2-4, then 5 through NUM_EMPLOYEES+4 for random employees
+    all_employee_ids = list(range(1, NUM_EMPLOYEES + 5))  # Include all employees including admin (ID 1) and demo (2-4)
     for (day, base_orders) in days_data:
         scaled_orders = int(base_orders * scale)  # scaled to target $1M
         for _ in range(scaled_orders):

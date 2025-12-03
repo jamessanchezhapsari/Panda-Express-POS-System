@@ -90,11 +90,15 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
             <div className="space-y-2 text-sm">
               <div className="bg-muted/50 p-3 rounded-md">
                 <p className="font-medium text-foreground">Manager Account</p>
-                <p className="text-muted-foreground">ID: <span className="font-mono">3</span> | Password: <span className="font-mono">pass2</span></p>
+                <p className="text-muted-foreground">ID: <span className="font-mono">2</span> | Password: <span className="font-mono">pass2</span></p>
               </div>
               <div className="bg-muted/50 p-3 rounded-md">
                 <p className="font-medium text-foreground">Cashier Account</p>
-                <p className="text-muted-foreground">ID: <span className="font-mono">4</span> | Password: <span className="font-mono">pass3</span></p>
+                <p className="text-muted-foreground">ID: <span className="font-mono">3</span> | Password: <span className="font-mono">pass3</span></p>
+              </div>
+              <div className="bg-muted/50 p-3 rounded-md">
+                <p className="font-medium text-foreground">Cook Account</p>
+                <p className="text-muted-foreground">ID: <span className="font-mono">4</span> | Password: <span className="font-mono">pass4</span></p>
               </div>
             </div>
           </div>
