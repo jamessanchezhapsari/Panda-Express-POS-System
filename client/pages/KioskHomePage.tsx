@@ -1,6 +1,7 @@
 import { KioskHeader } from "@/components/kiosk/KioskHeader";
 import { CategoryTile } from "@/components/kiosk/CategoryTile";
 import { CartButton } from "@/components/kiosk/CartButton";
+import { GetHelpModal } from "@/components/kiosk/GetHelpModal";
 import { CartItem } from "../types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCustomer } from "../contexts/CustomerContext";
@@ -12,6 +13,7 @@ import { API_ENDPOINTS } from "@/config";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
+import { HelpCircle } from "lucide-react";
 
 interface KioskHomePageProps {
   cart: CartItem[];
@@ -175,6 +177,9 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
 
+  // Get Help modal state
+  const [showGetHelpModal, setShowGetHelpModal] = useState(false);
+
   // Track click state for TTS double-click behavior
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -304,6 +309,45 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
         itemCount={itemCount}
         total={total}
         onClick={onViewCart}
+      />
+
+      <button
+        className="get-help-button"
+        onClick={() => {
+          if (!textToSpeechEnabled) {
+            setShowGetHelpModal(true);
+            return;
+          }
+          const id = "get-help-btn";
+          const currentCount = clickCountRef.current[id] || 0;
+          clickCountRef.current[id] = currentCount + 1;
+          if (clickCountRef.current[id] === 1) {
+            getTranslatedText("Need Help? Double tap to call for assistance.", currentLang).then((text) => {
+              speak(text, true, currentLang);
+            });
+            if (clickTimeoutRef.current[id]) {
+              clearTimeout(clickTimeoutRef.current[id]);
+            }
+            clickTimeoutRef.current[id] = setTimeout(() => {
+              clickCountRef.current[id] = 0;
+            }, 500);
+          } else if (clickCountRef.current[id] === 2) {
+            if (clickTimeoutRef.current[id]) {
+              clearTimeout(clickTimeoutRef.current[id]);
+            }
+            clickCountRef.current[id] = 0;
+            setShowGetHelpModal(true);
+          }
+        }}
+        aria-label="Need Help?"
+      >
+        <HelpCircle />
+        <span data-i18n>Need Help?</span>
+      </button>
+
+      <GetHelpModal
+        isOpen={showGetHelpModal}
+        onClose={() => setShowGetHelpModal(false)}
       />
     </div>
   );
