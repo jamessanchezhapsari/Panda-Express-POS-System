@@ -339,7 +339,7 @@ export function OrdersTab({
         <h3>
           {searchActive
             ? `Search Results (${displayedOrders.length} order${displayedOrders.length !== 1 ? "s" : ""})`
-            : `Recent Orders (${displayedOrders.length} orders) — Live updates enabled`}
+            : `Recent Orders (${displayedOrders.length} orders)`}
         </h3>
       </div>
 

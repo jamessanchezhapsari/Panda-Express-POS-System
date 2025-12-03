@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Wifi, WifiOff } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
@@ -95,7 +95,6 @@ export function ManagerDashboard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [wsConnected, setWsConnected] = useState(false);
 
   // Transform raw order data from API/WebSocket to Order interface
   const transformOrderData = useCallback((data: any[]): Order[] => {
@@ -147,17 +146,6 @@ export function ManagerDashboard({
     onKiosks: (data) => {
       console.log('[ManagerDashboard] Received kiosks via WebSocket:', data.length, 'kiosks');
       // KioskManagement component handles its own state, but we could pass this down if needed
-    },
-    onConnect: () => {
-      console.log('[ManagerDashboard] WebSocket connected');
-      setWsConnected(true);
-    },
-    onDisconnect: () => {
-      console.log('[ManagerDashboard] WebSocket disconnected');
-      setWsConnected(false);
-    },
-    onError: (err) => {
-      console.error('[ManagerDashboard] WebSocket error:', err);
     },
   });
 
@@ -759,21 +747,6 @@ export function ManagerDashboard({
                 (currentUser?.employee_id != null ? String(currentUser.employee_id) : "")}
             </span>
 
-            {/* WebSocket connection status indicator */}
-            <div className="flex items-center gap-1 px-2 py-1 rounded-md text-xs" title={wsConnected ? "Real-time updates active" : "Reconnecting..."}>
-              {wsConnected ? (
-                <>
-                  <Wifi className="w-3 h-3 text-green-500" />
-                  <span className="text-green-600 dark:text-green-400">Live</span>
-                </>
-              ) : (
-                <>
-                  <WifiOff className="w-3 h-3 text-yellow-500" />
-                  <span className="text-yellow-600 dark:text-yellow-400">Connecting...</span>
-                </>
-              )}
-            </div>
-
             <Button variant="outline" onClick={onClose} className="h-11 min-w-[44px]">
               Close
             </Button>
@@ -1372,7 +1345,7 @@ export function ManagerDashboard({
                     </Button>
 
                     <span className="text-sm text-muted-foreground ml-auto">
-                      {inventory.length} items — Live updates enabled
+                      {inventory.length} items
                     </span>
                   </div>
 

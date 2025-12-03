@@ -43,7 +43,7 @@ export function EmployeeManagement({
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowUpdateRoleDialog({ open: true, id: null })}>Update Role</Button>
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteEmployeeDialog({ open: true, id: null })}>Delete Employee</Button>
           <span className="text-sm text-muted-foreground ml-auto">
-            {employees.length} employees — Live updates enabled
+            {employees.length} employees
           </span>
         </div>
 

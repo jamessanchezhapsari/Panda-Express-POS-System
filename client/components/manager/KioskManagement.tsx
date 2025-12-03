@@ -195,7 +195,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
           Add Kiosk
         </Button>
         <span className="text-sm text-muted-foreground ml-auto">
-          {kiosks.length} kiosks — Live updates enabled
+          {kiosks.length} kiosks
         </span>
       </div>
 

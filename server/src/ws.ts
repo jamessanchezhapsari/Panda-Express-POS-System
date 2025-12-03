@@ -89,8 +89,46 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
       );
 
       socket.send(JSON.stringify({ type: "orders", data: ordersWithItems }));
+
+      // Also send recent orders for Manager Dashboard
+      const recentResult = await pool.query(
+        `SELECT o.*, c.full_name as customer_name
+           FROM "order" o
+           LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+           ORDER BY o.order_timestamp DESC
+           LIMIT 50`
+      );
+      socket.send(
+        JSON.stringify({ type: "recent_orders", data: recentResult.rows })
+      );
+
+      // Send inventory for Manager Dashboard
+      const inventoryResult = await pool.query(
+        `SELECT * FROM inventory ORDER BY id`
+      );
+      socket.send(
+        JSON.stringify({ type: "inventory", data: inventoryResult.rows })
+      );
+
+      // Send employees for Manager Dashboard
+      const employeesResult = await pool.query(
+        `SELECT e.id, e.name, e.role FROM employee e
+         WHERE e.active = TRUE
+         ORDER BY e.id`
+      );
+      socket.send(
+        JSON.stringify({ type: "employees", data: employeesResult.rows })
+      );
+
+      // Send kiosk status for Manager Dashboard
+      const kioskResult = await pool.query(
+        `SELECT id, name, location, status, last_ping, created_at, updated_at
+         FROM kiosk
+         ORDER BY id`
+      );
+      socket.send(JSON.stringify({ type: "kiosks", data: kioskResult.rows }));
     } catch (err) {
-      console.error("[WS] Failed to send initial orders:", err);
+      console.error("[WS] Failed to send initial data:", err);
     }
 
     socket.on("close", () => console.log("[WS] Client disconnected"));
