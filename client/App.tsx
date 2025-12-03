@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import PageTitle from "./components/PageTitle";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -71,10 +71,28 @@ function KioskOrderRoute() {
 // Login page with auth
 function LoginRoute() {
   const { login, user } = useAuth();
+  const location = useLocation();
+
+  // read redirect from ?redirect= (possibly /kitchen)
+  const redirect = new URLSearchParams(location.search).get("redirect");
+
+  // If already logged in:
   if (user) {
-    return <Navigate to="/cashier" replace />;
+    // Handle special case: redirecting to /kitchen
+    if (redirect === "/kitchen") {
+      if (user.role === "manager" || user.role === "cook") {
+        return <Navigate to="/kitchen" replace />;
+      } else {
+        // Cashiers cannot go to kitchen, go to dashboard
+        return <Navigate to={`/${user.role}`} replace />;
+      }
+    }
+
+    return <Navigate to={`/cashier`} replace />;
   }
-  return <LoginPage onLogin={login} />;
+
+  // If not logged in, pass redirect to login()
+  return <LoginPage onLogin={(u) => login(u, redirect)} />;
 }
 
 // Cashier page with auth and orders

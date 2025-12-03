@@ -58,7 +58,7 @@ export function KitchenPage(): JSX.Element {
         <div className="bg-destructive/15 text-destructive px-6 py-4 rounded-md mb-6 max-w-md text-center">
           {error}
         </div>
-        <Button onClick={() => navigate("/login")} size="lg">
+        <Button onClick={() => navigate("/login?redirect=/kitchen")} size="lg">
           Go to Login
         </Button>
       </div>

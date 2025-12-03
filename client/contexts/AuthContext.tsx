@@ -7,7 +7,7 @@ import { useSessionTimeout } from "../hooks/useSessionTimeout";
 
 interface AuthContextType {
   user: User | null;
-  login: (user: User) => void;
+  login: (user: User, redirect?: string | null) => void;
   logout: () => void;
   isLoading: boolean;
 }
@@ -42,11 +42,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
   }, []);
 
-  const login = (loggedInUser: User) => {
+  const login = (loggedInUser: User, redirect?: string | null) => {
     setUser(loggedInUser);
     const first = (loggedInUser.full_name || "").split(" ")[0] || "Welcome";
     toast.success(`Welcome, ${first}!`);
-    navigate("/cashier");
+
+    // If login was triggered by /kitchen, go back there
+    if (redirect === "/kitchen") {
+      // Only managers or cooks should access kitchen
+      if (loggedInUser.role === "manager" || loggedInUser.role === "cook") {
+        navigate("/kitchen");
+      } else {
+        // User tried to access kitchen but isn’t allowed → send them normally
+        navigate(`/${loggedInUser.role}`);
+      }
+    } else if (redirect) {
+      // Other redirects are safe
+      navigate(redirect);
+    } else {
+      // Default login behavior
+      navigate(`/cashier`);
+    }
   };
 
   const logout = async () => {
