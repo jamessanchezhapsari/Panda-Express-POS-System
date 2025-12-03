@@ -348,6 +348,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       <GetHelpModal
         isOpen={showGetHelpModal}
         onClose={() => setShowGetHelpModal(false)}
+        onResetToIdle={onBackToGateway}
       />
     </div>
   );

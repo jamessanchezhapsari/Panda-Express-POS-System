@@ -11,11 +11,12 @@ import helpPandaImage from "../../assets/help-panda.png";
 interface GetHelpModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onResetToIdle?: () => void;
 }
 
 type ModalState = "initial" | "help-coming" | "credentials";
 
-export function GetHelpModal({ isOpen, onClose }: GetHelpModalProps) {
+export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalProps) {
   const [state, setState] = useState<ModalState>("initial");
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
@@ -23,6 +24,7 @@ export function GetHelpModal({ isOpen, onClose }: GetHelpModalProps) {
   const [loading, setLoading] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
   const speechIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const inactivityTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
   const { currentLang } = useLanguage();
@@ -84,6 +86,43 @@ export function GetHelpModal({ isOpen, onClose }: GetHelpModalProps) {
     window.speechSynthesis.speak(utterance);
   }, [currentLang]);
 
+  const handleClose = useCallback(() => {
+    setState("initial");
+    setEmployeeId("");
+    setPassword("");
+    setError("");
+    if (speechIntervalRef.current) {
+      clearInterval(speechIntervalRef.current);
+      speechIntervalRef.current = null;
+    }
+    if (inactivityTimeoutRef.current) {
+      clearTimeout(inactivityTimeoutRef.current);
+      inactivityTimeoutRef.current = null;
+    }
+    window.speechSynthesis.cancel();
+    onClose();
+  }, [onClose]);
+
+  const handleTimeoutReset = useCallback(() => {
+    setState("initial");
+    setEmployeeId("");
+    setPassword("");
+    setError("");
+    if (speechIntervalRef.current) {
+      clearInterval(speechIntervalRef.current);
+      speechIntervalRef.current = null;
+    }
+    if (inactivityTimeoutRef.current) {
+      clearTimeout(inactivityTimeoutRef.current);
+      inactivityTimeoutRef.current = null;
+    }
+    window.speechSynthesis.cancel();
+    onClose();
+    if (onResetToIdle) {
+      onResetToIdle();
+    }
+  }, [onClose, onResetToIdle]);
+
   const handleGetHelpClick = () => {
     setState("help-coming");
   };
@@ -97,12 +136,21 @@ export function GetHelpModal({ isOpen, onClose }: GetHelpModalProps) {
         speakHelpMessage();
         playAlertChime();
       }, 5000);
+
+      // Auto-close after 1 minute if no interaction
+      inactivityTimeoutRef.current = setTimeout(() => {
+        handleTimeoutReset();
+      }, 60000);
     }
     
     return () => {
       if (speechIntervalRef.current) {
         clearInterval(speechIntervalRef.current);
         speechIntervalRef.current = null;
+      }
+      if (inactivityTimeoutRef.current) {
+        clearTimeout(inactivityTimeoutRef.current);
+        inactivityTimeoutRef.current = null;
       }
       window.speechSynthesis.cancel();
     };
@@ -162,19 +210,6 @@ export function GetHelpModal({ isOpen, onClose }: GetHelpModalProps) {
       setLoading(false);
       setPassword("");
     }
-  };
-
-  const handleClose = () => {
-    setState("initial");
-    setEmployeeId("");
-    setPassword("");
-    setError("");
-    if (speechIntervalRef.current) {
-      clearInterval(speechIntervalRef.current);
-      speechIntervalRef.current = null;
-    }
-    window.speechSynthesis.cancel();
-    onClose();
   };
 
   const handleTTSButtonClick = useCallback((buttonId: string, text: string, action: () => void) => {
