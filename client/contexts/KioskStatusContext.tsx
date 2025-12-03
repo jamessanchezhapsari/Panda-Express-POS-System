@@ -1,8 +1,16 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
-import { API_ENDPOINTS } from "@/config";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react";
+import { API_BASE_URL, API_ENDPOINTS } from "@/config";
 import { AlertTriangle, Lock, Wrench, WifiOff, XCircle } from "lucide-react";
 
 type KioskStatus = "active" | "locked" | "maintenance" | "offline" | "invalid";
+
+interface Kiosk {
+  id: number;
+  name: string;
+  location: string;
+  status: KioskStatus;
+  last_ping: string | null;
+}
 
 interface KioskStatusContextType {
   kioskId: number;
@@ -33,6 +41,11 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isValid, setIsValid] = useState(true);
+  
+  // WebSocket refs
+  const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<number | undefined>(undefined);
+  const reconnectAttemptRef = useRef<number>(0);
 
   const checkStatus = useCallback(async () => {
     try {
@@ -74,11 +87,88 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
     checkStatus();
   }, [checkStatus]);
 
-  // Poll heartbeat every 30 seconds
+  // WebSocket connection for real-time status updates
+  useEffect(() => {
+    const connect = () => {
+      // Construct WebSocket URL from API_BASE_URL
+      const parsed = (() => {
+        try {
+          return new URL(API_BASE_URL as string);
+        } catch {
+          return null;
+        }
+      })();
+
+      const wsUrl = parsed
+        ? `${parsed.protocol === "https:" ? "wss:" : "ws:"}//${parsed.host}`
+        : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+
+      console.log("[KioskWS] Connecting to", wsUrl, "for kiosk", kioskId);
+
+      const socket = new WebSocket(wsUrl);
+      socketRef.current = socket;
+
+      socket.addEventListener("open", () => {
+        console.log("[KioskWS] Connected");
+        reconnectAttemptRef.current = 0;
+      });
+
+      socket.addEventListener("message", (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          
+          // Listen for kiosks broadcast
+          if (msg?.type === "kiosks" && Array.isArray(msg.data)) {
+            const myKiosk = msg.data.find((k: Kiosk) => k.id === kioskId);
+            if (myKiosk) {
+              console.log("[KioskWS] Received status update:", myKiosk.status);
+              setStatus(myKiosk.status as KioskStatus);
+              setIsValid(true);
+            }
+          }
+        } catch (e) {
+          console.error("[KioskWS] Failed to parse message:", e);
+        }
+      });
+
+      socket.addEventListener("error", (e) => {
+        console.error("[KioskWS] Error:", e);
+      });
+
+      socket.addEventListener("close", (ev) => {
+        console.warn("[KioskWS] Closed", ev.code, ev.reason);
+
+        // Exponential backoff reconnection (max 30 seconds)
+        reconnectAttemptRef.current += 1;
+        const delay = Math.min(30000, 500 * 2 ** reconnectAttemptRef.current);
+        console.log(`[KioskWS] Reconnecting in ${delay}ms...`);
+        reconnectTimerRef.current = window.setTimeout(() => connect(), delay);
+      });
+    };
+
+    connect();
+
+    return () => {
+      try {
+        const s = socketRef.current;
+        if (s && s.readyState === WebSocket.OPEN) {
+          s.close();
+        }
+        if (reconnectTimerRef.current) {
+          window.clearTimeout(reconnectTimerRef.current);
+        }
+      } catch (e) {
+        console.error("[KioskWS] Cleanup error:", e);
+      }
+    };
+  }, [kioskId]);
+
+  // Heartbeat polling every 60 seconds (reduced from 30s since WebSocket handles real-time updates)
+  // This serves as a fallback and keeps the last_ping updated for monitoring
   useEffect(() => {
     const interval = setInterval(() => {
       checkStatus();
-    }, 30000);
+    }, 60000);
 
     return () => clearInterval(interval);
   }, [checkStatus]);
