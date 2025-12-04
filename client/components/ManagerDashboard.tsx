@@ -369,11 +369,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      // Convert date strings to timestamps for the API
-      const startTime = `${dateFrom}T00:00:00`;
-      const endTime = `${dateTo}T23:59:59`;
-
-      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(startTime, endTime), {
+      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch sales by item');
@@ -394,11 +390,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      // Convert date strings to timestamps for the API
-      const startTime = `${dateFrom}T00:00:00`;
-      const endTime = `${dateTo}T23:59:59`;
-
-      const response = await fetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(startTime, endTime), {
+      const response = await fetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch product usage');
@@ -419,11 +411,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      // Convert date strings to timestamps for the API
-      const startTime = `${dateFrom}T00:00:00`;
-      const endTime = `${dateTo}T23:59:59`;
-
-      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(startTime, endTime), {
+      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch top items');
