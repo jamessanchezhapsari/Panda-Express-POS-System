@@ -23,6 +23,7 @@ import {
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { InventoryItem } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 
 interface InventoryManagementProps {
   inventory: InventoryItem[];
@@ -102,7 +103,7 @@ export const InventoryManagement = forwardRef<InventoryManagementHandle, Invento
   const handleSubmitAdd = async () => {
     setIsSubmitting(true);
     try {
-      const response = await fetch(API_ENDPOINTS.INVENTORY.CREATE, {
+      const response = await authFetch(API_ENDPOINTS.INVENTORY.CREATE, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

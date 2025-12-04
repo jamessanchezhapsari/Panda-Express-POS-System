@@ -9,6 +9,7 @@ import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Employee, User } from "../../types";
 import { API_ENDPOINTS } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 
 interface EmployeeManagementProps {
   employees: Employee[];
@@ -125,7 +126,7 @@ export function EmployeeManagement({
                       return;
                     }
 
-                    const res = await fetch(API_ENDPOINTS.MANAGER.INSERT_EMPLOYEE, {
+                    const res = await authFetch(API_ENDPOINTS.MANAGER.INSERT_EMPLOYEE, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       credentials: "include",

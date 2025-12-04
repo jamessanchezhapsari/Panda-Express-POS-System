@@ -17,6 +17,7 @@ import { Order } from "./types";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
 import { CancelRefundDialog } from "./CancelRefundDialog";
 import { API_ENDPOINTS } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 import { toast } from "sonner";
 
 interface OrdersTabProps {
@@ -162,7 +163,7 @@ export function OrdersTab({
     setActionLoading(true);
     try {
       // Use the refund endpoint which now handles both cancel+refund and just refund
-      const response = await fetch(API_ENDPOINTS.ORDER.REFUND(orderToCancelRefund.id), {
+      const response = await authFetch(API_ENDPOINTS.ORDER.REFUND(orderToCancelRefund.id), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

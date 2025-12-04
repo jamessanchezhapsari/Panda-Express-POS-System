@@ -44,6 +44,7 @@ import { KioskManagement } from "./manager/KioskManagement";
 import { KitchenStatusManagement } from "./manager/KitchenStatusManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
 import { useManagerWebSocket } from "../hooks/useManagerWebSocket";
+import { authFetch } from "../utils/authFetch";
 
 interface ManagerDashboardProps {
   orders: Order[];
@@ -234,7 +235,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.XREPORT, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.XREPORT, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch X-Report');
@@ -255,7 +256,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.INVENTORY.ALL, {
+      const response = await authFetch(API_ENDPOINTS.INVENTORY.ALL, {
         credentials: 'include',
       });
 
@@ -294,7 +295,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.INVENTORY.RESTOCK_HISTORY(100), {
+      const response = await authFetch(API_ENDPOINTS.INVENTORY.RESTOCK_HISTORY(100), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch restock history');
@@ -315,7 +316,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
         credentials: 'include',
       });
 
@@ -348,7 +349,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_DAY(dateFrom, dateTo), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.SALES_BY_DAY(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch sales by day');
@@ -369,7 +370,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(dateFrom, dateTo), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch sales by item');
@@ -390,7 +391,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(dateFrom, dateTo), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch product usage');
@@ -411,7 +412,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch top items');
@@ -432,7 +433,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.ZREPORT, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.ZREPORT, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch Z-Report');
@@ -453,7 +454,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.RESTOCK_REPORT, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.RESTOCK_REPORT, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch restock report');
@@ -474,7 +475,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.RECENT(100), {
+      const response = await authFetch(API_ENDPOINTS.ORDER.RECENT(100), {
         credentials: 'include',
       });
 
@@ -506,7 +507,7 @@ export function ManagerDashboard({
       if (!showIngredientsDialog.id) return;
 
       try {
-        const res = await fetch(API_ENDPOINTS.MENU_ITEMS.INGREDIENTS(showIngredientsDialog.id), {
+        const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.INGREDIENTS(showIngredientsDialog.id), {
           credentials: "include",
         });
         if (!res.ok) throw new Error("Failed to fetch ingredients");
@@ -530,7 +531,7 @@ export function ManagerDashboard({
   // fetch all inventory items when Edit Ingredient dialog opens
   useEffect(() => {
     if (showIngredientsDialog.open) {
-      fetch(API_ENDPOINTS.INVENTORY.ALL, { credentials: "include" })
+      authFetch(API_ENDPOINTS.INVENTORY.ALL, { credentials: "include" })
         .then((res) => res.json())
         .then((data) => setInventoryItems(data))
         .catch((err) => console.error("Failed to fetch inventory items:", err));
@@ -540,7 +541,7 @@ export function ManagerDashboard({
 
   const fetchMenuItems = async () => {
     try {
-      const res = await fetch(API_ENDPOINTS.MENU_ITEMS.ALL, { credentials: "include" });
+      const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.ALL, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch menu items");
       const data = await res.json();
       setProducts(data);
@@ -563,7 +564,7 @@ export function ManagerDashboard({
     setInventoryAvailability((prev) => ({ ...prev, [id]: newAvailability }));
 
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_INVENTORY_AVAILABILITY(id), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.UPDATE_INVENTORY_AVAILABILITY(id), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -694,7 +695,7 @@ export function ManagerDashboard({
   const handleZReportRequest = async () => {
     // Check for unfinished orders before allowing Z-report
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+      const response = await authFetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
       if (!response.ok) {
         throw new Error("Failed to check order status");
       }
@@ -1550,7 +1551,7 @@ export function ManagerDashboard({
             <Button
               onClick={async () => {
                 try {
-                  const res = await fetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
+                  const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     credentials: "include",
@@ -1666,7 +1667,7 @@ export function ManagerDashboard({
                 variant="destructive"
                 onClick={async () => {
                   try {
-                    const res = await fetch(API_ENDPOINTS.MENU_ITEMS.DELETE(showDeleteDialog.id!), {
+                    const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.DELETE(showDeleteDialog.id!), {
                       method: "DELETE",
                       credentials: "include",
                     });
@@ -2044,7 +2045,7 @@ export function ManagerDashboard({
                       return;
                     }
 
-                    const res = await fetch(API_ENDPOINTS.INVENTORY.DELETE(showDeleteInventoryDialog.id), {
+                    const res = await authFetch(API_ENDPOINTS.INVENTORY.DELETE(showDeleteInventoryDialog.id), {
                       method: "DELETE",
                       credentials: "include",
                     });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { API_ENDPOINTS } from "../config";
+import { authFetch, setAuthToken } from "../utils/authFetch";
 
 const INACTIVITY_TIMEOUT = 14 * 60 * 1000; // 14 minutes (refresh before 15min expiry)
 const WARNING_BEFORE_TIMEOUT = 60 * 1000; // 1 minute warning
@@ -32,12 +33,15 @@ export function useSessionTimeout({
 
   const refreshSession = useCallback(async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.AUTH.REFRESH, {
+      const response = await authFetch(API_ENDPOINTS.AUTH.REFRESH, {
         method: "POST",
-        credentials: "include",
       });
 
       if (response.ok) {
+        const data = await response.json();
+        if (data.token) {
+          setAuthToken(data.token);
+        }
         console.log("[SessionTimeout] Session refreshed successfully");
         lastActivityRef.current = Date.now();
         return true;

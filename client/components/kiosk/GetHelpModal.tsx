@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { getTranslatedText, translatePage } from "@/utils/translate";
@@ -178,7 +179,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
     setLoading(true);
     
     try {
-      const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
+      const res = await authFetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

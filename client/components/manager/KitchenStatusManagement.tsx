@@ -4,6 +4,7 @@ import { Badge } from "../ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Lock, Unlock, Wrench, Power, RefreshCw } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 import { useManagerWebSocket } from "../../hooks/useManagerWebSocket";
 
 export interface KitchenStatusData {
@@ -26,7 +27,7 @@ export function KitchenStatusManagement({ onError, onSuccess }: KitchenStatusMan
   const fetchKitchenStatus = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.KITCHEN_STATUS.GET, {
+      const response = await authFetch(API_ENDPOINTS.KITCHEN_STATUS.GET, {
         credentials: "include",
       });
 
@@ -58,7 +59,7 @@ export function KitchenStatusManagement({ onError, onSuccess }: KitchenStatusMan
 
   const updateKitchenStatus = async (status: KitchenStatusData["status"]) => {
     try {
-      const response = await fetch(API_ENDPOINTS.KITCHEN_STATUS.UPDATE, {
+      const response = await authFetch(API_ENDPOINTS.KITCHEN_STATUS.UPDATE, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

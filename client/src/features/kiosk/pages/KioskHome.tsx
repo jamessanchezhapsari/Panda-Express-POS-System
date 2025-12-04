@@ -9,6 +9,7 @@ import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../../../contexts/TextToSpeechContext";
 import { useTTSButton } from "../../../../hooks/useTTSButton";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
+import { authFetch } from "../../../../utils/authFetch";
 import { translatePage } from "../../../../utils/translate";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
 
@@ -737,7 +738,7 @@ export function KioskHome() {
                 onClick={async () => {
                   try {
                     setErrMsg("");
-                    const r = await fetch(API_ENDPOINTS.CUSTOMER.LOGIN, {
+                    const r = await authFetch(API_ENDPOINTS.CUSTOMER.LOGIN, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       credentials: "include",

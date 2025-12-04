@@ -3,6 +3,7 @@ import { ManagerDashboard } from "@/components/ManagerDashboard";
 import { Order, User } from "../types";
 import { Product } from "@/components/ProductCard";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 
 interface ManagerPageProps {
   user: User;
@@ -21,7 +22,7 @@ export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout
     const fetchMenuItems = async () => {
       console.log('[ManagerPage] Fetching menu items...');
       try {
-        const response = await fetch(API_ENDPOINTS.MENU.ALL, {
+        const response = await authFetch(API_ENDPOINTS.MENU.ALL, {
           credentials: 'include',
         });
         console.log('[ManagerPage] Response status:', response.status);

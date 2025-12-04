@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 import { Order } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { toast } from "sonner";
 
 interface OrderContextType {
@@ -19,7 +20,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
     if (employeeId) {
       try {
-        const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
+        const response = await authFetch(API_ENDPOINTS.ORDER.CREATE, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",

@@ -10,6 +10,7 @@ import { useTextToSpeech } from "../contexts/TextToSpeechContext";
 import { useTTSButton } from "../hooks/useTTSButton";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
@@ -52,7 +53,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
     const loadData = async () => {
       try {
         // Fetch all menu items to discover categories and min prices
-        const menuRes = await fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" });
+        const menuRes = await authFetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" });
         const menuItems: any[] = menuRes.ok ? await menuRes.json().catch(() => []) : [];
 
         // Group by category (menu item categories are singular: 'side', 'entree', etc.)
@@ -112,7 +113,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
         const categoryList = rawCategoryList.filter((category) => category.id !== "family-meal");
 
         // Fetch combo types and build combo cards
-        const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+        const comboRes = await authFetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
         const comboTypes: any[] = comboRes.ok ? await comboRes.json().catch(() => []) : [];
 
         const combos = comboTypes

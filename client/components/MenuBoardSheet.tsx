@@ -3,6 +3,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 import { getMenuItemImage } from "@/utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
 
@@ -137,8 +138,8 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
       setLoading(true);
       try {
         const [menuRes, comboRes] = await Promise.all([
-          fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }).catch(() => null),
-          fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }).catch(() => null),
+          authFetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }).catch(() => null),
+          authFetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }).catch(() => null),
         ]);
 
         // Process menu items

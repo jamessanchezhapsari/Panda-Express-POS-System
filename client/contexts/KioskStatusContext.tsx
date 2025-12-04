@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 import { AlertTriangle, Lock, Wrench, WifiOff, XCircle } from "lucide-react";
 
 type KioskStatus = "active" | "locked" | "maintenance" | "offline" | "invalid";
@@ -50,7 +51,7 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
   const checkStatus = useCallback(async () => {
     try {
       // Use heartbeat endpoint - it updates last_ping and returns status
-      const response = await fetch(API_ENDPOINTS.KIOSK_MANAGEMENT.HEARTBEAT(kioskId), {
+      const response = await authFetch(API_ENDPOINTS.KIOSK_MANAGEMENT.HEARTBEAT(kioskId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

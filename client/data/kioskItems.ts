@@ -1,6 +1,7 @@
 import { Product } from "@/components/ProductCard";
 import { getMenuItemImage } from "../utils/menuImages";
 import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 
 export type QuickAddCategory =
   | "sides"
@@ -39,7 +40,7 @@ export async function fetchMenuItems(): Promise<MenuItem[]> {
   }
 
   try {
-    const response = await fetch(API_ENDPOINTS.MENU.ALL, {
+    const response = await authFetch(API_ENDPOINTS.MENU.ALL, {
       credentials: "include",
     });
     if (!response.ok) {

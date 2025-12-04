@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 import { AlertTriangle, Lock, Wrench, WifiOff } from "lucide-react";
 
 type KitchenStatus = "active" | "locked" | "maintenance" | "offline";
@@ -46,7 +47,7 @@ export function KitchenStatusProvider({ children }: KitchenStatusProviderProps) 
   const checkStatus = useCallback(async () => {
     try {
       // Use heartbeat endpoint - it updates last_ping and returns status
-      const response = await fetch(API_ENDPOINTS.KITCHEN_STATUS.HEARTBEAT, {
+      const response = await authFetch(API_ENDPOINTS.KITCHEN_STATUS.HEARTBEAT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

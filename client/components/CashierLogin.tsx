@@ -5,10 +5,11 @@ import { Label } from "./ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { User } from "../types";
 
 interface CashierLoginProps {
-  onLogin: (user: User) => void;
+  onLogin: (user: User, token?: string) => void;
 }
 
 export function CashierLogin({ onLogin }: CashierLoginProps) {
@@ -22,7 +23,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
+      const res = await authFetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -32,7 +33,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
       if (res.status === 401) { setError("Invalid employee ID or password."); return; }
       if (res.status === 400) { setError("Please enter both fields."); return; }
       if (!res.ok)      { setError(body.error || "Server error"); return; }
-      onLogin(body.user as User);
+      onLogin(body.user as User, body.token);
     } catch {
       setError("Network error. Try again.");
     } finally {

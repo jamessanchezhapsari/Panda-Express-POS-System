@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { User } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { useSessionTimeout } from "../hooks/useSessionTimeout";
+import { authFetch, setAuthToken, clearAuthToken, getAuthToken } from "../utils/authFetch";
 
 interface AuthContextType {
   user: User | null;
-  login: (user: User, redirect?: string | null) => void;
+  login: (user: User, token?: string, redirect?: string | null) => void;
   logout: () => void;
   isLoading: boolean;
 }
@@ -39,11 +40,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    setIsLoading(false);
+    // Try to restore session from localStorage token on mount
+    const restoreSession = async () => {
+      const token = getAuthToken();
+      if (token) {
+        try {
+          const res = await authFetch(API_ENDPOINTS.AUTH.ME);
+          if (res.ok) {
+            const data = await res.json();
+            setUser(data.user);
+          } else {
+            // Token invalid, clear it
+            clearAuthToken();
+          }
+        } catch {
+          clearAuthToken();
+        }
+      }
+      setIsLoading(false);
+    };
+    restoreSession();
   }, []);
 
-  const login = (loggedInUser: User, redirect?: string | null) => {
+  const login = (loggedInUser: User, token?: string, redirect?: string | null) => {
     setUser(loggedInUser);
+    if (token) {
+      setAuthToken(token);
+    }
     const first = (loggedInUser.full_name || "").split(" ")[0] || "Welcome";
     toast.success(`Welcome, ${first}!`);
 
@@ -67,14 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      await fetch(API_ENDPOINTS.AUTH.LOGOUT, {
+      await authFetch(API_ENDPOINTS.AUTH.LOGOUT, {
         method: "POST",
-        credentials: "include",
       });
     } catch (error) {
       console.error("Logout error:", error);
     }
 
+    clearAuthToken();
     setUser(null);
     toast.success("Logged out successfully");
     navigate("/login");

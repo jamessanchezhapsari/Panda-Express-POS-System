@@ -13,6 +13,7 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 import { translatePage, getTranslatedText } from "@/utils/translate";
 
 interface ComboType {
@@ -115,7 +116,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   useEffect(() => {
     const loadData = async () => {
       try {
-        const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+        const comboRes = await authFetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
         let comboTypesData: ComboType[] = [];
         if (comboRes.ok) {
           try {

@@ -22,6 +22,7 @@ import {
 } from "./ui/alert-dialog";
 import { Plus, Edit, Trash2, DollarSign } from "lucide-react";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { Product } from "./ProductCard";
 
 interface MenuItemManagementProps {
@@ -81,7 +82,7 @@ export function MenuItemManagement({
   const handleSubmitAdd = async () => {
     setIsSubmitting(true);
     try {
-      const response = await fetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
+      const response = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -152,7 +153,7 @@ export function MenuItemManagement({
     setIsSubmitting(true);
     try {
       const itemId = parseInt(selectedItem.id.replace(/[^0-9]/g, ""));
-      const response = await fetch(API_ENDPOINTS.MENU_ITEMS.DELETE(itemId), {
+      const response = await authFetch(API_ENDPOINTS.MENU_ITEMS.DELETE(itemId), {
         method: "DELETE",
         credentials: "include",
       });

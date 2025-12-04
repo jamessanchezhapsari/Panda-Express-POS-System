@@ -22,6 +22,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 
 interface OrderItem {
   combo_item_id: number;
@@ -103,7 +104,7 @@ export function OrderDetailsDialog({
     setError(null);
 
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.DETAILS(orderId), {
+      const response = await authFetch(API_ENDPOINTS.ORDER.DETAILS(orderId), {
         credentials: "include",
       });
 

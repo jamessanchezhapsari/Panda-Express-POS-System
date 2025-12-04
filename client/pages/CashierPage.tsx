@@ -11,6 +11,7 @@ import { OrdersTab } from "@/components/manager/OrdersTab";
 import { LogOut, History } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { getMenuItemImage } from "../utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
 import { Order as ManagerOrder } from "@/components/manager/types";
@@ -60,7 +61,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const fetchRecentOrders = async () => {
     setOrdersLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.RECENT(100), {
+      const response = await authFetch(API_ENDPOINTS.ORDER.RECENT(100), {
         credentials: 'include',
       });
 
@@ -122,8 +123,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
 
         // Fetch both menu items and combo types in parallel
         const [menuResponse, comboResponse] = await Promise.all([
-          fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }),
-          fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }),
+          authFetch(API_ENDPOINTS.MENU.ALL),
+          authFetch(API_ENDPOINTS.COMBO.TYPES),
         ]);
 
         if (!menuResponse.ok) {
@@ -366,7 +367,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       });
 
       // Create order in the database with new API format
-      const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
+      const response = await authFetch(API_ENDPOINTS.ORDER.CREATE, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

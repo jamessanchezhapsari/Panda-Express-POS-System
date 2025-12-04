@@ -21,6 +21,7 @@ import {
   isPremiumMenuItem,
 } from "@/data/kioskItems";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 
 const BASE = API_BASE_URL;
 
@@ -139,7 +140,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         setDrinkItems(drinks);
         // Fetch combo types to populate combo base prices
         try {
-          const res = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+          const res = await authFetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
           if (res.ok) {
             const comboTypes = await res.json();
             const updated: Record<string, Product> = { ...defaultComboProducts };

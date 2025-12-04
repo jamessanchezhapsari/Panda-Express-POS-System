@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { ScrollArea } from "../ui/scroll-area";
 import { Order } from "./types";
 import { API_ENDPOINTS, API_BASE_URL } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 import pandaLogo from "../../assets/panda-logo.svg";
 
 export default function KitchenDisplay(): JSX.Element {
@@ -52,7 +53,7 @@ export default function KitchenDisplay(): JSX.Element {
       try {
         setError(null);
         setLoading(true);
-        const orderQueue = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+        const orderQueue = await authFetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
 
         if (!orderQueue.ok) {
           let body: any;
@@ -145,7 +146,7 @@ export default function KitchenDisplay(): JSX.Element {
 
   async function markAsCompleted(id: number) {
     try {
-      const res = await fetch(API_ENDPOINTS.ORDER.STATUS(id), {
+      const res = await authFetch(API_ENDPOINTS.ORDER.STATUS(id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

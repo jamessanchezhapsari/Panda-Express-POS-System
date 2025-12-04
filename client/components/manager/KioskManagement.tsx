@@ -24,6 +24,7 @@ import {
 } from "../ui/alert-dialog";
 import { Plus, Lock, Unlock, Wrench, Power, Trash2 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 import { useManagerWebSocket } from "../../hooks/useManagerWebSocket";
 
 export interface Kiosk {
@@ -51,7 +52,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
   const fetchKiosks = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.KIOSK_MANAGEMENT.ALL, {
+      const response = await authFetch(API_ENDPOINTS.KIOSK_MANAGEMENT.ALL, {
         credentials: "include",
       });
 
@@ -84,7 +85,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
 
   const updateKioskStatus = async (id: number, status: Kiosk["status"]) => {
     try {
-      const response = await fetch(API_ENDPOINTS.KIOSK_MANAGEMENT.UPDATE_STATUS(id), {
+      const response = await authFetch(API_ENDPOINTS.KIOSK_MANAGEMENT.UPDATE_STATUS(id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -111,7 +112,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
     }
 
     try {
-      const response = await fetch(API_ENDPOINTS.KIOSK_MANAGEMENT.CREATE, {
+      const response = await authFetch(API_ENDPOINTS.KIOSK_MANAGEMENT.CREATE, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -138,7 +139,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
 
   const deleteKiosk = async (id: number) => {
     try {
-      const response = await fetch(API_ENDPOINTS.KIOSK_MANAGEMENT.DELETE(id), {
+      const response = await authFetch(API_ENDPOINTS.KIOSK_MANAGEMENT.DELETE(id), {
         method: "DELETE",
         credentials: "include",
       });
