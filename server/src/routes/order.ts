@@ -384,13 +384,13 @@ router.get("/search", async (req, res) => {
 
     // Search by date range (with timezone conversion for consistency)
     if (date_from) {
-      query += ` AND o.order_timestamp AT TIME ZONE 'America/Chicago' >= $${paramIndex}::timestamp`;
+      query += ` AND o.order_timestamp >= ($${paramIndex}::timestamp AT TIME ZONE 'America/Chicago')`;
       params.push(`${date_from} 00:00:00`);
       paramIndex++;
     }
 
     if (date_to) {
-      query += ` AND o.order_timestamp AT TIME ZONE 'America/Chicago' <= $${paramIndex}::timestamp`;
+      query += ` AND o.order_timestamp <= ($${paramIndex}::timestamp AT TIME ZONE 'America/Chicago')`;
       params.push(`${date_to} 23:59:59`);
       paramIndex++;
     }
