@@ -16,16 +16,25 @@ export function requireAuth(roles?: string | string[]) {
     console.log(`  Path: ${req.path}`);
     console.log(`  Method: ${req.method}`);
 
-    const token = req.cookies?.[ENV.COOKIE_NAME];
+    // Check cookie first, then Authorization header (for cross-origin on public suffix domains)
+    let token = req.cookies?.[ENV.COOKIE_NAME];
+    
+    if (!token) {
+      const authHeader = req.headers.authorization;
+      if (authHeader?.startsWith("Bearer ")) {
+        token = authHeader.slice(7);
+        console.log(`  Token found in Authorization header`);
+      }
+    } else {
+      console.log(`  Token found in cookies`);
+    }
 
     if (!token) {
-      console.log(`  No token found in cookies`);
+      console.log(`  No token found in cookies or Authorization header`);
       console.log(`  Cookie name expected: ${ENV.COOKIE_NAME}`);
       console.log(`  Cookies present:`, Object.keys(req.cookies || {}));
       return res.status(401).json({ error: "Not logged in" });
     }
-
-    console.log(`  Token found in cookies`);
 
     try {
       const decoded = jwt.verify(token, ENV.AUTH_SECRET) as any;
