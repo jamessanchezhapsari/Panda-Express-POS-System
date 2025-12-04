@@ -8,16 +8,16 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { SmallCheckbox } from "./SmallCheckbox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "./ui/alert-dialog";
+// import {
+//   AlertDialog,
+//   AlertDialogAction,
+//   AlertDialogCancel,
+//   AlertDialogContent,
+//   AlertDialogDescription,
+//   AlertDialogFooter,
+//   AlertDialogHeader,
+//   AlertDialogTitle,
+// } from "./ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -32,14 +32,14 @@ import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesBy
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
-import { CartItem, Order } from "./manager/types";
+import { Order } from "./manager/types";
 import { ZReportDialog } from "./manager/ZReportDialog";
 import { ProductUseDialog } from "./manager/ProductUseDialog";
 import { TopItemsDialog } from "./manager/TopItemsDialog";
 import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
-import { InventoryTab } from "./manager/InventoryTab";
+//import { InventoryTab } from "./manager/InventoryTab";
 import { KioskManagement } from "./manager/KioskManagement";
 import { KitchenStatusManagement } from "./manager/KitchenStatusManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
@@ -1008,7 +1008,15 @@ export function ManagerDashboard({
                               <>
                                 {salesByDay.map((data) => (
                                   <TableRow key={data.day}>
-                                    <TableCell>{new Date(data.day).toLocaleDateString()}</TableCell>
+                                    {/* original: {new Date(data.day).toLocaleDateString()}, might be causing bug on render due to timezone conversion */}
+                                
+                                    <TableCell>{new Date(data.day).toLocaleDateString("en-US", {
+                                      timeZone: "UTC",
+                                      month: "numeric",
+                                      day: "numeric",
+                                      year: "numeric",
+                                    })}
+                                    </TableCell> 
                                     <TableCell className="text-right">{data.orders}</TableCell>
                                     <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
                                   </TableRow>
