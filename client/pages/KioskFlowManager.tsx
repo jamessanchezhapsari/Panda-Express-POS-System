@@ -424,11 +424,15 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
     const comboWithPrice = { ...baseProduct, price: actualPrice };
 
+    // Get sides 
+    const sidesArray = selections.sides || (selections.side ? [selections.side] : []);
+
     const newItem: CartItem = {
       product: comboWithPrice,
       quantity: selections.quantity,
       comboSelections: {
-        side: selections.side || null,
+        side: sidesArray[0] || null, // Keep for backward compatibility
+        sides: sidesArray, // Include all sides for Half & Half support
         entrees: selections.entrees
       } as CashierComboSelection
     };

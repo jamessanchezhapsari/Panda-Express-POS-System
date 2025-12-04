@@ -472,7 +472,7 @@
   position: fixed;
   /* keep the button anchored near the bottom-left, with a small consistent inset
      and support for device safe-area insets (iPhone notch / home indicator). */
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   left: calc(1.25rem + env(safe-area-inset-left, 0px));
   z-index: 50;
   background: linear-gradient(135deg, #C8102E 0%, #A00E25 100%);
