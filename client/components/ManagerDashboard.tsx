@@ -419,7 +419,11 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
+      // Convert date strings to timestamps for the API
+      const startTime = `${dateFrom}T00:00:00`;
+      const endTime = `${dateTo}T23:59:59`;
+
+      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(startTime, endTime), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch top items');

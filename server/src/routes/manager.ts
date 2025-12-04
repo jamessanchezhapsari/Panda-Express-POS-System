@@ -86,8 +86,8 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
                 JOIN combo_item ci  ON ci.combo_id = oc.id
                 JOIN menu_item_ingredient mii ON mii.menu_item_id = ci.menu_item_id
                 JOIN inventory inv ON inv.id = mii.inventory_id AND mii.unit = inv.unit
-                WHERE p.timestamp >= $1::timestamp
-                AND p.timestamp <  $2::timestamp
+                WHERE p.timestamp AT TIME ZONE 'America/Chicago' >= $1::timestamp
+                AND p.timestamp AT TIME ZONE 'America/Chicago' <  $2::timestamp
                 GROUP BY mii.inventory_id, inv.name, inv.category, inv.unit, inv.quantity, inv.reorder_threshold
                 ORDER BY category, name, unit`,
       [req.params.startTime, req.params.endTime]
@@ -116,8 +116,8 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
                 JOIN "order" o ON o.id = oc.order_id
                 JOIN combo_item ci ON ci.combo_id = oc.id
                 JOIN menu_item mi ON mi.id = ci.menu_item_id
-                WHERE o.order_timestamp >= $1::date
-                  AND o.order_timestamp < ($2::date + INTERVAL '1 day')
+                WHERE o.order_timestamp AT TIME ZONE 'America/Chicago' >= $1::date
+                  AND o.order_timestamp AT TIME ZONE 'America/Chicago' < ($2::date + INTERVAL '1 day')
                 GROUP BY mi.name
                 ORDER BY quantity DESC, mi.name
                 LIMIT 50`,
