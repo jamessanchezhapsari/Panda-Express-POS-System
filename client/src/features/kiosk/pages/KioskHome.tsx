@@ -64,6 +64,7 @@ export function KioskHome() {
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [showLocationPermission, setShowLocationPermission] = useState(false);
+  const [limitedTimeItems, setLimitedTimeItems] = useState<Array<{ id: number; name: string; category: string; price: number; end_date: string }>>([]);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
@@ -195,6 +196,22 @@ export function KioskHome() {
     fetchWeather();
     const interval = setInterval(fetchWeather, 600000); // Update every 10 minutes
     return () => clearInterval(interval);
+  }, []);
+
+  // Fetch limited time items
+  useEffect(() => {
+    const fetchLimitedTimeItems = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/kiosk/limited-time`);
+        if (response.ok) {
+          const data = await response.json();
+          setLimitedTimeItems(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch limited time items:', error);
+      }
+    };
+    fetchLimitedTimeItems();
   }, []);
 
   // Update time every minute
@@ -496,18 +513,20 @@ export function KioskHome() {
         <div className="w-full max-w-[1600px] mx-auto grid grid-cols-2 gap-8 items-center">
           {/* Left Half - Featured Carousel */}
           <div className="relative">
-            <div className="w-full mb-3">
-              <div className="bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg">
-                <div className="flex items-center gap-3">
-                  <Award className="w-6 h-6 text-[#C8102E]" />
-                  <div>
-                    <p className="text-black text-base" data-i18n>New! Try our limited time Beijing Beef</p>
-                    <p className="text-neutral-600 text-xs" data-i18n>Available for a limited time only</p>
+            {limitedTimeItems.length > 0 && (
+              <div className="w-full mb-3">
+                <div className="bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg">
+                  <div className="flex items-center gap-3">
+                    <Award className="w-6 h-6 text-[#C8102E]" />
+                    <div>
+                      <p className="text-black text-base" data-i18n>New! Try our limited time {limitedTimeItems[0].name}</p>
+                      <p className="text-neutral-600 text-xs" data-i18n>Available for a limited time only</p>
+                    </div>
                   </div>
+                  <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap" data-i18n>Limited Time</span>
                 </div>
-                <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap" data-i18n>Limited Time</span>
               </div>
-            </div>
+            )}
 
             <div className="aspect-[4/3] rounded-3xl overflow-hidden relative bg-black border-4 border-[#C8102E]/30 shadow-[0_0_60px_rgba(200,16,46,0.3)]">
               {dishes.map((dish, index) => (

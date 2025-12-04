@@ -38,7 +38,7 @@ MENU_ITEM_PRICES = [
     ("Veggie Spring Roll", 2.10, "appetizer"),
     ("Cream Cheese Rangoon", 2.10, "appetizer"),
     # Seasonal item
-    ("Pumpkin Spice Spring Roll", 2.95, "appetizer", True),
+    ("Gingerbread Cream Cheese Rangoon", 2.95, "appetizer", True),
 
     # Drinks
     ("Fountain Drink", 1.99, "drink"),
@@ -184,8 +184,8 @@ def generate_sql_files():
         # Check if this is the seasonal item (has 4 elements)
         if len(item) == 4 and item[3] is True:
             name, price, category, _ = item
-            start_date = "2025-10-01"
-            end_date = "2025-11-30"
+            start_date = "2025-12-01"
+            end_date = "2025-12-31"
         else:
             name, price, category = item[:3]
             start_date = "2000-01-01"

@@ -17,6 +17,20 @@ r.get("/menu", async (_req, res) => {
   res.json(rows);
 });
 
+r.get("/limited-time", async (_req, res) => {
+  const q = `
+    select id, name, category, price, start_date, end_date
+    from menu_item
+    where availability = true
+      and start_date <= current_date
+      and end_date   >= current_date
+      and end_date   != '9999-12-31'
+    order by end_date asc
+  `;
+  const { rows } = await pool.query(q);
+  res.json(rows);
+});
+
 r.get("/combos", async (_req, res) => {
   const q = `
     select id, name, num_entrees, num_sides, base_price
