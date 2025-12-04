@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { pool } from "../db.js";
-import { broadcastUnfinishedOrders } from "../ws.js";
+import { broadcastUnfinishedOrders, broadcastRecentOrders } from "../ws.js";
 
 const r = Router();
 
@@ -228,8 +228,9 @@ r.post("/orders", async (req, res) => {
         total_price: total,
         points_earned: pointsEarned,
       });
-    // Notify kitchen displays via websockets
+    // Notify kitchen displays and manager dashboard via websockets
     await broadcastUnfinishedOrders();
+    await broadcastRecentOrders();
   } catch (error) {
     console.log(`  [ERROR] Order creation failed:`, error);
     await client.query("rollback");

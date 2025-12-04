@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
-import { broadcastUnfinishedOrders } from "../ws.js";
+import { broadcastUnfinishedOrders, broadcastRecentOrders } from "../ws.js";
 
 const r = Router();
 
@@ -124,8 +124,9 @@ r.patch(
 
       console.log(`  [OK] Order ${id} marked as completed`);
 
-      // Broadcast update to all connected kitchen displays
+      // Broadcast update to all connected kitchen displays and manager dashboard
       await broadcastUnfinishedOrders();
+      await broadcastRecentOrders();
 
       res.json(result.rows[0]);
     } catch (error) {
