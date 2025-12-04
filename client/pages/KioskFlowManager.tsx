@@ -556,7 +556,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           total_price: finalTotal,
           tip_amount: tip,
           subtotal_for_points: subtotal,
-          receipt_email: email
+          receipt_email: email,
+          payment_method: paymentMethod
         })
       });
 

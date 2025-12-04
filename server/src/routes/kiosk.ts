@@ -47,7 +47,7 @@ r.post("/orders", async (req, res) => {
   console.log(`\n[${timestamp}] [KIOSK] Create order`);
 
   try {
-    const { items, order_type, customer_id, total_price, subtotal_for_points } =
+    const { items, order_type, customer_id, total_price, subtotal_for_points, payment_method } =
       req.body as any;
 
     console.log(`  Received items:`, JSON.stringify(items, null, 2));
@@ -55,6 +55,7 @@ r.post("/orders", async (req, res) => {
     console.log(`  Customer ID: ${customer_id || "Guest"}`);
     console.log(`  Total price from frontend: ${total_price}`);
     console.log(`  Subtotal for points from frontend: ${subtotal_for_points}`);
+    console.log(`  Payment Method: ${payment_method}`);
 
     if (!Array.isArray(items) || items.length === 0) {
       console.log(`  [FAIL] No items provided`);
@@ -233,6 +234,13 @@ r.post("/orders", async (req, res) => {
         `  [OK] Points awarded. New total: ${updateResult.rows[0]?.points}`
       );
     }
+
+    // add entry to "payment" table
+    await client.query(
+      `INSERT INTO payment (order_id, payment_type, amount, timestamp)
+      VALUES ($1, $2, $3, CURRENT_TIMESTAMP(0))`,
+      [orderId, payment_method, total]
+    );
 
     await client.query("commit");
     console.log(`  Transaction committed`);
