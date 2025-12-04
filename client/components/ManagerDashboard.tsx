@@ -506,7 +506,9 @@ export function ManagerDashboard({
       if (!showIngredientsDialog.id) return;
 
       try {
-        const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}/ingredients`);
+        const res = await fetch(API_ENDPOINTS.MENU_ITEMS.INGREDIENTS(showIngredientsDialog.id), {
+          credentials: "include",
+        });
         if (!res.ok) throw new Error("Failed to fetch ingredients");
         const data = await res.json();
         setIngredients(
@@ -528,7 +530,7 @@ export function ManagerDashboard({
   // fetch all inventory items when Edit Ingredient dialog opens
   useEffect(() => {
     if (showIngredientsDialog.open) {
-      fetch("/api/inventory") // adjust endpoint if needed
+      fetch(API_ENDPOINTS.INVENTORY.ALL, { credentials: "include" })
         .then((res) => res.json())
         .then((data) => setInventoryItems(data))
         .catch((err) => console.error("Failed to fetch inventory items:", err));
@@ -538,7 +540,7 @@ export function ManagerDashboard({
 
   const fetchMenuItems = async () => {
     try {
-      const res = await fetch("/api/menu-items");
+      const res = await fetch(API_ENDPOINTS.MENU_ITEMS.ALL, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch menu items");
       const data = await res.json();
       setProducts(data);
@@ -1548,9 +1550,10 @@ export function ManagerDashboard({
             <Button
               onClick={async () => {
                 try {
-                  const res = await fetch("/api/menu-items/", {
+                  const res = await fetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
+                    credentials: "include",
                     body: JSON.stringify(newItem),
                   });
                   if (!res.ok) throw new Error("Failed to add item");
@@ -1607,10 +1610,11 @@ export function ManagerDashboard({
               onClick={async () => {
                 try {
                   const res = await fetch(
-                    `/api/menu-items/${showPriceDialog.id}/price`,
+                    API_ENDPOINTS.MENU_ITEMS.UPDATE_PRICE(showPriceDialog.id!),
                     {
                       method: "PATCH",
                       headers: { "Content-Type": "application/json" },
+                      credentials: "include",
                       body: JSON.stringify({ price: parseFloat(newPrice) }),
                     }
                   );
@@ -1662,8 +1666,9 @@ export function ManagerDashboard({
                 variant="destructive"
                 onClick={async () => {
                   try {
-                    const res = await fetch(`/api/menu-items/${showDeleteDialog.id}`, {
+                    const res = await fetch(API_ENDPOINTS.MENU_ITEMS.DELETE(showDeleteDialog.id!), {
                       method: "DELETE",
+                      credentials: "include",
                     });
                     if (!res.ok) throw new Error("Failed to delete");
                     alert("Item deleted successfully");
@@ -1898,10 +1903,11 @@ export function ManagerDashboard({
                     ];
 
                     const res = await fetch(
-                      `/api/menu-items/${showIngredientsDialog.id}/ingredients`,
+                      API_ENDPOINTS.MENU_ITEMS.UPDATE_INGREDIENTS(showIngredientsDialog.id!),
                       {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
+                        credentials: "include",
                         body: JSON.stringify({ ingredients: finalIngredients }),
                       }
                     );
@@ -2038,8 +2044,9 @@ export function ManagerDashboard({
                       return;
                     }
 
-                    const res = await fetch(`/api/inventory/${showDeleteInventoryDialog.id}`, {
+                    const res = await fetch(API_ENDPOINTS.INVENTORY.DELETE(showDeleteInventoryDialog.id), {
                       method: "DELETE",
+                      credentials: "include",
                     });
 
                     if (!res.ok) throw new Error("Failed to delete item");

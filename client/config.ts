@@ -49,6 +49,8 @@ export const API_ENDPOINTS = {
     UPDATE_PRICE: (id: string | number) =>
       `${API_BASE_URL}/api/menu-items/${id}/price`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
+    INGREDIENTS: (id: string | number) =>
+      `${API_BASE_URL}/api/menu-items/${id}/ingredients`,
     UPDATE_INGREDIENTS: (id: string | number) =>
       `${API_BASE_URL}/api/menu-items/${id}/ingredients`,
   },
