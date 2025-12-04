@@ -104,7 +104,7 @@ export function ManagerDashboard({
       let displayName = 'Guest';
       if (order.customer_name) {
         displayName = order.customer_name;
-      } else if (order.employee_id) {
+      } else if (order.employee_id != null) {
         displayName = `Employee #${order.employee_id}`;
       }
 

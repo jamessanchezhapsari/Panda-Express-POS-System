@@ -596,8 +596,10 @@ def generate_sql_files():
                                            f"VALUES ({ocid}, {mid_choice}, '{category}');")
                         ciid += 1
 
-            orders.append(f"INSERT INTO \"order\" (employee_id, order_type, total_price, order_status, order_timestamp) "
-                          f"VALUES ({employee_id_value}, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
+            # customer_id is NULL for all generated historical orders (both kiosk and cashier)
+            # Real kiosk orders with logged-in customers will have customer_id populated at runtime
+            orders.append(f"INSERT INTO \"order\" (employee_id, customer_id, order_type, total_price, order_status, order_timestamp) "
+                          f"VALUES ({employee_id_value}, NULL, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
 
             order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
                                 f"VALUES ({oid}, {combo_id}, {round(total_price,2)});")
