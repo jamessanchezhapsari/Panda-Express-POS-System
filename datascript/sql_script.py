@@ -668,6 +668,15 @@ CREATE TABLE IF NOT EXISTS combo_item (
     menu_item_id BIGINT REFERENCES menu_item(id),
     item_type VARCHAR(20)
 );
+
+DROP TABLE IF EXISTS order_item CASCADE;
+CREATE TABLE IF NOT EXISTS order_item (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT REFERENCES "order"(id),
+    menu_item_id BIGINT REFERENCES menu_item(id),
+    qty INT NOT NULL DEFAULT 1,
+    unit_price DECIMAL(10,2)
+);
 """,
         "payments.sql": """DROP TABLE IF EXISTS payment CASCADE;
 CREATE TABLE IF NOT EXISTS payment (
