@@ -49,12 +49,10 @@ r.post("/orders", async (req, res) => {
 
     if (!order_type || (order_type !== 1 && order_type !== 2)) {
       console.log(`  [FAIL] Invalid or missing order_type`);
-      return res
-        .status(400)
-        .json({
-          error: "order_type_required",
-          message: "order_type must be 1 (dine-in) or 2 (to-go)",
-        });
+      return res.status(400).json({
+        error: "order_type_required",
+        message: "order_type must be 1 (dine-in) or 2 (to-go)",
+      });
     }
 
     await client.query("begin");
@@ -221,25 +219,21 @@ r.post("/orders", async (req, res) => {
     console.log(
       `  [RESPONSE] Sending: order_id=${orderId}, total_price=${total}, points_earned=${pointsEarned}`
     );
-    res
-      .status(201)
-      .json({
-        order_id: orderId,
-        total_price: total,
-        points_earned: pointsEarned,
-      });
+    res.status(201).json({
+      order_id: orderId,
+      total_price: total,
+      points_earned: pointsEarned,
+    });
     // Notify kitchen displays and manager dashboard via websockets
     await broadcastUnfinishedOrders();
     await broadcastRecentOrders();
   } catch (error) {
     console.log(`  [ERROR] Order creation failed:`, error);
     await client.query("rollback");
-    res
-      .status(400)
-      .json({
-        error: "order_failed",
-        details: error instanceof Error ? error.message : String(error),
-      });
+    res.status(400).json({
+      error: "order_failed",
+      details: error instanceof Error ? error.message : String(error),
+    });
   } finally {
     client.release();
   }

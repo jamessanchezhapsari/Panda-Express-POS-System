@@ -30,15 +30,15 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
               ct.name as combo_name,
               ci.menu_item_id,
               mi.name as item_name,
-              ci.item_type,
+              mi.category as item_type,
               COUNT(*) as quantity
             FROM order_combo oc
             JOIN combo_type ct ON ct.id = oc.combo_type_id
             JOIN combo_item ci ON ci.combo_id = oc.id
             JOIN menu_item mi ON mi.id = ci.menu_item_id
             WHERE oc.order_id = $1
-            GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, ci.item_type
-            ORDER BY oc.id, ci.item_type`,
+            GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, mi.category
+            ORDER BY oc.id, mi.category`,
             [order.id]
           );
 
@@ -161,15 +161,15 @@ export async function broadcastUnfinishedOrders() {
             ct.name as combo_name,
             ci.menu_item_id,
             mi.name as item_name,
-            ci.item_type,
+            mi.category as item_type,
             COUNT(*) as quantity
           FROM order_combo oc
           JOIN combo_type ct ON ct.id = oc.combo_type_id
           JOIN combo_item ci ON ci.combo_id = oc.id
           JOIN menu_item mi ON mi.id = ci.menu_item_id
           WHERE oc.order_id = $1
-          GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, ci.item_type
-          ORDER BY oc.id, ci.item_type`,
+          GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, mi.category
+          ORDER BY oc.id, mi.category`,
           [order.id]
         );
 

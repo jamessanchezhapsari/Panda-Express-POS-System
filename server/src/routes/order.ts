@@ -240,15 +240,15 @@ router.get("/unfinished", async (req, res) => {
             ct.name as combo_name,
             ci.menu_item_id,
             mi.name as item_name,
-            ci.item_type,
+            mi.category as item_type,
             COUNT(*) as quantity
           FROM order_combo oc
           JOIN combo_type ct ON ct.id = oc.combo_type_id
           JOIN combo_item ci ON ci.combo_id = oc.id
           JOIN menu_item mi ON mi.id = ci.menu_item_id
           WHERE oc.order_id = $1
-          GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, ci.item_type
-          ORDER BY oc.id, ci.item_type`,
+          GROUP BY oc.id, oc.combo_type_id, ct.name, ci.menu_item_id, mi.name, mi.category
+          ORDER BY oc.id, mi.category`,
           [order.id]
         );
 
@@ -527,6 +527,31 @@ router.get("/:id/details", async (req, res) => {
       return acc;
     }, []);
 
+    // Get standalone items from order_item table
+    const standaloneItemsResult = await pool.query(
+      `SELECT
+         oi.id as order_item_id,
+         oi.menu_item_id,
+         mi.name as item_name,
+         mi.price as item_price,
+         mi.category as item_type,
+         oi.qty as quantity
+       FROM order_item oi
+       JOIN menu_item mi ON mi.id = oi.menu_item_id
+       WHERE oi.order_id = $1
+       ORDER BY mi.category, mi.name`,
+      [id]
+    );
+
+    const items = standaloneItemsResult.rows.map((row) => ({
+      order_item_id: row.order_item_id,
+      menu_item_id: row.menu_item_id,
+      name: row.item_name,
+      price: parseFloat(row.item_price),
+      type: row.item_type,
+      quantity: parseInt(row.quantity, 10) || 1,
+    }));
+
     // Get payment info
     const paymentResult = await pool.query(
       `SELECT * FROM payment WHERE order_id = $1`,
@@ -536,6 +561,7 @@ router.get("/:id/details", async (req, res) => {
     res.json({
       ...order,
       combos,
+      items,
       payment: paymentResult.rows[0] || null,
     });
 

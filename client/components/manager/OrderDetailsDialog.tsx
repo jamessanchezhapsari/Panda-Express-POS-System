@@ -31,6 +31,15 @@ interface OrderItem {
   type: string;
 }
 
+interface StandaloneItem {
+  order_item_id: number;
+  menu_item_id: number;
+  name: string;
+  price: number;
+  type: string;
+  quantity: number;
+}
+
 interface OrderCombo {
   combo_id: number;
   combo_type_id: number;
@@ -49,6 +58,7 @@ interface OrderDetails {
   order_status: string;
   order_timestamp: string;
   combos: OrderCombo[];
+  items?: StandaloneItem[];
   payment: {
     id: number;
     payment_type: string;
@@ -248,6 +258,31 @@ export function OrderDetailsDialog({
                       </div>
                     </div>
                   ))}
+
+                  {/* Standalone Items */}
+                  {orderDetails.items && orderDetails.items.length > 0 && (
+                    <div className="border rounded-lg p-4 space-y-2">
+                      <div className="font-medium">Individual Items</div>
+                      <div className="pl-4 space-y-1">
+                        {orderDetails.items.map((item) => (
+                          <div
+                            key={item.order_item_id}
+                            className="flex justify-between text-sm"
+                          >
+                            <span className="text-muted-foreground">
+                              • {item.quantity > 1 ? `${item.quantity}x ` : ""}{item.name}
+                              <span className="ml-2 text-xs capitalize opacity-60">
+                                ({item.type})
+                              </span>
+                            </span>
+                            <span className="text-muted-foreground">
+                              ${(item.price * item.quantity).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
