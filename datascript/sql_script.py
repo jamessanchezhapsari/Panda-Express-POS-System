@@ -727,6 +727,15 @@ CREATE TABLE IF NOT EXISTS kiosk (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 """,
+        "kitchen_status.sql": """DROP TABLE IF EXISTS kitchen_status CASCADE;
+CREATE TABLE IF NOT EXISTS kitchen_status (
+    id SERIAL PRIMARY KEY,
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'locked', 'maintenance', 'offline')),
+    last_ping TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+""",
     }
 
     # Create output directory if it doesn't exist
@@ -765,6 +774,13 @@ CREATE TABLE IF NOT EXISTS kiosk (
     with open(os.path.join(output_dir, "kiosks.sql"), "w") as f:
         f.write(create_table_statements["kiosks.sql"] + "\n" + "\n".join(kiosk_inserts))
 
+    # Generate kitchen status seed data - single record for the one kitchen display
+    kitchen_status_inserts = [
+        "INSERT INTO kitchen_status (id, status) VALUES (1, 'active');",
+    ]
+    with open(os.path.join(output_dir, "kitchen_status.sql"), "w") as f:
+        f.write(create_table_statements["kitchen_status.sql"] + "\n" + "\n".join(kitchen_status_inserts))
+
     # Write employee credentials to a text file for demo purposes
     with open(os.path.join(output_dir, "CREDENTIALS.txt"), "w") as f:
         f.write("=" * 80 + "\n")
@@ -798,6 +814,7 @@ def load_data_to_db():
     sql_files = [
         "employees.sql",
         "kiosks.sql",
+        "kitchen_status.sql",
         "menu_items.sql",
         "inventory.sql",
         "inventory_restock.sql",
