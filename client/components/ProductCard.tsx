@@ -12,6 +12,8 @@ export interface Product {
   image: string;
   popular?: boolean;
   availability?: boolean;
+  start_date?: string;
+  end_date?: string;
   comboConfig?: {
     num_entrees: number;
     num_sides: number;

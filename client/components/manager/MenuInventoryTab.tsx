@@ -61,8 +61,8 @@ export function MenuInventoryTab({
                       onCheckedChange={() => onToggleMenuAvailability(item.id)}
                     />
                   </TableCell>
-                  <TableCell>2000-01-01</TableCell>
-                  <TableCell>9999-12-31</TableCell>
+                  <TableCell>{item.start_date ? new Date(item.start_date).toISOString().split('T')[0] : '-'}</TableCell>
+                  <TableCell>{item.end_date ? new Date(item.end_date).toISOString().split('T')[0] : '-'}</TableCell>
                 </TableRow>
               ))}
           </TableBody>
