@@ -227,8 +227,8 @@ export function OrdersTab({
           <h4 className="font-medium">Search Orders</h4>
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5 min-w-[120px] flex-1 max-w-[180px]">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
             <Label htmlFor="searchOrderId" className="text-sm">Order #</Label>
             <Input
               id="searchOrderId"
@@ -236,36 +236,36 @@ export function OrdersTab({
               placeholder="Enter order ID"
               value={searchOrderId}
               onChange={(e) => setSearchOrderId(e.target.value)}
-              className="h-9"
+              className="w-36 h-9 text-sm"
             />
           </div>
 
-          <div className="space-y-1.5 min-w-[130px] flex-1 max-w-[160px]">
+          <div className="flex items-center gap-2">
             <Label htmlFor="searchDateFrom" className="text-sm">From Date</Label>
             <Input
               id="searchDateFrom"
               type="date"
               value={searchDateFrom}
               onChange={(e) => setSearchDateFrom(e.target.value)}
-              className="h-9"
+              className="w-36 h-9 text-sm"
             />
           </div>
 
-          <div className="space-y-1.5 min-w-[130px] flex-1 max-w-[160px]">
+          <div className="flex items-center gap-2">
             <Label htmlFor="searchDateTo" className="text-sm">To Date</Label>
             <Input
               id="searchDateTo"
               type="date"
               value={searchDateTo}
               onChange={(e) => setSearchDateTo(e.target.value)}
-              className="h-9"
+              className="w-36 h-9 text-sm"
             />
           </div>
 
-          <div className="space-y-1.5 min-w-[130px] flex-1 max-w-[180px]">
+          <div className="flex items-center gap-2">
             <Label htmlFor="searchStatus" className="text-sm">Status</Label>
             <Select value={searchStatus} onValueChange={setSearchStatus}>
-              <SelectTrigger className="h-9">
+              <SelectTrigger className="w-36 h-9 text-sm">
                 <SelectValue placeholder="All statuses" />
               </SelectTrigger>
               <SelectContent>
@@ -279,29 +279,28 @@ export function OrdersTab({
             </Select>
           </div>
 
-          <div className="flex items-end gap-2">
-            <Button
-              onClick={handleSearch}
-              disabled={isSearching}
-              className="h-9 px-4"
-            >
-              {isSearching ? (
-                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Search className="w-4 h-4 mr-2" />
-              )}
-              Search
-            </Button>
-            {searchActive && (
-              <Button
-                variant="outline"
-                onClick={clearSearch}
-                className="h-9"
-              >
-                <X className="w-4 h-4" />
-              </Button>
+          <Button
+            onClick={handleSearch}
+            disabled={isSearching}
+            className="h-9 px-3 text-sm"
+          >
+            {isSearching ? (
+              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Search className="w-4 h-4 mr-2" />
             )}
-          </div>
+            Search
+          </Button>
+          {searchActive && (
+            <Button
+              variant="outline"
+              onClick={clearSearch}
+              className="h-9 px-3 text-sm"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Clear
+            </Button>
+          )}
         </div>
       </div>
 
