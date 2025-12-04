@@ -8,7 +8,7 @@ export async function authFetch(
   options: RequestInit = {}
 ): Promise<Response> {
   const token = localStorage.getItem("auth_token");
-  
+
   return fetch(url, {
     ...options,
     headers: {

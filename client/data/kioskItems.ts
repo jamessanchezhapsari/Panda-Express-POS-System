@@ -3,11 +3,7 @@ import { getMenuItemImage } from "../utils/menuImages";
 import { API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 
-export type QuickAddCategory =
-  | "sides"
-  | "appetizers"
-  | "drinks"
-  | "entrees";
+export type QuickAddCategory = "sides" | "appetizers" | "drinks" | "entrees";
 
 interface MenuItem {
   id: number;

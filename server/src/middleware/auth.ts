@@ -18,7 +18,7 @@ export function requireAuth(roles?: string | string[]) {
 
     // Check cookie first, then Authorization header (for cross-origin on public suffix domains)
     let token = req.cookies?.[ENV.COOKIE_NAME];
-    
+
     if (!token) {
       const authHeader = req.headers.authorization;
       if (authHeader?.startsWith("Bearer ")) {

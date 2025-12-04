@@ -96,7 +96,7 @@ function LoginRoute() {
   }
 
   // If not logged in, pass redirect to login()
-  return <LoginPage onLogin={(u) => login(u, redirect)} />;
+  return <LoginPage onLogin={(u, token) => login(u, token, redirect)} />;
 }
 
 // Cashier page with auth and orders

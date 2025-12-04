@@ -132,7 +132,7 @@ r.get("/me", (req, res) => {
 
   // Check cookie first, then Authorization header
   let token = req.cookies?.[ENV_COOKIE_NAME];
-  
+
   if (!token) {
     const authHeader = req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {
@@ -178,7 +178,7 @@ r.post("/refresh", (req, res) => {
 
   // Check cookie first, then Authorization header
   let token = req.cookies?.[ENV_COOKIE_NAME];
-  
+
   if (!token) {
     const authHeader = req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {

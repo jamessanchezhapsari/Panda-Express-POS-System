@@ -37,26 +37,26 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
         audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
       }
       const ctx = audioContextRef.current;
-      
+
       // Create a pleasant two-tone chime
       const playTone = (frequency: number, startTime: number, duration: number) => {
         const oscillator = ctx.createOscillator();
         const gainNode = ctx.createGain();
-        
+
         oscillator.connect(gainNode);
         gainNode.connect(ctx.destination);
-        
+
         oscillator.frequency.value = frequency;
         oscillator.type = "sine";
-        
+
         gainNode.gain.setValueAtTime(0, startTime);
         gainNode.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
         gainNode.gain.linearRampToValueAtTime(0, startTime + duration);
-        
+
         oscillator.start(startTime);
         oscillator.stop(startTime + duration);
       };
-      
+
       const now = ctx.currentTime;
       // Play a pleasant alert chime pattern (C5 - E5 - G5)
       playTone(523.25, now, 0.3);        // C5
@@ -69,11 +69,11 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
 
   const speakHelpMessage = useCallback(async () => {
     const message = await getTranslatedText("Help is on the way!", currentLang);
-    
+
     window.speechSynthesis.cancel();
-    
+
     const utterance = new SpeechSynthesisUtterance(message);
-    
+
     const langMap: Record<string, string> = {
       en: "en-US",
       es: "es-ES",
@@ -83,7 +83,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
     utterance.lang = langMap[currentLang] || "en-US";
     utterance.rate = 0.9;
     utterance.volume = 1;
-    
+
     window.speechSynthesis.speak(utterance);
   }, [currentLang]);
 
@@ -132,7 +132,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
     if (state === "help-coming") {
       playAlertChime();
       speakHelpMessage();
-      
+
       speechIntervalRef.current = setInterval(() => {
         speakHelpMessage();
         playAlertChime();
@@ -143,7 +143,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
         handleTimeoutReset();
       }, 60000);
     }
-    
+
     return () => {
       if (speechIntervalRef.current) {
         clearInterval(speechIntervalRef.current);
@@ -177,7 +177,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
     e.preventDefault();
     setError("");
     setLoading(true);
-    
+
     try {
       const res = await authFetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
@@ -185,9 +185,9 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
         credentials: "include",
         body: JSON.stringify({ employee_id: employeeId.trim(), password }),
       });
-      
+
       const body = await res.json().catch(() => ({}));
-      
+
       if (res.status === 401) {
         setError("Invalid employee ID or password.");
         return;
@@ -200,10 +200,10 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
         setError(body.error || "Server error");
         return;
       }
-      
+
       // Disable TTS when employee resolves the help request
       setTextToSpeechEnabled(false);
-      
+
       handleClose();
     } catch {
       setError("Network error. Try again.");
@@ -246,7 +246,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
   if (!isOpen) return null;
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center get-help-modal"
       onClick={(e) => e.stopPropagation()}
     >
@@ -285,7 +285,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
         )}
 
         {state === "help-coming" && (
-          <div 
+          <div
             className="w-full h-full flex items-center justify-center cursor-pointer help-flashing-bg"
             onClick={handleHelpScreenClick}
           >
@@ -320,7 +320,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
                 Enter your credentials to dismiss the help request.
               </p>
             </div>
-            
+
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="help-employeeId">Employee ID</Label>
@@ -348,13 +348,13 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
                   required
                 />
               </div>
-              
+
               {error && (
                 <div className="text-red-600 text-center p-3 bg-red-50 rounded-md">
                   {error}
                 </div>
               )}
-              
+
               <div className="flex gap-4 pt-4">
                 <Button
                   type="button"

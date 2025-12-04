@@ -100,11 +100,11 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
-  
+
   // Track click state for TTS double-click behavior
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
-  
+
   const accessibilityClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -185,19 +185,19 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   // Announce step changes with text-to-speech
   useEffect(() => {
     if (!open || !textToSpeechEnabled || loading) return;
-    
+
     if (step === 1) {
       const sideCount = comboConfig.num_sides ?? 1;
-      const sideText = sideCount === 1 
-        ? translateDynamicString("Side", currentLang) 
+      const sideText = sideCount === 1
+        ? translateDynamicString("Side", currentLang)
         : `${sideCount} ${translateDynamicString("Sides", currentLang)}`;
       const chooseText = translateDynamicString("Choose Your Side", currentLang);
       const tapText = translateDynamicString("Tap items to add to your order", currentLang);
       speak(`${chooseText}. ${tapText}`, true, currentLang);
     } else if (step === 2) {
-      const entreesNeeded = maxEntrees === 1 
+      const entreesNeeded = maxEntrees === 1
         ? translateDynamicString("Choose 1 Entree", currentLang)
-        : maxEntrees === 2 
+        : maxEntrees === 2
         ? translateDynamicString("Choose 2 Entrees", currentLang)
         : translateDynamicString("Choose 3 Entrees", currentLang);
       const tapText = translateDynamicString("Tap items to add to your order", currentLang);
@@ -256,7 +256,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
       clickCountRef.current[itemKey] = 0;
 
       const maxSides = comboConfig.num_sides ?? 1;
-      
+
       // Perform the action
       if (maxSides <= 1) {
         setSelectedSides([side]);
@@ -267,7 +267,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         newSides[newSides.length - 1] = side;
         setSelectedSides(newSides);
       }
-      
+
       // Announce simple status
       if (currentLang === "en") {
         const message = "Side added";
@@ -353,7 +353,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
         newEntrees[newEntrees.length - 1] = entree;
         setSelectedEntrees(newEntrees);
       }
-      
+
       // Announce with count
       if (currentLang === "en") {
         const message = `Entree added, ${newCount} of ${maxEntrees} items selected`;
@@ -395,7 +395,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
   useEffect(() => {
     if (textToSpeechEnabled && step === 2 && selectedEntrees.length > 0) {
       const count = selectedEntrees.length;
-      const entreePlural = count === 1 
+      const entreePlural = count === 1
         ? translateDynamicString("entree", currentLang)
         : translateDynamicString("entrees", currentLang);
       const message = `${count} ${translateDynamicString("of", currentLang)} ${maxEntrees} ${entreePlural} ${translateDynamicString("selected", currentLang)}`;
@@ -434,7 +434,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     const addToCartText = translateDynamicString("Add to Cart", currentLang);
     const totalText = translateDynamicString("Total", currentLang);
     const buttonText = `${addToCartText}. ${totalText}: $${total.toFixed(2)}`;
-    
+
     // If TTS is disabled, perform action immediately
     if (!textToSpeechEnabled) {
       handleAddToCartClick();
@@ -473,10 +473,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     if (!canProceed) return;
 
     const continueText = translateDynamicString("Continue", currentLang);
-    const buttonText = step === 1 
+    const buttonText = step === 1
       ? continueText
       : `${continueText}. ${selectedEntrees.length} ${translateDynamicString("of", currentLang)} ${maxEntrees} ${translateDynamicString("selected", currentLang)}`;
-    
+
     // If TTS is disabled, perform action immediately
     if (!textToSpeechEnabled) {
       handleNext();

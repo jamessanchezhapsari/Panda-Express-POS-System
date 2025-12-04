@@ -226,7 +226,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
               <div className="absolute top-44 right-0 w-16 h-16 border-4 border-white rounded-full" />
               <div className="absolute bottom-28 left-0 w-12 h-12 border-4 border-white rounded-full" />
             </div>
-            
+
             {/* Logo in circle */}
             <div className="p-3 relative z-10">
               <div className="w-28 h-28 bg-white rounded-full mx-auto flex items-center justify-center shadow-lg">
@@ -273,7 +273,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 <div className="text-white text-xl">Loading menu...</div>
               </div>
             ) : (
-              <div 
+              <div
                 className="h-full grid gap-2"
                 style={{
                   gridTemplateRows: "auto 1fr auto 1fr auto 1fr",
@@ -292,7 +292,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 <div style={{ gridArea: "combo-header" }}>
                   <CategoryHeader title="Combos" />
                 </div>
-                <div 
+                <div
                   style={{ gridArea: "combos" }}
                   className="grid grid-cols-3 gap-x-2 gap-y-0 place-items-center"
                 >
@@ -305,7 +305,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 <div style={{ gridArea: "entree-header" }}>
                   <CategoryHeader title="Entrees" />
                 </div>
-                <div 
+                <div
                   style={{ gridArea: "entrees" }}
                   className="grid grid-cols-5 grid-rows-2 gap-1 place-items-center"
                 >
@@ -318,7 +318,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 <div style={{ gridArea: "sides-header" }}>
                   <CategoryHeader title="Sides" />
                 </div>
-                <div 
+                <div
                   style={{ gridArea: "sides" }}
                   className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
                 >
@@ -331,7 +331,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 <div style={{ gridArea: "apps-header" }}>
                   <CategoryHeader title="Appetizers" />
                 </div>
-                <div 
+                <div
                   style={{ gridArea: "apps" }}
                   className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
                 >
@@ -344,7 +344,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 <div style={{ gridArea: "drinks-header" }}>
                   <CategoryHeader title="Drinks" />
                 </div>
-                <div 
+                <div
                   style={{ gridArea: "drinks" }}
                   className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
                 >
