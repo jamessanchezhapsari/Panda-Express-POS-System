@@ -525,11 +525,15 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           for (let i = 0; i < quantity; i++) {
             items.push({ combo_type_id: comboTypeId, combo_items: comboItems });
           }
-        } else {
+        } else if (!isCombo) {
+          // Only add standalone items for non-combo products
           items.push({
             menu_item_id: Number(String(item.product.id).replace(/\D/g, "")),
             qty: quantity
           });
+        } else {
+          // Skip combos without proper selections (shouldn't happen but prevents incorrect data)
+          console.warn('[KioskFlowManager] Skipping combo without selections:', item.product.name);
         }
       });
 
