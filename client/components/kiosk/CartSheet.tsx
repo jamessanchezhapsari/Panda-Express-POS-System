@@ -146,7 +146,7 @@ export function CartSheet({
       }
     }, 100);
     return () => clearTimeout(timer);
-  }, [open, currentLang, cart]);
+  }, [open, currentLang]);
 
   useEffect(() => {
     if (open && cart.length === 0) {
