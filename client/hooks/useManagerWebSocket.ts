@@ -84,19 +84,24 @@ export function useManagerWebSocket(options: UseManagerWebSocketOptions = {}) {
 
         switch (msg.type) {
           case "orders":
-            if (Array.isArray(msg.data)) optionsRef.current.onOrders?.(msg.data);
+            if (Array.isArray(msg.data))
+              optionsRef.current.onOrders?.(msg.data);
             break;
           case "recent_orders":
-            if (Array.isArray(msg.data)) optionsRef.current.onRecentOrders?.(msg.data);
+            if (Array.isArray(msg.data))
+              optionsRef.current.onRecentOrders?.(msg.data);
             break;
           case "inventory":
-            if (Array.isArray(msg.data)) optionsRef.current.onInventory?.(msg.data);
+            if (Array.isArray(msg.data))
+              optionsRef.current.onInventory?.(msg.data);
             break;
           case "employees":
-            if (Array.isArray(msg.data)) optionsRef.current.onEmployees?.(msg.data);
+            if (Array.isArray(msg.data))
+              optionsRef.current.onEmployees?.(msg.data);
             break;
           case "kiosks":
-            if (Array.isArray(msg.data)) optionsRef.current.onKiosks?.(msg.data);
+            if (Array.isArray(msg.data))
+              optionsRef.current.onKiosks?.(msg.data);
             break;
           case "kitchen_status":
             if (msg.data) optionsRef.current.onKitchenStatus?.(msg.data);

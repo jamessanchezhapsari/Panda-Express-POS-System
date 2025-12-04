@@ -20,30 +20,30 @@ r.get("/", async (req, res) => {
     if (result.rows.length === 0) {
       // Auto-create if not exists
       const createResult = await pool.query(
-        `INSERT INTO kitchen_status (id, status) 
+        `INSERT INTO kitchen_status (id, status)
          VALUES (1, 'active')
          ON CONFLICT (id) DO NOTHING
          RETURNING id, status, last_ping, created_at, updated_at`
       );
-      
+
       if (createResult.rows.length > 0) {
         console.log(`  Auto-created kitchen status record`);
         res.json(createResult.rows[0]);
         return;
       }
-      
+
       // Try fetching again after insert attempt
       const refetchResult = await pool.query(
         `SELECT id, status, last_ping, created_at, updated_at
          FROM kitchen_status
          WHERE id = 1`
       );
-      
+
       if (refetchResult.rows.length > 0) {
         res.json(refetchResult.rows[0]);
         return;
       }
-      
+
       console.log(`  Kitchen status not found`);
       return res.status(404).json({ error: "Kitchen status not found" });
     }

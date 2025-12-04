@@ -135,7 +135,12 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
          WHERE id = 1`
       );
       if (kitchenStatusResult.rows.length > 0) {
-        socket.send(JSON.stringify({ type: "kitchen_status", data: kitchenStatusResult.rows[0] }));
+        socket.send(
+          JSON.stringify({
+            type: "kitchen_status",
+            data: kitchenStatusResult.rows[0],
+          })
+        );
       }
     } catch (err) {
       console.error("[WS] Failed to send initial data:", err);
@@ -270,7 +275,10 @@ export async function broadcastKitchenStatus() {
 
     if (result.rows.length === 0) return;
 
-    const payload = JSON.stringify({ type: "kitchen_status", data: result.rows[0] });
+    const payload = JSON.stringify({
+      type: "kitchen_status",
+      data: result.rows[0],
+    });
     wss.clients.forEach((client: WebSocket) => {
       if (client.readyState === WebSocket.OPEN) client.send(payload);
     });
