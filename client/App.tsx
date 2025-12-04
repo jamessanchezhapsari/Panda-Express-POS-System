@@ -45,7 +45,9 @@ function GatewayRoute() {
 // Kiosk idle/home screen
 function KioskHomeRoute() {
   const { kioskId } = useParams<{ kioskId?: string }>();
-  const numericKioskId = kioskId ? parseInt(kioskId, 10) : 1; // Default to kiosk 1
+  const parsedId = kioskId ? parseInt(kioskId, 10) : 1;
+  // Use -1 for invalid IDs (NaN or non-positive) to trigger "invalid" status in KioskStatusProvider
+  const numericKioskId = isNaN(parsedId) || parsedId <= 0 ? -1 : parsedId;
 
   return (
     <KioskStatusProvider kioskId={numericKioskId}>
@@ -58,7 +60,9 @@ function KioskHomeRoute() {
 function KioskOrderRoute() {
   const navigate = useNavigate();
   const { kioskId } = useParams<{ kioskId?: string }>();
-  const numericKioskId = kioskId ? parseInt(kioskId, 10) : 1; // Default to kiosk 1
+  const parsedId = kioskId ? parseInt(kioskId, 10) : 1;
+  // Use -1 for invalid IDs (NaN or non-positive) to trigger "invalid" status in KioskStatusProvider
+  const numericKioskId = isNaN(parsedId) || parsedId <= 0 ? -1 : parsedId;
   const kioskPath = kioskId ? `/kiosk/${kioskId}` : "/kiosk";
 
   return (
