@@ -203,7 +203,7 @@ export function OrderDetailsDialog({
                   <div>
                     <p className="text-sm text-muted-foreground">Customer</p>
                     <p className="font-medium">
-                      {orderDetails.customer_name || `Employee #${orderDetails.employee_id}`}
+                      {orderDetails.customer_name || (orderDetails.employee_id ? `Employee #${orderDetails.employee_id}` : 'Guest')}
                     </p>
                   </div>
                 </div>
