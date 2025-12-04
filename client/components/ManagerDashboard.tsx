@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, ChefHat } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
@@ -41,6 +41,7 @@ import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
 import { InventoryTab } from "./manager/InventoryTab";
 import { KioskManagement } from "./manager/KioskManagement";
+import { KitchenStatusManagement } from "./manager/KitchenStatusManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
 import { useManagerWebSocket } from "../hooks/useManagerWebSocket";
 
@@ -807,6 +808,10 @@ export function ManagerDashboard({
                 <Monitor className="w-4 h-4" />
                 Kiosks
               </TabsTrigger>
+              <TabsTrigger value="kitchen" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <ChefHat className="w-4 h-4" />
+                Kitchen
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
@@ -1487,6 +1492,13 @@ export function ManagerDashboard({
 
           <TabsContent value="kiosks" className="mt-0">
             <KioskManagement
+              onError={setError}
+              onSuccess={setSuccessMessage}
+            />
+          </TabsContent>
+
+          <TabsContent value="kitchen" className="mt-0">
+            <KitchenStatusManagement
               onError={setError}
               onSuccess={setSuccessMessage}
             />

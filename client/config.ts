@@ -114,4 +114,9 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/kitchen/orders/${id}/complete`,
     VERIFY: `${API_BASE_URL}/api/kitchen/verify`,
   },
+  KITCHEN_STATUS: {
+    GET: `${API_BASE_URL}/api/kitchen-status`,
+    UPDATE: `${API_BASE_URL}/api/kitchen-status/status`,
+    HEARTBEAT: `${API_BASE_URL}/api/kitchen-status/heartbeat`,
+  },
 } as const;

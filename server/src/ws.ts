@@ -127,6 +127,16 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
          ORDER BY id`
       );
       socket.send(JSON.stringify({ type: "kiosks", data: kioskResult.rows }));
+
+      // Send kitchen status for Manager Dashboard and Kitchen Display
+      const kitchenStatusResult = await pool.query(
+        `SELECT id, status, last_ping, created_at, updated_at
+         FROM kitchen_status
+         WHERE id = 1`
+      );
+      if (kitchenStatusResult.rows.length > 0) {
+        socket.send(JSON.stringify({ type: "kitchen_status", data: kitchenStatusResult.rows[0] }));
+      }
     } catch (err) {
       console.error("[WS] Failed to send initial data:", err);
     }
@@ -248,6 +258,28 @@ export async function broadcastKioskStatus() {
   }
 }
 
+// Broadcast kitchen status updates to all connected clients
+export async function broadcastKitchenStatus() {
+  if (!wss) return;
+  try {
+    const result = await pool.query(
+      `SELECT id, status, last_ping, created_at, updated_at
+       FROM kitchen_status
+       WHERE id = 1`
+    );
+
+    if (result.rows.length === 0) return;
+
+    const payload = JSON.stringify({ type: "kitchen_status", data: result.rows[0] });
+    wss.clients.forEach((client: WebSocket) => {
+      if (client.readyState === WebSocket.OPEN) client.send(payload);
+    });
+    console.log("[WS] Broadcasted kitchen status to all clients");
+  } catch (err) {
+    console.error("[WS] Failed to broadcast kitchen status:", err);
+  }
+}
+
 // Broadcast inventory updates to all connected clients
 export async function broadcastInventoryUpdate() {
   if (!wss) return;
@@ -314,6 +346,7 @@ export default {
   initWebSocket,
   broadcastUnfinishedOrders,
   broadcastKioskStatus,
+  broadcastKitchenStatus,
   broadcastInventoryUpdate,
   broadcastEmployeeUpdate,
   broadcastRecentOrders,

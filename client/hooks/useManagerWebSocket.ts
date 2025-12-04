@@ -6,7 +6,8 @@ export type WebSocketMessageType =
   | "recent_orders"
   | "inventory"
   | "employees"
-  | "kiosks";
+  | "kiosks"
+  | "kitchen_status";
 
 export interface WebSocketMessage {
   type: WebSocketMessageType;
@@ -19,6 +20,7 @@ interface UseManagerWebSocketOptions {
   onInventory?: (data: any[]) => void;
   onEmployees?: (data: any[]) => void;
   onKiosks?: (data: any[]) => void;
+  onKitchenStatus?: (data: any) => void;
   onError?: (error: string) => void;
   onConnect?: () => void;
   onDisconnect?: () => void;
@@ -75,26 +77,29 @@ export function useManagerWebSocket(options: UseManagerWebSocketOptions = {}) {
       try {
         const msg: WebSocketMessage = JSON.parse(ev.data);
 
-        if (!msg?.type || !Array.isArray(msg.data)) {
+        if (!msg?.type) {
           console.warn("[ManagerWS] Invalid message format:", msg);
           return;
         }
 
         switch (msg.type) {
           case "orders":
-            optionsRef.current.onOrders?.(msg.data);
+            if (Array.isArray(msg.data)) optionsRef.current.onOrders?.(msg.data);
             break;
           case "recent_orders":
-            optionsRef.current.onRecentOrders?.(msg.data);
+            if (Array.isArray(msg.data)) optionsRef.current.onRecentOrders?.(msg.data);
             break;
           case "inventory":
-            optionsRef.current.onInventory?.(msg.data);
+            if (Array.isArray(msg.data)) optionsRef.current.onInventory?.(msg.data);
             break;
           case "employees":
-            optionsRef.current.onEmployees?.(msg.data);
+            if (Array.isArray(msg.data)) optionsRef.current.onEmployees?.(msg.data);
             break;
           case "kiosks":
-            optionsRef.current.onKiosks?.(msg.data);
+            if (Array.isArray(msg.data)) optionsRef.current.onKiosks?.(msg.data);
+            break;
+          case "kitchen_status":
+            if (msg.data) optionsRef.current.onKitchenStatus?.(msg.data);
             break;
           default:
             console.log("[ManagerWS] Unknown message type:", msg.type);
