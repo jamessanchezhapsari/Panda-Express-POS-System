@@ -63,7 +63,13 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "selected": { es: "seleccionado", fr: "sélectionné", zh: "已选" },
   "of": { es: "de", fr: "de", zh: "的" },
   "entrees": { es: "entradas", fr: "plats principaux", zh: "主菜" },
-  "entree": { es: "entrada", fr: "plat principal", zh: "主菜" }
+  "entree": { es: "entrada", fr: "plat principal", zh: "主菜" },
+  "Half & Half": { es: "Mitad y Mitad", fr: "Moitié-Moitié", zh: "各半" },
+  "Select 1 side or tap 2 different sides for Half & Half": { es: "Selecciona 1 lado o toca 2 lados diferentes para Mitad y Mitad", fr: "Sélectionnez 1 côté ou appuyez sur 2 côtés différents pour Moitié-Moitié", zh: "选择1个配菜或点击2个不同配菜各半" },
+  "Tap another side for Half & Half, or continue with full side": { es: "Toca otro lado para Mitad y Mitad, o continúa con lado completo", fr: "Appuyez sur un autre côté pour Moitié-Moitié, ou continuez avec côté complet", zh: "点击另一个配菜各半，或继续全份" },
+  "Half & Half selected! Tap a side to remove it": { es: "¡Mitad y Mitad seleccionado! Toca un lado para quitarlo", fr: "Moitié-Moitié sélectionné! Appuyez sur un côté pour le retirer", zh: "各半已选择！点击配菜移除" },
+  "Full": { es: "Completo", fr: "Complet", zh: "全份" },
+  "Half": { es: "Mitad", fr: "Moitié", zh: "半份" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -208,15 +214,32 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     }
   }, [step, open, textToSpeechEnabled, loading, speak, maxEntrees, comboConfig.num_sides, currentLang]);
 
+  // Check if we're in Half & Half mode
+  const isHalfAndHalf = (comboConfig.num_sides ?? 1) <= 1 && selectedSides.length === 2;
+  
   const handleSelectSide = (side: Product) => {
     // If TTS is disabled, perform action immediately
     if (!textToSpeechEnabled) {
       const maxSides = comboConfig.num_sides ?? 1;
+      
       if (maxSides <= 1) {
-        setSelectedSides([side]);
+        // Check if this side is already selected
+        const existingIndex = selectedSides.findIndex(s => s.id === side.id);
+        if (existingIndex >= 0) {
+          // If already selected, remove it (toggle off)
+          setSelectedSides(selectedSides.filter(s => s.id !== side.id));
+        } else if (selectedSides.length < 2) {
+          // Add as new half & half selection (up to 2)
+          setSelectedSides([...selectedSides, side]);
+        } else {
+          // Already have 2 sides, replace the second one
+          const newSides = [selectedSides[0], side];
+          setSelectedSides(newSides);
+        }
         return;
       }
 
+      // For Family Meal keep existing behavior
       if (selectedSides.length < maxSides) {
         setSelectedSides([...selectedSides, side]);
       } else {
@@ -257,9 +280,21 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
       const maxSides = comboConfig.num_sides ?? 1;
 
-      // Perform the action
+      // Perform the action - For Bowl/Plate/Bigger Plate, allow Half & Half
       if (maxSides <= 1) {
-        setSelectedSides([side]);
+        // Check if this side is already selected
+        const existingIndex = selectedSides.findIndex(s => s.id === side.id);
+        if (existingIndex >= 0) {
+          // If already selected, remove it (toggle off)
+          setSelectedSides(selectedSides.filter(s => s.id !== side.id));
+        } else if (selectedSides.length < 2) {
+          // Add as new half & half selection (up to 2)
+          setSelectedSides([...selectedSides, side]);
+        } else {
+          // Already have 2 sides, replace the second one
+          const newSides = [selectedSides[0], side];
+          setSelectedSides(newSides);
+        }
       } else if (selectedSides.length < maxSides) {
         setSelectedSides([...selectedSides, side]);
       } else {
@@ -270,10 +305,11 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
       // Announce simple status
       if (currentLang === "en") {
-        const message = "Side added";
+        const message = selectedSides.length === 1 ? "Half & Half" : "Side added";
         speak(message, true, currentLang);
       } else {
-        getTranslatedText("Side added", currentLang).then(translatedMessage => {
+        const msgKey = selectedSides.length === 1 ? "Half & Half" : "Side added";
+        getTranslatedText(msgKey, currentLang).then(translatedMessage => {
           speak(translatedMessage, true, currentLang);
         });
       }
@@ -388,7 +424,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
   const canProceedStep1 = (comboConfig.num_sides && comboConfig.num_sides > 1)
     ? selectedSides.length === comboConfig.num_sides
-    : selectedSides.length > 0;
+    : selectedSides.length >= 1 && selectedSides.length <= 2; // Allow 1 (full) or 2 (half & half) sides
   const canProceedStep2 = selectedEntrees.length === maxEntrees;
 
   // Announce entree selection progress
@@ -589,8 +625,27 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 {step === 1 && (
                   <>
                     <div className="mb-2">
-                      <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}{comboConfig.num_sides > 1 ? 's' : ''}</h3>
-                      <p className="text-muted-foreground text-xs">{comboConfig.num_sides > 1 ? `${comboConfig.num_sides} selections required` : translateDynamicString("Select one option to continue", currentLang)}</p>
+                      <div className="flex items-center justify-between">
+                        <h3 className="mb-0.5 text-sm">{translateDynamicString("Choose Your Side", currentLang)}{comboConfig.num_sides > 1 ? 's' : ''}</h3>
+                        {isHalfAndHalf && (
+                          <Badge variant="default" className="bg-[#C8102E] text-white text-xs px-2 py-0.5">
+                            {translateDynamicString("Half & Half", currentLang)}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        {comboConfig.num_sides > 1 
+                          ? `${comboConfig.num_sides} selections required` 
+                          : translateDynamicString(
+                              selectedSides.length === 0 
+                                ? "Select 1 side or tap 2 different sides for Half & Half"
+                                : selectedSides.length === 1
+                                  ? "Tap another side for Half & Half, or continue with full side"
+                                  : "Half & Half selected! Tap a side to remove it",
+                              currentLang
+                            )
+                        }
+                      </p>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
                       {sides.map((side) => {
@@ -711,7 +766,14 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                 <Card className="p-4 space-y-4 text-base">
                   <div className="space-y-4">
                     <div>
-                      <h4 className="text-muted-foreground text-sm mb-2 font-medium uppercase tracking-wide">{translateDynamicString("Side", currentLang)}</h4>
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="text-muted-foreground text-sm font-medium uppercase tracking-wide">{translateDynamicString("Side", currentLang)}</h4>
+                        {isHalfAndHalf && (
+                          <Badge variant="default" className="bg-[#C8102E] text-white text-xs px-2 py-0.5">
+                            {translateDynamicString("Half & Half", currentLang)}
+                          </Badge>
+                        )}
+                      </div>
                       <div className="flex items-center gap-3">
                         {selectedSides.map((s, i) => (
                           <div key={`${s.id}-${i}`} className="flex items-center gap-2">
@@ -720,7 +782,12 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                               alt={s.name}
                               className="w-16 h-16 object-cover rounded"
                             />
-                            <span data-i18n className="text-base font-medium">{s.name || ""}</span>
+                            <div className="flex flex-col">
+                              <span data-i18n className="text-base font-medium">{s.name || ""}</span>
+                              {isHalfAndHalf && (
+                                <span className="text-xs text-muted-foreground">({translateDynamicString("Half", currentLang)})</span>
+                              )}
+                            </div>
                           </div>
                         ))}
                       </div>

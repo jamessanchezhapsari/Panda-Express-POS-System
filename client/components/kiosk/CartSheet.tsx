@@ -60,6 +60,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Total": { es: "Total", fr: "Total", zh: "总计" },
   "Add More Items": { es: "Agregar Más Artículos", fr: "Ajouter Plus d'Articles", zh: "添加更多商品" },
   "Checkout": { es: "Pagar", fr: "Passer la Commande", zh: "结账" },
+  "Half & Half": { es: "Mitad y Mitad", fr: "Moitié-Moitié", zh: "各半" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -230,11 +231,27 @@ export function CartSheet({
                           <div className="mt-2 text-sm">
                             <p className="text-muted-foreground">
                               {translateDynamicString("Sides", currentLang)}:{' '}
-                              {aggregateSelections(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map((s, i, arr) => (
-                                <span key={`${s.name}-${i}`} data-i18n>
-                                  {s.name}{s.count > 1 ? ` x${s.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
-                                </span>
-                              ))}
+                              {(() => {
+                                const sides = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
+                                const aggregatedSides = aggregateSelections(sides);
+                                // Check for Half & Half: Bowl/Plate/Bigger Plate with 2 different sides
+                                const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) && 
+                                  sides.length === 2 && aggregatedSides.length === 2;
+                                return (
+                                  <>
+                                    {isHalfAndHalf && (
+                                      <span className="inline-flex items-center bg-[#C8102E] text-white text-xs px-1.5 py-0.5 rounded mr-1">
+                                        {translateDynamicString("Half & Half", currentLang)}
+                                      </span>
+                                    )}
+                                    {aggregatedSides.map((s, i, arr) => (
+                                      <span key={`${s.name}-${i}`} data-i18n>
+                                        {s.name}{s.count > 1 ? ` x${s.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
+                                      </span>
+                                    ))}
+                                  </>
+                                );
+                              })()}
                             </p>
                             <p className="text-muted-foreground">
                               {translateDynamicString("Entrees", currentLang)}:{' '}

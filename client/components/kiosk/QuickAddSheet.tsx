@@ -10,31 +10,6 @@ import { useAccessibility } from "@/contexts/AccessibilityContext";
 import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { translatePage, getTranslatedText } from "@/utils/translate";
 
-const textMap: Record<string, Record<string, string>> = {
-  "Tap an item to select it, then choose quantity": {
-    es: "Toca un artículo para seleccionarlo, luego elige la cantidad",
-    fr: "Touchez un article pour le sélectionner, puis choisissez la quantité",
-    zh: "点击商品选择，然后选择数量",
-  },
-  "Quantity": {
-    es: "Cantidad",
-    fr: "Quantité",
-    zh: "数量",
-  },
-  "Add to Cart": {
-    es: "Agregar al carrito",
-    fr: "Ajouter au panier",
-    zh: "加入购物车",
-  },
-  Close: { es: "Cerrar", fr: "Fermer", zh: "关闭" },
-  Cancel: { es: "Cancelar", fr: "Annuler", zh: "取消" },
-};
-
-function translate(text: string, lang: string) {
-  if (lang === "en") return text;
-  return textMap[text]?.[lang] || text;
-}
-
 interface QuickAddSheetProps {
   open: boolean;
   title: string;
@@ -147,12 +122,29 @@ export function QuickAddSheet({
 
   useEffect(() => {
     if (!open || loading || currentLang === "en") return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in QuickAddSheet:", err);
-    }
+    // Add delay to ensure DOM is rendered before translating
+    const timeoutId = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in QuickAddSheet:", err);
+      }
+    }, 150);
+    return () => clearTimeout(timeoutId);
   }, [open, loading, currentLang, products]);
+
+  // Re-translate when a product is selected
+  useEffect(() => {
+    if (!open || currentLang === "en" || !selectedProduct) return;
+    const timeoutId = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage after selection:", err);
+      }
+    }, 50);
+    return () => clearTimeout(timeoutId);
+  }, [selectedProduct, currentLang, open]);
 
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
@@ -169,8 +161,8 @@ export function QuickAddSheet({
               {subtitle}
             </DialogDescription>
           )}
-          <p className="text-xs text-muted-foreground mt-2">
-            {translate("Tap an item to select it, then choose quantity", currentLang)}
+          <p className="text-xs text-muted-foreground mt-2" data-i18n>
+            Tap an item to select it, then choose quantity
           </p>
         </DialogHeader>
 
@@ -211,13 +203,13 @@ export function QuickAddSheet({
             className="h-10 px-4 text-sm"
             onClick={onClose}
           >
-            {translate("Close", currentLang)}
+            <span data-i18n>Close</span>
           </Button>
 
           {selectedProduct && (
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">{translate("Quantity", currentLang)}:</span>
+                <span className="text-sm font-medium" data-i18n>Quantity</span>:
                 <QuantityStepper value={quantity} onChange={setQuantity} min={1} max={10} />
               </div>
               <Button
@@ -225,7 +217,7 @@ export function QuickAddSheet({
                 className="h-10 px-6 text-sm shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
                 onClick={handleAddToCart}
               >
-                {translate("Add to Cart", currentLang)}
+                <span data-i18n>Add to Cart</span>
               </Button>
             </div>
           )}

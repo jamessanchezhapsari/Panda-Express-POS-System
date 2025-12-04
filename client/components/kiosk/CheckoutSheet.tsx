@@ -40,6 +40,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Total": { es: "Total", fr: "Total", zh: "总计" },
   "Pay": { es: "Pagar", fr: "Payer", zh: "支付" },
   "Processing...": { es: "Procesando...", fr: "Traitement...", zh: "处理中..." },
+  "Half & Half": { es: "Mitad y Mitad", fr: "Moitié-Moitié", zh: "各半" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -211,13 +212,18 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                             <div className="min-w-0">
                               <p className="font-medium truncate" data-i18n>{item.product.name}</p>
                               {item.comboSelections && (
-                                <p className="text-xs text-muted-foreground truncate" data-i18n>
+                                <p className="text-xs text-muted-foreground truncate">
                                   {(() => {
-                                    const sideNames =
-                                      (item.comboSelections as any).sides?.map((s: any) => s.name) ??
-                                      ((item.comboSelections as any).side ? [(item.comboSelections as any).side.name] : []);
+                                    const sides =
+                                      (item.comboSelections as any).sides ??
+                                      ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
+                                    const sideNames = sides.map((s: any) => s.name);
                                     const entreeNames =
                                       (item.comboSelections as any).entrees?.map((e: any) => e.name) ?? [];
+
+                                    // Check for Half & Half: Bowl/Plate/Bigger Plate with 2 different sides
+                                    const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) && 
+                                      sides.length === 2 && new Set(sideNames).size === 2;
 
                                     const formatNames = (names: string[]) => {
                                       const counts: Record<string, number> = {};
@@ -228,9 +234,13 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                                     };
 
                                     const parts: string[] = [];
-                                    if (sideNames.length) parts.push(formatNames(sideNames));
+                                    if (isHalfAndHalf) {
+                                      parts.push(`[${translateDynamicString("Half & Half", currentLang)}] ${formatNames(sideNames)}`);
+                                    } else if (sideNames.length) {
+                                      parts.push(formatNames(sideNames));
+                                    }
                                     if (entreeNames.length) parts.push(formatNames(entreeNames));
-                                    return parts.join(" | ");
+                                    return <span data-i18n>{parts.join(" | ")}</span>;
                                   })()}
                                 </p>
                               )}
