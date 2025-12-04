@@ -52,7 +52,7 @@ export function CartSheet({ items, onRemoveItem, onCheckout }: CartSheetProps) {
             Review your items and proceed to checkout
           </SheetDescription>
         </SheetHeader>
-        
+
         {items.length === 0 ? (
           <div className="flex-1 flex items-center justify-center text-muted-foreground" data-i18n>
             Your cart is empty
@@ -63,8 +63,8 @@ export function CartSheet({ items, onRemoveItem, onCheckout }: CartSheetProps) {
               <div className="space-y-4">
                 {items.map(({ product, quantity }) => (
                   <div key={product.id} className="flex gap-4">
-                    <img 
-                      src={product.image} 
+                    <img
+                      src={product.image}
                       alt={product.name}
                       className="w-20 h-20 object-cover rounded"
                     />
@@ -73,8 +73,8 @@ export function CartSheet({ items, onRemoveItem, onCheckout }: CartSheetProps) {
                       <p className="text-muted-foreground" data-i18n>Qty: {quantity}</p>
                       <p className="text-primary">${(product.price * quantity).toFixed(2)}</p>
                     </div>
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       size="icon"
                       onClick={() => onRemoveItem(product.id)}
                     >
@@ -84,7 +84,7 @@ export function CartSheet({ items, onRemoveItem, onCheckout }: CartSheetProps) {
                 ))}
               </div>
             </ScrollArea>
-            
+
             <div className="space-y-4 pt-4">
               <Separator />
               <div className="flex justify-between">

@@ -90,12 +90,17 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
   }, [customer, open]);
 
   useEffect(() => {
-    if (open && currentLang === "en") return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in CheckoutSheet:", err);
-    }
+    if (!open) return;
+    if (currentLang === "en") return;
+    // Use setTimeout to ensure DOM is fully rendered before translating
+    const timer = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in CheckoutSheet:", err);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
   }, [open, currentLang, cartIds]);
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
@@ -206,7 +211,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                             <div className="min-w-0">
                               <p className="font-medium truncate" data-i18n>{item.product.name}</p>
                               {item.comboSelections && (
-                                <p className="text-xs text-muted-foreground truncate">
+                                <p className="text-xs text-muted-foreground truncate" data-i18n>
                                   {(() => {
                                     const sideNames =
                                       (item.comboSelections as any).sides?.map((s: any) => s.name) ??

@@ -87,10 +87,10 @@ export function CartSheet({
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
-  
+
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
-  
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -137,12 +137,16 @@ export function CartSheet({
 
   useEffect(() => {
     if (!open) return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in CartSheet:", err);
-    }
-  }, [open, currentLang]);
+    // Use setTimeout to ensure DOM is fully rendered before translating
+    const timer = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in CartSheet:", err);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [open, currentLang, cart]);
 
   useEffect(() => {
     if (open && cart.length === 0) {
