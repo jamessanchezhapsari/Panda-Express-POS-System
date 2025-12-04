@@ -84,6 +84,10 @@ router.post("/", async (req, res) => {
         );
       }
 
+      if (!combo_items || combo_items.length === 0) {
+        throw new Error("Combo has no items - orders cannot be empty");
+      }
+
       // For normal combos, start with base price
       if (combo_type_id !== 5) {
         const comboTypeRes = await client.query(
@@ -166,7 +170,12 @@ router.post("/", async (req, res) => {
       }
     }
 
-    // 6. Update order with total price
+    // 6. Validate order total is greater than zero
+    if (totalPrice <= 0) {
+      throw new Error("Order total must be greater than zero");
+    }
+
+    // 7. Update order with total price
     await client.query(
       `UPDATE "order"
          SET total_price = $1
@@ -174,7 +183,7 @@ router.post("/", async (req, res) => {
       [totalPrice, orderId]
     );
 
-    // 7. Insert payment record
+    // 8. Insert payment record
     await client.query(
       `INSERT INTO payment (id, order_id, payment_type, amount, timestamp)
        VALUES (DEFAULT, $1, $2, $3, CURRENT_TIMESTAMP(0))`,

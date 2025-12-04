@@ -556,24 +556,44 @@ def generate_sql_files():
             entrees = random.sample([mid for mid, _, _, _ in entree_items], combo["entrees"])
             sides = random.sample([mid for mid, _, _, _ in side_items], combo["sides"])
 
-            for mid in entrees:
-                combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ocid}, {mid}, 'entree');")
-                ciid += 1
-            for mid in sides:
-                combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ocid}, {mid}, 'side');")
-                ciid += 1
-            # add ons have random chance to be in combo
+            # For A La Carte (combo_id 5), ensure at least one item is added
+            if combo_id == 5:
+                # A La Carte must have at least one item - pick a random category and add one
+                addon_categories = ["appetizer", "drink", "dessert", "entree", "side"]
+                chosen_category = random.choice(addon_categories)
+                category_items = [(menu_item_ids[item[0]], item[0], item[1], item[2]) for item in MENU_ITEM_PRICES if item[2] == chosen_category]
+                if category_items:
+                    mid_choice, name, price, _ = random.choice(category_items)
+                    total_price += price
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
+                                       f"VALUES ({ocid}, {mid_choice}, '{chosen_category}');")
+                    ciid += 1
+            else:
+                # For regular combos (Bowl, Plate, Bigger Plate, Family Meal), add entrees and sides
+                for mid in entrees:
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
+                                       f"VALUES ({ocid}, {mid}, 'entree');")
+                    ciid += 1
+                for mid in sides:
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
+                                       f"VALUES ({ocid}, {mid}, 'side');")
+                    ciid += 1
+
+            # Add-ons (appetizer, drink, dessert) are created as SEPARATE A La Carte combos
+            # This keeps meal combos clean and add-ons properly tracked
             for category in ["appetizer", "drink", "dessert"]:
                 if random.random() < 0.3:
                     category_items = [(menu_item_ids[item[0]], item[0], item[1], item[2]) for item in MENU_ITEM_PRICES if item[2] == category]
                     if category_items:
-                        mid_choice, name, price, _ = random.choice(category_items)
-                        total_price += price
+                        mid_choice, name, addon_price, _ = random.choice(category_items)
+                        total_price += addon_price
 
+                        # Create a new A La Carte order_combo for this add-on
+                        ocid += 1
+                        order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
+                                            f"VALUES ({oid}, 5, {round(addon_price, 2)});")
                         combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                       f"VALUES ({ocid}, {mid_choice}, '{category}');")
+                                           f"VALUES ({ocid}, {mid_choice}, '{category}');")
                         ciid += 1
 
             orders.append(f"INSERT INTO \"order\" (employee_id, order_type, total_price, order_status, order_timestamp) "

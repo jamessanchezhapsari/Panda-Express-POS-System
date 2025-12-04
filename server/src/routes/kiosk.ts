@@ -179,6 +179,16 @@ r.post("/orders", async (req, res) => {
       console.log(`  Using calculated total: $${total}`);
     }
 
+    // Validate order total is greater than zero
+    if (total <= 0) {
+      console.log(`  [FAIL] Order total must be greater than zero`);
+      await client.query("rollback");
+      return res.status(400).json({
+        error: "invalid_total",
+        message: "Order total must be greater than zero",
+      });
+    }
+
     // Update order with total price
     await client.query(`update "order" set total_price = $1 where id = $2`, [
       total,
