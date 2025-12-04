@@ -227,8 +227,8 @@ export function OrdersTab({
           <h4 className="font-medium">Search Orders</h4>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="space-y-1.5">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5 min-w-[120px] flex-1 max-w-[180px]">
             <Label htmlFor="searchOrderId" className="text-sm">Order #</Label>
             <Input
               id="searchOrderId"
@@ -240,7 +240,7 @@ export function OrdersTab({
             />
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-[130px] flex-1 max-w-[160px]">
             <Label htmlFor="searchDateFrom" className="text-sm">From Date</Label>
             <Input
               id="searchDateFrom"
@@ -251,7 +251,7 @@ export function OrdersTab({
             />
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-[130px] flex-1 max-w-[160px]">
             <Label htmlFor="searchDateTo" className="text-sm">To Date</Label>
             <Input
               id="searchDateTo"
@@ -262,7 +262,7 @@ export function OrdersTab({
             />
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-[130px] flex-1 max-w-[180px]">
             <Label htmlFor="searchStatus" className="text-sm">Status</Label>
             <Select value={searchStatus} onValueChange={setSearchStatus}>
               <SelectTrigger className="h-9">
@@ -283,7 +283,7 @@ export function OrdersTab({
             <Button
               onClick={handleSearch}
               disabled={isSearching}
-              className="h-9 flex-1"
+              className="h-9 px-4"
             >
               {isSearching ? (
                 <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
