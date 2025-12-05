@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { ScrollArea } from "../ui/scroll-area";
@@ -6,17 +6,71 @@ import { Order } from "./types";
 import { API_ENDPOINTS, API_BASE_URL } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 import pandaLogo from "../../assets/panda-logo.svg";
+import {
+  getKitchenSettings,
+  isBottleneckItem,
+  getItemPrepTime,
+  KitchenPriorityWeights,
+  DEFAULT_PRIORITY_WEIGHTS,
+} from "../../utils/kitchenSettings";
+import {
+  playNewOrderSound,
+  playCompletedSound,
+  initializeAudio,
+} from "../../utils/kitchenAudio";
 
 export default function KitchenDisplay(): JSX.Element {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [priorityWeights, setPriorityWeights] = useState<KitchenPriorityWeights>(DEFAULT_PRIORITY_WEIGHTS);
+  const [audioEnabled, setAudioEnabled] = useState(true);
 
   // Refs must be declared at the top level
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | undefined>(undefined);
   const reconnectAttemptRef = useRef<number>(0);
+  const prevOrderIdsRef = useRef<Set<number>>(new Set());
+  const isInitialLoadRef = useRef(true);
+
+  // Load settings from localStorage on mount and listen for changes
+  useEffect(() => {
+    const loadSettings = () => {
+      const settings = getKitchenSettings();
+      setPriorityWeights(settings.priorityWeights);
+      setAudioEnabled(settings.audioEnabled);
+    };
+
+    loadSettings();
+
+    // Listen for storage events (from manager dashboard)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "kitchen-display-settings") {
+        loadSettings();
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
+  // Initialize audio on first user interaction
+  useEffect(() => {
+    const handleInteraction = () => {
+      initializeAudio();
+      document.removeEventListener("click", handleInteraction);
+      document.removeEventListener("keydown", handleInteraction);
+    };
+
+    document.addEventListener("click", handleInteraction);
+    document.addEventListener("keydown", handleInteraction);
+
+    return () => {
+      document.removeEventListener("click", handleInteraction);
+      document.removeEventListener("keydown", handleInteraction);
+    };
+  }, []);
 
   // Update current time every 30 seconds to refresh age indicators
   useEffect(() => {
@@ -48,6 +102,94 @@ export default function KitchenDisplay(): JSX.Element {
     return "bg-red-100 text-red-800";
   }
 
+  // Calculate estimated prep time for an order
+  const estimateOrderPrepTime = useCallback((order: Order): number => {
+    let totalPrepTime = 0;
+
+    // Calculate from combos
+    if (order.combos) {
+      order.combos.forEach((combo) => {
+        combo.items.forEach((item) => {
+          const isBottleneck = isBottleneckItem(item.name);
+          const prepTime = getItemPrepTime(item.type, isBottleneck);
+          totalPrepTime += prepTime * item.quantity;
+        });
+      });
+    }
+
+    // Calculate from individual items
+    if (order.items) {
+      order.items.forEach((item) => {
+        const isBottleneck = isBottleneckItem(item.name);
+        const prepTime = getItemPrepTime(item.type, isBottleneck);
+        totalPrepTime += prepTime * item.quantity;
+      });
+    }
+
+    return totalPrepTime;
+  }, []);
+
+  // Check if order has any bottleneck items
+  const hasBottleneckItems = useCallback((order: Order): boolean => {
+    if (order.combos) {
+      for (const combo of order.combos) {
+        for (const item of combo.items) {
+          if (isBottleneckItem(item.name)) return true;
+        }
+      }
+    }
+
+    if (order.items) {
+      for (const item of order.items) {
+        if (isBottleneckItem(item.name)) return true;
+      }
+    }
+
+    return false;
+  }, []);
+
+  // Calculate priority score for an order
+  const calculatePriority = useCallback((order: Order): number => {
+    const ageMinutes = getOrderAge(order.order_timestamp);
+
+    // Factor 1: Age (higher score for older orders)
+    const ageScore = ageMinutes * priorityWeights.ageWeight;
+
+    // Factor 2: Order type urgency (dine-in customers are waiting at table)
+    const urgencyScore = order.order_type === 1 ? priorityWeights.dineInBonus : 0;
+
+    // Factor 3: Bottleneck items (need to start sooner due to longer prep)
+    const bottleneckScore = hasBottleneckItems(order) ? priorityWeights.bottleneckBonus : 0;
+
+    // Factor 4: Total prep time estimate (longer prep = higher priority)
+    const totalPrepTime = estimateOrderPrepTime(order);
+    const prepScore = totalPrepTime * priorityWeights.prepTimeMultiplier;
+
+    return ageScore + urgencyScore + bottleneckScore + prepScore;
+  }, [priorityWeights, hasBottleneckItems, estimateOrderPrepTime]);
+
+  // Sort orders by priority (highest first)
+  const sortedOrders = useMemo(() => {
+    return [...orders].sort((a, b) => calculatePriority(b) - calculatePriority(a));
+  }, [orders, calculatePriority, currentTime]);
+
+  // Handle new orders detection and audio notification
+  const handleOrdersUpdate = useCallback((newOrders: Order[]) => {
+    const currentIds = new Set(newOrders.map((o) => o.id));
+
+    // Check for new orders (not in previous set)
+    if (!isInitialLoadRef.current && prevOrderIdsRef.current.size > 0) {
+      const newOrderIds = newOrders.filter((o) => !prevOrderIdsRef.current.has(o.id));
+      if (newOrderIds.length > 0 && audioEnabled) {
+        playNewOrderSound();
+      }
+    }
+
+    prevOrderIdsRef.current = currentIds;
+    isInitialLoadRef.current = false;
+    setOrders(newOrders);
+  }, [audioEnabled]);
+
   useEffect(() => {
     async function fetchOrders() {
       try {
@@ -66,7 +208,7 @@ export default function KitchenDisplay(): JSX.Element {
         console.log("Orders:", data);
 
         if (Array.isArray(data)) {
-          setOrders(data as Order[]);
+          handleOrdersUpdate(data as Order[]);
         } else {
           setOrders([]);
           setError("Server returned unexpected data for orders");
@@ -111,7 +253,7 @@ export default function KitchenDisplay(): JSX.Element {
         try {
           const msg = JSON.parse(ev.data);
           if (msg?.type === "orders" && Array.isArray(msg.data)) {
-            setOrders(msg.data as Order[]);
+            handleOrdersUpdate(msg.data as Order[]);
             setLoading(false);
             setError(null); // Clear any errors on successful message
           }
@@ -142,7 +284,7 @@ export default function KitchenDisplay(): JSX.Element {
         if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
       } catch (e) {}
     };
-  }, []);
+  }, [handleOrdersUpdate]);
 
   async function markAsCompleted(id: number) {
     try {
@@ -157,6 +299,11 @@ export default function KitchenDisplay(): JSX.Element {
         let body: any;
         try { body = await res.json(); } catch { body = await res.text(); }
         throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      // Play completion sound
+      if (audioEnabled) {
+        playCompletedSound();
       }
 
       setOrders(prev => prev.filter(order => order.id !== id));
@@ -204,21 +351,35 @@ export default function KitchenDisplay(): JSX.Element {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {orders.map((order) => {
+              {sortedOrders.map((order, index) => {
                 const ageMinutes = getOrderAge(order.order_timestamp);
                 const orderTypeLabel = order.order_type === 1 ? "Dine In" : "To Go";
                 const orderTypeBadgeClass = order.order_type === 1
                   ? "bg-blue-100 text-blue-800"
                   : "bg-orange-100 text-orange-800";
+                const hasBottleneck = hasBottleneckItems(order);
+                const priorityScore = calculatePriority(order);
                 return (
-                <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>
+                <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)} ${hasBottleneck ? 'ring-2 ring-purple-400' : ''}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">Order #{order.id}</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-lg">Order #{order.id}</CardTitle>
+                        {index === 0 && (
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500 text-white">
+                            PRIORITY
+                          </span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-2">
                         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${orderTypeBadgeClass}`}>
                           {orderTypeLabel}
                         </span>
+                        {hasBottleneck && (
+                          <span className="text-xs font-semibold px-2 py-1 rounded-full bg-purple-100 text-purple-800">
+                            WOK
+                          </span>
+                        )}
                         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
                           {ageMinutes}m
                         </span>

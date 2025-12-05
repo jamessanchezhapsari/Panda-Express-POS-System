@@ -547,13 +547,6 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 ### Translation (`/api/translate/*`)
 - `POST /api/translate/batch` - Batch translate texts using Google Translate API
 
-## Contributing
-
-1. Create a feature branch
-2. Make your changes
-3. Test locally with `npm run build && npm start`
-4. Submit a pull request
-
 ## Troubleshooting
 
 **Frontend can't reach API in development:**

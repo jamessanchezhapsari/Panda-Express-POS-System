@@ -2,10 +2,22 @@ import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { Lock, Unlock, Wrench, Power, RefreshCw } from "lucide-react";
+import { Lock, Unlock, Wrench, Power, RefreshCw, Volume2, VolumeX, RotateCcw } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 import { useManagerWebSocket } from "../../hooks/useManagerWebSocket";
+import { Switch } from "../ui/switch";
+import { Label } from "../ui/label";
+import { Slider } from "../ui/slider";
+import {
+  getKitchenSettings,
+  saveKitchenSettings,
+  KitchenSettings,
+  KitchenPriorityWeights,
+  DEFAULT_KITCHEN_SETTINGS,
+  DEFAULT_PRIORITY_WEIGHTS,
+} from "../../utils/kitchenSettings";
+import { playTestSound } from "../../utils/kitchenAudio";
 
 export interface KitchenStatusData {
   id: number;
@@ -23,6 +35,44 @@ interface KitchenStatusManagementProps {
 export function KitchenStatusManagement({ onError, onSuccess }: KitchenStatusManagementProps) {
   const [kitchenStatus, setKitchenStatus] = useState<KitchenStatusData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Kitchen display settings state
+  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [priorityWeights, setPriorityWeights] = useState<KitchenPriorityWeights>(DEFAULT_PRIORITY_WEIGHTS);
+
+  // Load settings on mount
+  useEffect(() => {
+    const settings = getKitchenSettings();
+    setAudioEnabled(settings.audioEnabled);
+    setPriorityWeights(settings.priorityWeights);
+  }, []);
+
+  // Save settings when they change
+  const updateSettings = (newAudioEnabled: boolean, newWeights: KitchenPriorityWeights) => {
+    const settings: KitchenSettings = {
+      audioEnabled: newAudioEnabled,
+      priorityWeights: newWeights,
+    };
+    saveKitchenSettings(settings);
+    onSuccess("Kitchen display settings updated");
+  };
+
+  const handleAudioToggle = (enabled: boolean) => {
+    setAudioEnabled(enabled);
+    updateSettings(enabled, priorityWeights);
+  };
+
+  const handleWeightChange = (key: keyof KitchenPriorityWeights, value: number) => {
+    const newWeights = { ...priorityWeights, [key]: value };
+    setPriorityWeights(newWeights);
+    updateSettings(audioEnabled, newWeights);
+  };
+
+  const resetToDefaults = () => {
+    setAudioEnabled(DEFAULT_KITCHEN_SETTINGS.audioEnabled);
+    setPriorityWeights(DEFAULT_PRIORITY_WEIGHTS);
+    updateSettings(DEFAULT_KITCHEN_SETTINGS.audioEnabled, DEFAULT_PRIORITY_WEIGHTS);
+  };
 
   const fetchKitchenStatus = async () => {
     setIsLoading(true);
@@ -120,6 +170,7 @@ export function KitchenStatusManagement({ onError, onSuccess }: KitchenStatusMan
   }
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle>Kitchen Display Status</CardTitle>
@@ -191,6 +242,154 @@ export function KitchenStatusManagement({ onError, onSuccess }: KitchenStatusMan
         )}
       </CardContent>
     </Card>
+
+    {/* Audio & Priority Settings Card */}
+    <Card className="mt-4">
+      <CardHeader>
+        <CardTitle>Kitchen Display Settings</CardTitle>
+        <CardDescription>
+          Configure audio notifications and order priority weights for the kitchen display.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Audio Toggle */}
+        <div className="flex items-center justify-between">
+          <div className="space-y-0.5">
+            <Label htmlFor="audio-toggle" className="text-base font-medium">
+              Audio Notifications
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              Play sounds for new orders and completed orders
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => playTestSound()}
+              className="flex items-center gap-1"
+            >
+              {audioEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              Test
+            </Button>
+            <Switch
+              id="audio-toggle"
+              checked={audioEnabled}
+              onCheckedChange={handleAudioToggle}
+            />
+          </div>
+        </div>
+
+        <div className="border-t pt-4">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-base font-medium">Priority Queue Weights</h4>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={resetToDefaults}
+              className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset to Defaults
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4">
+            Adjust how orders are prioritized in the kitchen queue. Higher values increase the importance of each factor.
+          </p>
+
+          <div className="space-y-6">
+            {/* Age Weight */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="age-weight" className="text-sm">
+                  Age Weight (points per minute)
+                </Label>
+                <span className="text-sm font-medium w-12 text-right">{priorityWeights.ageWeight}</span>
+              </div>
+              <Slider
+                id="age-weight"
+                min={0}
+                max={10}
+                step={0.5}
+                value={[priorityWeights.ageWeight]}
+                onValueChange={([value]) => handleWeightChange("ageWeight", value)}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                How much older orders are prioritized over newer ones
+              </p>
+            </div>
+
+            {/* Dine-In Bonus */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="dinein-bonus" className="text-sm">
+                  Dine-In Urgency Bonus
+                </Label>
+                <span className="text-sm font-medium w-12 text-right">{priorityWeights.dineInBonus}</span>
+              </div>
+              <Slider
+                id="dinein-bonus"
+                min={0}
+                max={50}
+                step={5}
+                value={[priorityWeights.dineInBonus]}
+                onValueChange={([value]) => handleWeightChange("dineInBonus", value)}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                Extra priority for dine-in orders (customers waiting at table)
+              </p>
+            </div>
+
+            {/* Bottleneck Bonus */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="bottleneck-bonus" className="text-sm">
+                  Bottleneck Item Bonus
+                </Label>
+                <span className="text-sm font-medium w-12 text-right">{priorityWeights.bottleneckBonus}</span>
+              </div>
+              <Slider
+                id="bottleneck-bonus"
+                min={0}
+                max={50}
+                step={5}
+                value={[priorityWeights.bottleneckBonus]}
+                onValueChange={([value]) => handleWeightChange("bottleneckBonus", value)}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                Extra priority for orders with wok items (Beijing Beef, Kung Pao, etc.)
+              </p>
+            </div>
+
+            {/* Prep Time Multiplier */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="prep-multiplier" className="text-sm">
+                  Prep Time Multiplier
+                </Label>
+                <span className="text-sm font-medium w-12 text-right">{priorityWeights.prepTimeMultiplier.toFixed(1)}x</span>
+              </div>
+              <Slider
+                id="prep-multiplier"
+                min={0}
+                max={5}
+                step={0.5}
+                value={[priorityWeights.prepTimeMultiplier]}
+                onValueChange={([value]) => handleWeightChange("prepTimeMultiplier", value)}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                How much estimated prep time affects priority (longer prep = higher priority)
+              </p>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+    </>
   );
 }
 
