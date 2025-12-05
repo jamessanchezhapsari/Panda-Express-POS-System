@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, ChefHat } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
@@ -40,8 +40,7 @@ import { EmployeeManagement as EmployeeManagementComponent } from "./manager/Emp
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
 //import { InventoryTab } from "./manager/InventoryTab";
-import { KioskManagement } from "./manager/KioskManagement";
-import { KitchenStatusManagement } from "./manager/KitchenStatusManagement";
+import { DeviceManagement } from "./manager/DeviceManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
 import { useManagerWebSocket } from "../hooks/useManagerWebSocket";
 import { authFetch } from "../utils/authFetch";
@@ -799,13 +798,9 @@ export function ManagerDashboard({
                 <Users className="w-4 h-4" />
                 Employees
               </TabsTrigger>
-              <TabsTrigger value="kiosks" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+              <TabsTrigger value="devices" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <Monitor className="w-4 h-4" />
-                Kiosks
-              </TabsTrigger>
-              <TabsTrigger value="kitchen" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                <ChefHat className="w-4 h-4" />
-                Kitchen
+                Device Management
               </TabsTrigger>
             </TabsList>
           </div>
@@ -1493,15 +1488,8 @@ export function ManagerDashboard({
             />
           </TabsContent>
 
-          <TabsContent value="kiosks" className="mt-0">
-            <KioskManagement
-              onError={setError}
-              onSuccess={setSuccessMessage}
-            />
-          </TabsContent>
-
-          <TabsContent value="kitchen" className="mt-0">
-            <KitchenStatusManagement
+          <TabsContent value="devices" className="mt-0">
+            <DeviceManagement
               onError={setError}
               onSuccess={setSuccessMessage}
             />

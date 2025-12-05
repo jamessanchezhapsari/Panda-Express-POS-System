@@ -64,7 +64,6 @@ export function KioskHome() {
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
-  const [showLocationPermission, setShowLocationPermission] = useState(false);
   const [limitedTimeItems, setLimitedTimeItems] = useState<Array<{ id: number; name: string; category: string; price: number; end_date: string }>>([]);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
@@ -172,14 +171,6 @@ export function KioskHome() {
     if (currentLang === "en") return label;
     return textSizeLabelTranslations[label]?.[currentLang] || label;
   };
-
-  // Show location permission modal only once on first load
-  useEffect(() => {
-    const hasAskedForLocation = localStorage.getItem('locationPermissionAsked');
-    if (!hasAskedForLocation) {
-      setShowLocationPermission(true);
-    }
-  }, []);
 
   // Fetch weather data
   useEffect(() => {
@@ -760,59 +751,6 @@ export function KioskHome() {
                 Sign in
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {showLocationPermission && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[150]">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-8 shadow-2xl">
-            <h2 className="text-4xl font-bold text-black mb-4">Weather Settings</h2>
-            <p className="text-lg text-gray-700 mb-8">
-              Would you like to show weather for this kiosk's location, or for your current device location?
-            </p>
-
-            <div className="space-y-3">
-              <button
-                onClick={() => {
-                  localStorage.setItem('locationPermissionAsked', 'true');
-                  localStorage.setItem('useDeviceLocation', 'false');
-                  setShowLocationPermission(false);
-                }}
-                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
-              >
-                📍 Use College Station Location
-              </button>
-
-              <button
-                onClick={() => {
-                  localStorage.setItem('locationPermissionAsked', 'true');
-                  localStorage.setItem('useDeviceLocation', 'true');
-                  setShowLocationPermission(false);
-                  // Trigger geolocation - browser will handle permission popup
-                  if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                      (position) => {
-                        console.log('Location acquired:', position.coords);
-                        window.location.reload(); // Reload to get weather for new location
-                      },
-                      (error) => {
-                        console.error('Location error:', error);
-                        // Fall back to default if user denies
-                        localStorage.setItem('useDeviceLocation', 'false');
-                      }
-                    );
-                  }
-                }}
-                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
-              >
-                🌍 Use My Device Location
-              </button>
-            </div>
-
-            <p className="text-xs text-gray-500 mt-6 text-center">
-              This setting will be saved and won't be asked again.
-            </p>
           </div>
         </div>
       )}

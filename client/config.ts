@@ -121,4 +121,11 @@ export const API_ENDPOINTS = {
     UPDATE: `${API_BASE_URL}/api/kitchen-status/status`,
     HEARTBEAT: `${API_BASE_URL}/api/kitchen-status/heartbeat`,
   },
+  SYSTEM_SETTINGS: {
+    ALL: `${API_BASE_URL}/api/system-settings`,
+    BY_KEY: (key: string) => `${API_BASE_URL}/api/system-settings/${key}`,
+    UPDATE: `${API_BASE_URL}/api/system-settings`,
+    GEOCODE_SEARCH: (query: string) =>
+      `${API_BASE_URL}/api/system-settings/geocode/search?q=${encodeURIComponent(query)}`,
+  },
 } as const;
