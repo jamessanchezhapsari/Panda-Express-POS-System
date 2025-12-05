@@ -351,45 +351,37 @@ export default function KitchenDisplay(): JSX.Element {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {sortedOrders.map((order, index) => {
+              {sortedOrders.map((order) => {
                 const ageMinutes = getOrderAge(order.order_timestamp);
                 const orderTypeLabel = order.order_type === 1 ? "Dine In" : "To Go";
                 const orderTypeBadgeClass = order.order_type === 1
                   ? "bg-blue-100 text-blue-800"
                   : "bg-orange-100 text-orange-800";
                 const hasBottleneck = hasBottleneckItems(order);
-                const priorityScore = calculatePriority(order);
                 return (
                 <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)} ${hasBottleneck ? 'ring-2 ring-purple-400' : ''}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <CardTitle className="text-lg">Order #{order.id}</CardTitle>
-                        {index === 0 && (
-                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500 text-white">
-                            PRIORITY
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${orderTypeBadgeClass}`}>
-                          {orderTypeLabel}
+                      <CardTitle className="text-lg">Order #{order.id}</CardTitle>
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(order.order_timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className={`text-xs font-semibold px-2 py-1 rounded-full ${orderTypeBadgeClass}`}>
+                        {orderTypeLabel}
+                      </span>
+                      {hasBottleneck && (
+                        <span className="text-xs font-semibold px-2 py-1 rounded-full bg-purple-100 text-purple-800">
+                          WOK
                         </span>
-                        {hasBottleneck && (
-                          <span className="text-xs font-semibold px-2 py-1 rounded-full bg-purple-100 text-purple-800">
-                            WOK
-                          </span>
-                        )}
-                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
-                          {ageMinutes}m
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          {new Date(order.order_timestamp).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </span>
-                      </div>
+                      )}
+                      <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
+                        {ageMinutes}m
+                      </span>
                     </div>
                     <div className="text-sm text-muted-foreground mt-1 min-h-5">
                       {order.customer_name && order.customer_name !== "Customer One"
