@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { pool } from "../db.js";
-import { broadcastUnfinishedOrders, broadcastRecentOrders } from "../ws.js";
+import {
+  broadcastUnfinishedOrders,
+  broadcastRecentOrders,
+  broadcastInventoryUpdate,
+} from "../ws.js";
 
 const r = Router();
 
@@ -47,8 +51,14 @@ r.post("/orders", async (req, res) => {
   console.log(`\n[${timestamp}] [KIOSK] Create order`);
 
   try {
-    const { items, order_type, customer_id, total_price, subtotal_for_points, payment_method } =
-      req.body as any;
+    const {
+      items,
+      order_type,
+      customer_id,
+      total_price,
+      subtotal_for_points,
+      payment_method,
+    } = req.body as any;
 
     console.log(`  Received items:`, JSON.stringify(items, null, 2));
     console.log(`  Order Type: ${order_type}`);
@@ -136,7 +146,7 @@ r.post("/orders", async (req, res) => {
         const comboId = comboInsert.rows[0].id;
         console.log(`  Combo inserted with ID: ${comboId}`);
 
-        // Insert combo items
+        // Insert combo items and deduct inventory
         for (const comboItem of item.combo_items) {
           const menuItemRes = await client.query(
             `select category from menu_item where id = $1`,
@@ -150,6 +160,42 @@ r.post("/orders", async (req, res) => {
                 `insert into combo_item(combo_id, menu_item_id, item_type)
                  values ($1, $2, $3)`,
                 [comboId, comboItem.menu_item_id, itemType]
+              );
+            }
+
+            // Deduct inventory for this menu item
+            const ingredients = await client.query(
+              `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+              [comboItem.menu_item_id]
+            );
+
+            // Apply half-portion multiplier for half-and-half sides
+            const portionMultiplier = comboItem.is_half_portion ? 0.5 : 1.0;
+
+            for (const ing of ingredients.rows) {
+              const requiredQty =
+                parseFloat(ing.quantity) *
+                (comboItem.quantity || 1) *
+                portionMultiplier;
+
+              // Check stock availability
+              const inv = await client.query(
+                `SELECT quantity FROM inventory WHERE id = $1`,
+                [ing.inventory_id]
+              );
+              const availableQty = parseFloat(inv.rows[0]?.quantity || 0);
+
+              if (availableQty < requiredQty) {
+                console.log(
+                  `  [WARN] Low stock for inventory_id ${ing.inventory_id} (needed ${requiredQty}, have ${availableQty})`
+                );
+                // Continue anyway - don't block orders due to inventory tracking issues
+              }
+
+              // Subtract inventory
+              await client.query(
+                `UPDATE inventory SET quantity = quantity - $1 WHERE id = $2`,
+                [requiredQty, ing.inventory_id]
               );
             }
           }
@@ -182,6 +228,21 @@ r.post("/orders", async (req, res) => {
           qty,
           unitPrice,
         ]);
+
+        // Deduct inventory for individual menu item
+        const ingredients = await client.query(
+          `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+          [item.menu_item_id]
+        );
+
+        for (const ing of ingredients.rows) {
+          const requiredQty = parseFloat(ing.quantity) * qty;
+
+          await client.query(
+            `UPDATE inventory SET quantity = quantity - $1 WHERE id = $2`,
+            [requiredQty, ing.inventory_id]
+          );
+        }
       }
     }
 
@@ -259,6 +320,7 @@ r.post("/orders", async (req, res) => {
     // Notify kitchen displays and manager dashboard via websockets
     await broadcastUnfinishedOrders();
     await broadcastRecentOrders();
+    await broadcastInventoryUpdate();
   } catch (error) {
     console.log(`  [ERROR] Order creation failed:`, error);
     await client.query("rollback");

@@ -424,7 +424,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
     const comboWithPrice = { ...baseProduct, price: actualPrice };
 
-    // Get sides 
+    // Get sides
     const sidesArray = selections.sides || (selections.side ? [selections.side] : []);
 
     const newItem: CartItem = {
@@ -520,11 +520,18 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
         if (isCombo && item.comboSelections) {
           const sides = (item.comboSelections as any).sides ?? ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
+          // Determine if this is a half-and-half order (2 different sides for a single-side combo)
+          const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
+          // Bowl, Plate, Bigger Plate have num_sides=1, so 2 sides means half-and-half
+          const isHalfAndHalf = sides.length === 2 && comboTypeId !== 4; // combo 4 is Family Meal with 2 full sides
           const comboItems = [
-            ...sides.map((s: any) => ({ menu_item_id: Number(String(s.id).replace(/\D/g, "")), quantity: 1 })),
+            ...sides.map((s: any) => ({
+              menu_item_id: Number(String(s.id).replace(/\D/g, "")),
+              quantity: 1,
+              is_half_portion: isHalfAndHalf
+            })),
             ...(item.comboSelections as any).entrees.map((e: any) => ({ menu_item_id: Number(String(e.id).replace(/\D/g, "")), quantity: 1 }))
           ];
-          const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
 
           // Push once per combo quantity to keep pricing consistent with backend combo handling
           for (let i = 0; i < quantity; i++) {

@@ -120,7 +120,7 @@ router.post("/", async (req, res) => {
 
       // 4. Insert combo items + update inventory
       for (const item of combo_items) {
-        const { menu_item_id, quantity } = item;
+        const { menu_item_id, quantity, is_half_portion } = item;
 
         // Fetch category for this menu item
         const menuItemRes = await client.query(
@@ -144,6 +144,9 @@ router.post("/", async (req, res) => {
           [menu_item_id]
         );
 
+        // Apply half-portion multiplier for half-and-half sides
+        const portionMultiplier = is_half_portion ? 0.5 : 1.0;
+
         // 5. Validate stock availability
         for (const ing of ingredients.rows) {
           const inv = await client.query(
@@ -151,7 +154,8 @@ router.post("/", async (req, res) => {
             [ing.inventory_id]
           );
           const availableQty = parseFloat(inv.rows[0].quantity);
-          const requiredQty = parseFloat(ing.quantity) * quantity;
+          const requiredQty =
+            parseFloat(ing.quantity) * quantity * portionMultiplier;
 
           if (availableQty < requiredQty) {
             throw new Error(
@@ -1008,7 +1012,7 @@ router.patch("/:id/edit", async (req, res) => {
 
       // Insert combo items and update inventory
       for (const item of combo_items) {
-        const { menu_item_id, quantity } = item;
+        const { menu_item_id, quantity, is_half_portion } = item;
 
         const menuItemRes = await client.query(
           `SELECT category FROM menu_item WHERE id = $1`,
@@ -1030,8 +1034,12 @@ router.patch("/:id/edit", async (req, res) => {
           [menu_item_id]
         );
 
+        // Apply half-portion multiplier for half-and-half sides
+        const portionMultiplier = is_half_portion ? 0.5 : 1.0;
+
         for (const ing of ingredients.rows) {
-          const requiredQty = parseFloat(ing.quantity) * quantity;
+          const requiredQty =
+            parseFloat(ing.quantity) * quantity * portionMultiplier;
 
           // Check stock
           const inv = await client.query(

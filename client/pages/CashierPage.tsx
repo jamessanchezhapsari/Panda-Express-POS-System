@@ -335,11 +335,17 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         if (item.product.category === "combos" && item.comboSelections) {
           // Add sides (support multiple sides)
           const sidesToAdd = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
+          // Determine if this is a half-and-half order (2 different sides for a single-side combo)
+          const idMatch = item.product.id.match(/\d+/);
+          const comboId = idMatch ? parseInt(idMatch[0]) : 1;
+          // Bowl, Plate, Bigger Plate have num_sides=1, so 2 sides means half-and-half
+          const isHalfAndHalf = sidesToAdd.length === 2 && comboId !== 4; // combo 4 is Family Meal with 2 full sides
           sidesToAdd.forEach(side => {
             const sideId = parseInt(side.id.replace(/[^0-9]/g, ""));
             comboItems.push({
               menu_item_id: sideId,
-              quantity: 1
+              quantity: 1,
+              is_half_portion: isHalfAndHalf
             });
           });
 

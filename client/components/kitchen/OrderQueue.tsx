@@ -359,7 +359,7 @@ export default function KitchenDisplay(): JSX.Element {
                   : "bg-orange-100 text-orange-800";
                 const hasBottleneck = hasBottleneckItems(order);
                 return (
-                <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)} ${hasBottleneck ? 'ring-2 ring-purple-400' : ''}`}>
+                <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-lg">Order #{order.id}</CardTitle>
