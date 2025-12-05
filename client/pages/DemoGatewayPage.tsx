@@ -16,9 +16,9 @@ interface DemoGatewayPageProps {
 export function DemoGatewayPage({ onSelectKiosk, onSelectCashier, onSelectKitchen }: DemoGatewayPageProps) {
   const [menuBoardOpen, setMenuBoardOpen] = useState(false);
   //const { textToSpeechEnabled } = useTextToSpeech();  unused
-  const startOrderHandler = useTTSButton(onSelectKiosk, "Start Order");
-  const loginHandler = useTTSButton(onSelectCashier, "Login");
-  const kitchenHandler = useTTSButton(onSelectKitchen, "Kitchen Display");
+  const startOrderHandler = useTTSButton(() => window.open("/kiosk", "_blank"), "Start Order");
+  const loginHandler = useTTSButton(() => window.open("/login", "_blank"), "Login");
+  const kitchenHandler = useTTSButton(() => window.open("/kitchen", "_blank"), "Kitchen Display");
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
