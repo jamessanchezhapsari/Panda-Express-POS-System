@@ -184,8 +184,8 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                         <p className="text-muted-foreground mb-4">{option.description}</p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1">
+                      <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex-1 min-w-[140px]">
                           <div className="text-sm text-muted-foreground">
                             {translateDynamicString("for just", currentLang)}
                           </div>
@@ -198,7 +198,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                         </div>
                         <Button 
                           size="lg"
-                          className="h-14 px-8 text-lg"
+                          className="h-16 px-8 text-lg font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all"
                           onClick={() => handleUpgradeWithTTS(option.comboType, option.priceDifference)}
                         >
                           {translateDynamicString("Upgrade to", currentLang)} {option.name}
@@ -210,11 +210,11 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
               ))}
             </div>
 
-            <div className="mt-6">
+            <div className="mt-8 border-t-2 pt-6">
               <Button 
-                variant="ghost"
+                variant="outline"
                 size="lg"
-                className="w-full h-14 text-lg"
+                className="w-full h-16 text-xl font-semibold border-2 hover:bg-muted shadow-md hover:shadow-lg active:scale-95 transition-all"
                 onClick={handleSkipWithTTS}
               >
                 {translateDynamicString("No Thanks", currentLang)}
