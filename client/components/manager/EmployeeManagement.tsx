@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { ScrollArea } from "../ui/scroll-area";
 import { Badge } from "../ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Employee, User } from "../../types";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
@@ -99,7 +100,6 @@ export function EmployeeManagement({
       <div className="space-y-4">
         <div className="flex gap-2 items-center">
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowAddEmployeeDialog(true)}>Add Employee</Button>
-          <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowUpdateRoleDialog({ open: true, id: null })}>Update Role</Button>
           <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setShowDeleteEmployeeDialog({ open: true, id: null })}>Delete Employee</Button>
           <span className="text-sm text-muted-foreground ml-auto">
             {employees.length} employees
@@ -446,13 +446,20 @@ export function EmployeeManagement({
               />
             </div>
             <div>
-              <Label htmlFor="edit-role">Role</Label>
-              <Input
-                id="edit-role"
+              <Label htmlFor="edit-employee-role">Role</Label>
+              <Select
                 value={editFormData.role}
-                placeholder="e.g., manager, cashier"
-                onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value })}
-              />
+                onValueChange={(value) => setEditFormData({ ...editFormData, role: value })}
+              >
+                <SelectTrigger id="edit-employee-role">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="cashier">Cashier</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

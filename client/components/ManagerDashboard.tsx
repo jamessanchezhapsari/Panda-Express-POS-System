@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Eye, Edit } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
 import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
@@ -1238,9 +1238,7 @@ export function ManagerDashboard({
               products={products}
               menuAvailability={menuAvailability}
               onAddItem={() => setShowAddDialog(true)}
-              onUpdatePrice={() => setShowPriceDialog({open: true, id: null})}
               onDeleteItem={() => setShowDeleteDialog({open: true, id: null})}
-              onEditIngredients={() => setShowIngredientsDialog({open: true, id: null})}
               onEditItem={(item) => {
                 setSelectedMenuItem(item);
                 setMenuItemFormData({
@@ -1251,6 +1249,7 @@ export function ManagerDashboard({
                 });
                 setShowEditMenuItemDialog(true);
               }}
+              onEditIngredients={(itemId) => setShowIngredientsDialog({open: true, id: Number(itemId)})}
               onToggleMenuAvailability={toggleMenuAvailability}
             />
           </TabsContent>
@@ -1347,14 +1346,6 @@ export function ManagerDashboard({
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
-                      onClick={() => setShowUpdateQtyDialog({ open: true, id: null })}
-                    >
-                      Update Quantity
-                    </Button>
-
-                    <Button
-                      variant="outline"
-                      className="h-9 px-3 text-sm"
                       onClick={() => setShowDeleteInventoryDialog({ open: true, id: null })}
                     >
                       Delete Item
@@ -1429,6 +1420,7 @@ export function ManagerDashboard({
                                       size="sm"
                                       onClick={() => inventoryManagementRef.current?.viewItem(item.id)}
                                     >
+                                      <Eye className="w-4 h-4 mr-1" />
                                       View
                                     </Button>
                                     <Button
@@ -1436,6 +1428,7 @@ export function ManagerDashboard({
                                       size="sm"
                                       onClick={() => inventoryManagementRef.current?.editItem(item as InventoryItem)}
                                     >
+                                      <Edit className="w-4 h-4 mr-1" />
                                       Edit
                                     </Button>
                                   </div>

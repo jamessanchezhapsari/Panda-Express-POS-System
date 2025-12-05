@@ -419,17 +419,6 @@ export function OrdersTab({
                         {order.orderDetails.notes === "In Progress" ? "Cancel & Refund" : "Refund"}
                       </Button>
                     )}
-                    {isManager && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteOrder(order.id)}
-                        className="gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        Delete
-                      </Button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -445,6 +434,7 @@ export function OrdersTab({
         orderId={selectedOrderId}
         onCancelRefund={handleCancelRefund}
         onEdit={handleEditOrder}
+        onDelete={handleDeleteOrder}
         userRole={userRole}
       />
 

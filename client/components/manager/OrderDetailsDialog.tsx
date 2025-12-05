@@ -20,6 +20,7 @@ import {
   XCircle,
   RefreshCw,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
@@ -73,6 +74,7 @@ interface OrderDetailsDialogProps {
   orderId: string | null;
   onCancelRefund: (orderId: string, total: number, status: string) => void;
   onEdit: (orderId: string) => void;
+  onDelete: (orderId: string) => void;
   userRole?: "admin" | "manager" | "cashier";
 }
 
@@ -82,6 +84,7 @@ export function OrderDetailsDialog({
   orderId,
   onCancelRefund,
   onEdit,
+  onDelete,
   userRole,
 }: OrderDetailsDialogProps) {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
@@ -326,6 +329,19 @@ export function OrderDetailsDialog({
               >
                 <XCircle className="w-4 h-4" />
                 {orderDetails.order_status === "In Progress" ? "Cancel & Refund" : "Process Refund"}
+              </Button>
+            )}
+            {isManager && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  onDelete(String(orderDetails.id));
+                  onClose();
+                }}
+                className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                Hard Delete
               </Button>
             )}
             <Button variant="default" onClick={onClose}>
