@@ -800,7 +800,7 @@ export function ManagerDashboard({
               </TabsTrigger>
               <TabsTrigger value="devices" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <Monitor className="w-4 h-4" />
-                Device Management
+                Devices
               </TabsTrigger>
             </TabsList>
           </div>

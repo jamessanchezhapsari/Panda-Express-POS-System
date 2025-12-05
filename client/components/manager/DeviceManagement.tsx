@@ -198,8 +198,8 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
   };
 
   return (
-    <div className="space-y-4 pb-6">
-      <Accordion type="multiple" defaultValue={["kiosks"]} className="w-full">
+    <div className="space-y-4 pb-8">
+      <Accordion type="multiple" defaultValue={[]} className="w-full">
         {/* Kiosks Section */}
         <AccordionItem value="kiosks" className="border rounded-lg px-4 mb-4">
           <AccordionTrigger className="hover:no-underline">
