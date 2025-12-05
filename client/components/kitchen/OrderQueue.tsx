@@ -33,6 +33,12 @@ export default function KitchenDisplay(): JSX.Element {
   const reconnectAttemptRef = useRef<number>(0);
   const prevOrderIdsRef = useRef<Set<number>>(new Set());
   const isInitialLoadRef = useRef(true);
+  const audioEnabledRef = useRef(audioEnabled);
+
+  // Keep audioEnabledRef in sync with state
+  useEffect(() => {
+    audioEnabledRef.current = audioEnabled;
+  }, [audioEnabled]);
 
   // Load settings from localStorage on mount and listen for changes
   useEffect(() => {
@@ -180,7 +186,8 @@ export default function KitchenDisplay(): JSX.Element {
     // Check for new orders (not in previous set)
     if (!isInitialLoadRef.current && prevOrderIdsRef.current.size > 0) {
       const newOrderIds = newOrders.filter((o) => !prevOrderIdsRef.current.has(o.id));
-      if (newOrderIds.length > 0 && audioEnabled) {
+      if (newOrderIds.length > 0 && audioEnabledRef.current) {
+        console.log("[Kitchen] New order detected, playing sound");
         playNewOrderSound();
       }
     }
@@ -188,7 +195,7 @@ export default function KitchenDisplay(): JSX.Element {
     prevOrderIdsRef.current = currentIds;
     isInitialLoadRef.current = false;
     setOrders(newOrders);
-  }, [audioEnabled]);
+  }, []); // No dependencies - uses refs for mutable values
 
   useEffect(() => {
     async function fetchOrders() {
