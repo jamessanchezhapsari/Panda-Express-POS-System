@@ -3,7 +3,7 @@ import { KioskHomePage } from "./KioskHomePage";
 import { BuildItemSheet, ComboSelection } from "@/components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "@/components/ComboBuilder";
 import { CartSheet } from "@/components/kiosk/CartSheet";
-import { UpsellSheet } from "@/components/kiosk/UpsellSheet";
+import { UpsellSheet, UpgradeOption } from "@/components/kiosk/UpsellSheet";
 import { CheckoutSheet } from "@/components/kiosk/CheckoutSheet";
 import { SuccessSheet } from "@/components/kiosk/SuccessSheet";
 import { InactivityModal } from "@/components/kiosk/InactivityModal";
@@ -201,6 +201,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [processingOrder, setProcessingOrder] = useState(false);
+  
+  // Upsell state tracking - track which upsell types have been shown
+  const [shownUpsells, setShownUpsells] = useState<Set<string>>(new Set());
+  const [currentUpgradeOptions, setCurrentUpgradeOptions] = useState<UpgradeOption[]>([]);
+  const [isALaCarteUpsell, setIsALaCarteUpsell] = useState(false);
+  const [itemToReplace, setItemToReplace] = useState<{ index: number; originalItem: CartItem } | null>(null);
 
   // Inactivity modal state
   const [showInactivityModal, setShowInactivityModal] = useState(false);
@@ -241,6 +247,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   useEffect(() => {
     setCart([]);
     setShowUpsell(true);
+    setShownUpsells(new Set()); // Reset shown upsells on mount
     setBuildItemOpen(false);
     setCartOpen(false);
     setUpsellOpen(false);
@@ -323,6 +330,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     // Clear the cart
     setCart([]);
     setShowUpsell(true);
+    setShownUpsells(new Set()); // Reset shown upsells on timeout
     setBuildItemOpen(false);
     setCartOpen(false);
     setUpsellOpen(false);
@@ -380,14 +388,119 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         }
 
         const newCart = [...prev, { ...item, quantity: incomingQty }];
-        if (prev.length === 0 && showUpsell && item.product.category === "combos") {
-          setTimeout(() => setUpsellOpen(true), 100);
+        
+        // Determine if we should show an upsell
+        const shouldTriggerUpsell = prev.length === 0 || (prev.length > 0 && !isComboItem);
+        
+        if (shouldTriggerUpsell) {
+          const upgradeOptions = determineUpgradeOptions(item);
+          if (upgradeOptions.length > 0) {
+            setTimeout(() => {
+              setCurrentUpgradeOptions(upgradeOptions);
+              setIsALaCarteUpsell(!isComboItem);
+              setItemToReplace({ index: newCart.length - 1, originalItem: item });
+              setUpsellOpen(true);
+            }, 100);
+          }
         }
+        
         return newCart;
       });
     },
-    [showUpsell]
+    []
   );
+  
+  // Function to determine upgrade options based on the item added
+  const determineUpgradeOptions = (item: CartItem): UpgradeOption[] => {
+    const category = item.product.category;
+    const productName = item.product.name.toLowerCase();
+    
+    // Bowl → Plate or Bigger Plate
+    if (category === "combos" && productName.includes("bowl")) {
+      const upsellKey = "bowl-upgrade";
+      if (shownUpsells.has(upsellKey)) return [];
+      
+      setShownUpsells(prev => new Set(prev).add(upsellKey));
+      
+      const platePrice = comboProductsState["plate"]?.price || 11.00;
+      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 13.40;
+      const bowlPrice = item.product.price;
+      
+      return [
+        {
+          comboType: "plate",
+          name: "Plate",
+          description: "1 Side & 2 Entrees",
+          price: platePrice,
+          image: comboProductsState["plate"]?.image || "",
+          priceDifference: platePrice - bowlPrice
+        },
+        {
+          comboType: "bigger-plate",
+          name: "Bigger Plate",
+          description: "1 Side & 3 Entrees",
+          price: biggerPlatePrice,
+          image: comboProductsState["bigger-plate"]?.image || "",
+          priceDifference: biggerPlatePrice - bowlPrice
+        }
+      ];
+    }
+    
+    // Plate → Bigger Plate
+    if (category === "combos" && productName.includes("plate") && !productName.includes("bigger")) {
+      const upsellKey = "plate-upgrade";
+      if (shownUpsells.has(upsellKey)) return [];
+      
+      setShownUpsells(prev => new Set(prev).add(upsellKey));
+      
+      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 13.40;
+      const platePrice = item.product.price;
+      
+      return [
+        {
+          comboType: "bigger-plate",
+          name: "Bigger Plate",
+          description: "1 Side & 3 Entrees",
+          price: biggerPlatePrice,
+          image: comboProductsState["bigger-plate"]?.image || "",
+          priceDifference: biggerPlatePrice - platePrice
+        }
+      ];
+    }
+    
+    // À la carte side or entree → Bowl or Plate
+    if (category === "side" || category === "entree") {
+      const upsellKey = "alacarte-upgrade";
+      if (shownUpsells.has(upsellKey)) return [];
+      
+      setShownUpsells(prev => new Set(prev).add(upsellKey));
+      
+      const bowlPrice = comboProductsState["bowl"]?.price || 8.30;
+      const platePrice = comboProductsState["plate"]?.price || 11.00;
+      const alaCartePrice = item.product.price;
+      
+      return [
+        {
+          comboType: "bowl",
+          name: "Bowl",
+          description: "1 Side & 1 Entree",
+          price: bowlPrice,
+          image: comboProductsState["bowl"]?.image || "",
+          priceDifference: bowlPrice - alaCartePrice
+        },
+        {
+          comboType: "plate",
+          name: "Plate",
+          description: "1 Side & 2 Entrees",
+          price: platePrice,
+          image: comboProductsState["plate"]?.image || "",
+          priceDifference: platePrice - alaCartePrice
+        }
+      ];
+    }
+    
+    return [];
+  };
 
   const isQuickAddCategory = (category: string): category is QuickAddCategory =>
     QUICK_ADD_CATEGORIES.includes(category as QuickAddCategory);
@@ -468,10 +581,52 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     toast.success(translateDynamicString("Bundle added!", currentLang));
     setUpsellOpen(false);
   };
+  
+  const handleUpgradeCombo = (comboType: "bowl" | "plate" | "bigger-plate") => {
+    if (!itemToReplace) {
+      setUpsellOpen(false);
+      return;
+    }
+    
+    const { index, originalItem } = itemToReplace;
+    
+    // If upgrading from à la carte, we need to open the BuildItemSheet with pre-populated item
+    if (isALaCarteUpsell) {
+      // Remove the à la carte item from cart
+      setCart(prev => prev.filter((_, i) => i !== index));
+      
+      // Set the combo type and open builder with pre-population
+      setCurrentComboType(comboType);
+      setUpsellOpen(false);
+      setBuildItemOpen(true);
+      
+      toast.success(translateDynamicString("Added to cart!", currentLang));
+    } else {
+      // Upgrading from one combo to another - replace the item
+      const baseProduct = comboProductsState[comboType];
+      if (!baseProduct) return;
+      
+      // Keep the original selections if upgrading Bowl → Plate or Plate → Bigger Plate
+      const originalSelections = originalItem.comboSelections as any;
+      const originalSides = originalSelections?.sides || (originalSelections?.side ? [originalSelections.side] : []);
+      const originalEntrees = originalSelections?.entrees || [];
+      
+      // Remove the original combo and open BuildItemSheet for the upgraded one
+      setCart(prev => prev.filter((_, i) => i !== index));
+      setCurrentComboType(comboType);
+      setUpsellOpen(false);
+      setBuildItemOpen(true);
+      
+      toast.success(translateDynamicString("Added to cart!", currentLang));
+    }
+    
+    // Clear the item to replace
+    setItemToReplace(null);
+  };
 
   const handleSkipUpsell = () => {
-    setShowUpsell(false);
     setUpsellOpen(false);
+    setItemToReplace(null);
   };
 
   const handleViewCart = () => {
@@ -598,6 +753,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         console.log(`[KioskFlowManager] ${timeoutDuration/1000} second timeout on success screen - redirecting to home and logging off`);
         setCart([]);
         setShowUpsell(true);
+        setShownUpsells(new Set()); // Reset shown upsells
         setSuccessOpen(false);
 
         // Logout customer and redirect to idle page
@@ -630,6 +786,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       const redirectTimeout = setTimeout(async () => {
         setCart([]);
         setShowUpsell(true);
+        setShownUpsells(new Set()); // Reset shown upsells
         setSuccessOpen(false);
 
         // Logout customer and redirect to idle page
@@ -659,6 +816,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
     setCart([]);
     setShowUpsell(true);
+    setShownUpsells(new Set()); // Reset shown upsells for new order
     setSuccessOpen(false);
 
     // Logout customer after order completion (simulating real kiosk)
@@ -720,8 +878,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       <UpsellSheet
         key={`upsell-${currentLang}`}
         open={upsellOpen}
-        onAddBundle={handleAddBundle}
+        onUpgrade={handleUpgradeCombo}
         onSkip={handleSkipUpsell}
+        upgradeOptions={currentUpgradeOptions}
+        isALaCarte={isALaCarteUpsell}
       />
 
       {/* Checkout Sheet */}
