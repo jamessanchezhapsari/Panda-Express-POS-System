@@ -39,10 +39,10 @@ export function EmployeeManagement({
   const [newEmployee, setNewEmployee] = useState({ name: "", role: "" });
   const [newRole, setNewRole] = useState("");
   const [editFormData, setEditFormData] = useState({ name: "", role: "" });
-  const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingEmployee, setIsFetchingEmployee] = useState(false);
 
   const handleViewEmployee = async (employeeId: number) => {
-    setIsLoading(true);
+    setIsFetchingEmployee(true);
     try {
       const response = await authFetch(API_ENDPOINTS.MANAGER.GET_EMPLOYEE(employeeId), {
         credentials: "include",
@@ -56,7 +56,7 @@ export function EmployeeManagement({
     } catch (err) {
       onSetError(err instanceof Error ? err.message : "Failed to fetch employee");
     } finally {
-      setIsLoading(false);
+      setIsFetchingEmployee(false);
     }
   };
 
