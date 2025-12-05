@@ -1004,14 +1004,14 @@ export function ManagerDashboard({
                                 {salesByDay.map((data) => (
                                   <TableRow key={data.day}>
                                     {/* original: {new Date(data.day).toLocaleDateString()}, might be causing bug on render due to timezone conversion */}
-                                
+
                                     <TableCell>{new Date(data.day).toLocaleDateString("en-US", {
                                       timeZone: "UTC",
                                       month: "numeric",
                                       day: "numeric",
                                       year: "numeric",
                                     })}
-                                    </TableCell> 
+                                    </TableCell>
                                     <TableCell className="text-right">{data.orders}</TableCell>
                                     <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
                                   </TableRow>

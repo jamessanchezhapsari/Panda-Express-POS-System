@@ -200,7 +200,7 @@ export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
         </span>
       </div>
 
-      <ScrollArea className="h-[calc(100vh-280px)]">
+      <ScrollArea className="max-h-[500px]">
         <Table>
           <TableHeader>
             <TableRow>

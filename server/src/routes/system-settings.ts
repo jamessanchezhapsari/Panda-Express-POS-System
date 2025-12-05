@@ -19,16 +19,19 @@ async function ensureSystemSettingsTable() {
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    
+
     // Insert default weather settings if they don't exist
-    await pool.query(`
-      INSERT INTO system_settings (key, value) 
-      VALUES 
+    await pool.query(
+      `
+      INSERT INTO system_settings (key, value)
+      VALUES
         ('weather_city', $1),
         ('weather_lat', $2),
         ('weather_lon', $3)
       ON CONFLICT (key) DO NOTHING
-    `, [DEFAULT_WEATHER_CITY, DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON]);
+    `,
+      [DEFAULT_WEATHER_CITY, DEFAULT_WEATHER_LAT, DEFAULT_WEATHER_LON]
+    );
   } catch (error) {
     console.error("Failed to ensure system_settings table:", error);
   }
@@ -161,7 +164,9 @@ r.get("/geocode/search", async (req, res) => {
 
   try {
     const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&addressdetails=1`,
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+        query
+      )}&limit=5&addressdetails=1`,
       {
         headers: {
           "User-Agent": "PandaExpress-POS/1.0",
@@ -173,7 +178,7 @@ r.get("/geocode/search", async (req, res) => {
       throw new Error("Geocoding request failed");
     }
 
-    const data = await response.json() as any[];
+    const data = (await response.json()) as any[];
 
     // Format results
     const results = data.map((item: any) => {

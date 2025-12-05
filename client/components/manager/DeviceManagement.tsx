@@ -198,7 +198,7 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-6">
       <Accordion type="multiple" defaultValue={["kiosks"]} className="w-full">
         {/* Kiosks Section */}
         <AccordionItem value="kiosks" className="border rounded-lg px-4 mb-4">
@@ -213,7 +213,7 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
               </div>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="pt-4">
+          <AccordionContent className="pt-4 pb-2">
             <KioskManagement onError={onError} onSuccess={onSuccess} />
           </AccordionContent>
         </AccordionItem>
@@ -231,13 +231,13 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
               </div>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="pt-4">
+          <AccordionContent className="pt-4 pb-2">
             <KitchenStatusManagement onError={onError} onSuccess={onSuccess} />
           </AccordionContent>
         </AccordionItem>
 
         {/* System Settings Section */}
-        <AccordionItem value="settings" className="border rounded-lg px-4 mb-4">
+        <AccordionItem value="settings" className="border rounded-lg px-4">
           <AccordionTrigger className="hover:no-underline">
             <div className="flex items-center gap-3">
               <Settings className="w-5 h-5 text-muted-foreground" />
