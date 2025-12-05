@@ -8,6 +8,27 @@ import {
 
 const r = Router();
 
+// Get active kiosks - Public endpoint for kiosk selection
+r.get("/active-kiosks", async (_req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [KIOSK] Fetching active kiosks`);
+
+  try {
+    const result = await pool.query(
+      `SELECT id, name, location, status
+       FROM kiosk
+       WHERE status = 'active'
+       ORDER BY id`
+    );
+
+    console.log(`  Found ${result.rows.length} active kiosks`);
+    res.json(result.rows);
+  } catch (error) {
+    console.error(`  [ERROR] Failed to fetch active kiosks:`, error);
+    res.status(500).json({ error: "Failed to fetch active kiosks" });
+  }
+});
+
 r.get("/menu", async (_req, res) => {
   const q = `
     select id, name, category, price, availability, start_date, end_date

@@ -6,6 +6,7 @@ import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { useTTSButton } from "@/hooks/useTTSButton";
 import pandaLogo from "../assets/panda-logo.svg";
 import { MenuBoardSheet } from "@/components/MenuBoardSheet";
+import { KioskSelectionDialog } from "@/components/KioskSelectionDialog";
 
 interface DemoGatewayPageProps {
   onSelectKiosk: () => void;
@@ -15,10 +16,15 @@ interface DemoGatewayPageProps {
 
 export function DemoGatewayPage({ onSelectKiosk, onSelectCashier, onSelectKitchen }: DemoGatewayPageProps) {
   const [menuBoardOpen, setMenuBoardOpen] = useState(false);
+  const [kioskDialogOpen, setKioskDialogOpen] = useState(false);
   //const { textToSpeechEnabled } = useTextToSpeech();  unused
-  const startOrderHandler = useTTSButton(() => window.open("/kiosk", "_blank"), "Start Order");
+  const startOrderHandler = useTTSButton(() => setKioskDialogOpen(true), "Start Order");
   const loginHandler = useTTSButton(() => window.open("/login", "_blank"), "Login");
   const kitchenHandler = useTTSButton(() => window.open("/kitchen", "_blank"), "Kitchen Display");
+
+  const handleSelectKiosk = (kioskId: number) => {
+    window.open(`/kiosk/${kioskId}`, "_blank");
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -132,6 +138,13 @@ export function DemoGatewayPage({ onSelectKiosk, onSelectCashier, onSelectKitche
 
       {/* Menu Board Sheet */}
       <MenuBoardSheet open={menuBoardOpen} onClose={() => setMenuBoardOpen(false)} />
+
+      {/* Kiosk Selection Dialog */}
+      <KioskSelectionDialog
+        open={kioskDialogOpen}
+        onClose={() => setKioskDialogOpen(false)}
+        onSelectKiosk={handleSelectKiosk}
+      />
     </div>
   );
 }

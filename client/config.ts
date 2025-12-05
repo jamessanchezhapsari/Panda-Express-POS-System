@@ -117,6 +117,9 @@ export const API_ENDPOINTS = {
     STATUS: (id: string | number) =>
       `${API_BASE_URL}/api/kiosk-management/${id}/status`,
   },
+  KIOSK: {
+    ACTIVE_KIOSKS: `${API_BASE_URL}/api/kiosk/active-kiosks`,
+  },
   KITCHEN: {
     ORDERS: `${API_BASE_URL}/api/kitchen/orders`,
     COMPLETE_ORDER: (id: string | number) =>
