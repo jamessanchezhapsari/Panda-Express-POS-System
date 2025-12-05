@@ -45,8 +45,19 @@ project3/
 │   │   ├── MenuItemManagement.tsx    # Menu item CRUD
 │   │   └── POSMenuButton.tsx         # POS menu buttons
 │   ├── contexts/              # React contexts
-│   │   ├── AuthContext.tsx    # Authentication state
-│   │   └── OrderContext.tsx   # Order management state
+│   │   ├── AccessibilityContext.tsx  # Accessibility settings state
+│   │   ├── AuthContext.tsx           # Authentication state
+│   │   ├── CustomerContext.tsx       # Customer session & loyalty points
+│   │   ├── KioskStatusContext.tsx    # Kiosk status tracking
+│   │   ├── KitchenStatusContext.tsx  # Kitchen status tracking
+│   │   ├── LanguageContext.tsx       # Multi-language support
+│   │   ├── OrderContext.tsx          # Order management state
+│   │   └── TextToSpeechContext.tsx   # Text-to-speech accessibility
+│   ├── hooks/                 # Custom React hooks
+│   │   ├── useKeyboardNavigation.ts  # Keyboard navigation utilities
+│   │   ├── useManagerWebSocket.ts    # Real-time dashboard updates
+│   │   ├── useSessionTimeout.ts      # Session timeout handling
+│   │   └── useTTSButton.ts           # Text-to-speech button hook
 │   ├── pages/                 # Page components
 │   │   ├── CashierPage.tsx    # Cashier interface
 │   │   ├── KioskFlowManager.tsx   # Kiosk flow controller
@@ -70,6 +81,7 @@ project3/
 │   │   ├── index.ts          # Express server entry
 │   │   ├── db.ts             # PostgreSQL connection pool
 │   │   ├── env.ts            # Environment configuration
+│   │   ├── ws.ts             # WebSocket server for real-time updates
 │   │   └── types.ts          # TypeScript interfaces
 │   ├── package.json          # Backend dependencies
 │   └── tsconfig.json         # Backend TypeScript config
@@ -146,6 +158,50 @@ project3/
   - Automatic order removal from queue upon completion
   - Order details including combo items and quantities
   - Responsive grid layout for multiple orders
+- **Authentication:**
+  - Role-based access for cooks and managers
+  - Login required before accessing kitchen view
+  - Auth verification on protected routes
+
+### Accessibility Features
+- **High Contrast Mode:**
+  - Toggle for increased color contrast (WCAG 4.5:1 ratio)
+  - Persists to localStorage
+- **Color Blind Mode:**
+  - Color-blind-friendly palette option
+  - Non-color indicators for status
+- **Text Size Controls:**
+  - Normal, Large, Extra Large options
+  - Dynamic text scaling across UI
+- **Keyboard Navigation:**
+  - `useKeyboardNavigation` hook with arrow keys, Enter/Space support
+  - `useFocusTrap` hook for modal focus management
+  - `useGridNavigation` hook for 2D grid navigation
+  - `useSkipLink` hook for skip-to-content links
+- **Text-to-Speech:**
+  - Built-in speech synthesis via Web Speech API
+  - Multi-language TTS support
+  - `useTTSButton` hook for button announcements
+- **Screen Reader Support:**
+  - ARIA labels on interactive elements
+  - Semantic HTML structure
+  - Live regions for dynamic content
+
+### Security Features
+- **Kiosk Management System:**
+  - CRUD operations for kiosks from manager dashboard
+  - Status tracking (active/locked/maintenance/offline)
+  - Heartbeat endpoint for ping tracking
+  - Real-time status via WebSocket
+- **Session Timeout & Token Management:**
+  - 15-minute JWT expiration
+  - Token refresh endpoint
+  - Client-side inactivity detection (14-minute warning)
+  - Session expiring/expired notifications
+- **Role-Based Access Control (RBAC):**
+  - `requireAuth` middleware on all sensitive routes
+  - Roles: admin, manager, cashier, cook
+  - Protected manager routes, inventory writes, order operations
 
 ### API Features
 - RESTful API endpoints
@@ -419,10 +475,20 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 - `POST /api/customer/logout` - Customer logout
 - `GET /api/customer/me` - Get current customer user
 
-### Kiosk (`/api/kiosk/*`)
+### Kiosk Management (`/api/kiosk/*` and `/api/kiosks/*`)
 - `GET /api/kiosk/menu` - Get available menu items for kiosk
 - `GET /api/kiosk/combos` - Get combo types for kiosk
 - `POST /api/kiosk/orders` - Create kiosk order
+- `GET /api/kiosks` - Get all kiosks (manager/admin)
+- `POST /api/kiosks` - Create new kiosk (manager/admin)
+- `PATCH /api/kiosks/:id/status` - Update kiosk status (manager/admin)
+- `DELETE /api/kiosks/:id` - Delete kiosk (manager/admin)
+- `POST /api/kiosks/:id/heartbeat` - Kiosk heartbeat ping
+
+### Kitchen (`/api/kitchen/*`)
+- `GET /api/kitchen/verify` - Verify kitchen access authorization
+- `GET /api/kitchen/orders` - Get pending orders for kitchen display
+- `PATCH /api/kitchen/orders/:id/complete` - Mark order as completed
 
 ### Orders (`/api/order/*`)
 - `POST /api/order` - Create new order (cashier)
@@ -487,16 +553,6 @@ The frontend and backend communicate via CORS-enabled API calls with cookie-base
 2. Make your changes
 3. Test locally with `npm run build && npm start`
 4. Submit a pull request
-
-## Documentation
-
-Project documentation is available in the `docs/` folder:
-
-- `PRODUCT_BACKLOG.md` - Complete product backlog with user stories
-- `PRODUCT_BACKLOG_TABLE.md` - Tabular view of product backlog
-- `SPRINT_1_BACKLOG.md` - Sprint 1 planning and deliverables
-- Sprint tables (CSV format) - Burn-down charts and backlog tracking
-- `TEAM_MEETING_SPRINT1_BRIEFING.md` - Sprint planning meeting notes
 
 ## Troubleshooting
 
