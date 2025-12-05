@@ -3,6 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { ScrollArea } from "../ui/scroll-area";
 import { SmallCheckbox } from "../SmallCheckbox";
 import { Product } from "../ProductCard";
+import { Edit } from "lucide-react";
 
 interface MenuInventoryTabProps {
   products: Product[];
@@ -11,6 +12,7 @@ interface MenuInventoryTabProps {
   onUpdatePrice: () => void;
   onDeleteItem: () => void;
   onEditIngredients: () => void;
+  onEditItem: (item: Product) => void;
   onToggleMenuAvailability: (id: string) => void;
 }
 
@@ -21,6 +23,7 @@ export function MenuInventoryTab({
   onUpdatePrice,
   onDeleteItem,
   onEditIngredients,
+  onEditItem,
   onToggleMenuAvailability,
 }: MenuInventoryTabProps) {
   return (
@@ -43,6 +46,7 @@ export function MenuInventoryTab({
               <TableHead>availability</TableHead>
               <TableHead>start_date</TableHead>
               <TableHead>end_date</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -63,6 +67,16 @@ export function MenuInventoryTab({
                   </TableCell>
                   <TableCell>{item.start_date ? new Date(item.start_date).toISOString().split('T')[0] : '-'}</TableCell>
                   <TableCell>{item.end_date ? new Date(item.end_date).toISOString().split('T')[0] : '-'}</TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onEditItem(item)}
+                    >
+                      <Edit className="w-4 h-4 mr-1" />
+                      Edit
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
           </TableBody>

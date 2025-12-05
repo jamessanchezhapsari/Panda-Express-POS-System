@@ -156,6 +156,9 @@ export function ManagerDashboard({
   const [showPriceDialog, setShowPriceDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showDeleteDialog, setShowDeleteDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showIngredientsDialog, setShowIngredientsDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showEditMenuItemDialog, setShowEditMenuItemDialog] = useState(false);
+  const [selectedMenuItem, setSelectedMenuItem] = useState<Product | null>(null);
+  const [menuItemFormData, setMenuItemFormData] = useState({ name: "", category: "", price: "", availability: true });
   // Form fields
   const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true});
   const [newPrice, setNewPrice] = useState("");
@@ -1238,6 +1241,16 @@ export function ManagerDashboard({
               onUpdatePrice={() => setShowPriceDialog({open: true, id: null})}
               onDeleteItem={() => setShowDeleteDialog({open: true, id: null})}
               onEditIngredients={() => setShowIngredientsDialog({open: true, id: null})}
+              onEditItem={(item) => {
+                setSelectedMenuItem(item);
+                setMenuItemFormData({
+                  name: item.name,
+                  category: item.category,
+                  price: String(item.price),
+                  availability: item.availability ?? true,
+                });
+                setShowEditMenuItemDialog(true);
+              }}
               onToggleMenuAvailability={toggleMenuAvailability}
             />
           </TabsContent>
@@ -1382,12 +1395,13 @@ export function ManagerDashboard({
                           <TableHead>Unit</TableHead>
                           <TableHead>Reorder Threshold</TableHead>
                           <TableHead>Availability</TableHead>
+                          <TableHead>Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {inventory.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={6} className="text-center text-muted-foreground">
+                            <TableCell colSpan={7} className="text-center text-muted-foreground">
                               {isLoading ? "Loading..." : "No inventory data"}
                             </TableCell>
                           </TableRow>
@@ -1407,6 +1421,24 @@ export function ManagerDashboard({
                                     checked={inventoryAvailability[item.id]}
                                     onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
                                   />
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => inventoryManagementRef.current?.viewItem(item.id)}
+                                    >
+                                      View
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => inventoryManagementRef.current?.editItem(item as InventoryItem)}
+                                    >
+                                      Edit
+                                    </Button>
+                                  </div>
                                 </TableCell>
                               </TableRow>
                             ))
@@ -2061,6 +2093,100 @@ export function ManagerDashboard({
                 Delete
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Menu Item Dialog - Full Modification */}
+      <Dialog open={showEditMenuItemDialog} onOpenChange={setShowEditMenuItemDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Menu Item</DialogTitle>
+            <DialogDescription>
+              Update details for {selectedMenuItem?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-menu-name">Name</Label>
+              <Input
+                id="edit-menu-name"
+                value={menuItemFormData.name}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-menu-category">Category</Label>
+              <Input
+                id="edit-menu-category"
+                value={menuItemFormData.category}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, category: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-menu-price">Price</Label>
+              <Input
+                id="edit-menu-price"
+                type="number"
+                step="0.01"
+                value={menuItemFormData.price}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, price: e.target.value })}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <SmallCheckbox
+                checked={menuItemFormData.availability}
+                onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, availability: checked as boolean })}
+              />
+              <Label>Available</Label>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowEditMenuItemDialog(false);
+                setSelectedMenuItem(null);
+                setMenuItemFormData({ name: "", category: "", price: "", availability: true });
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                try {
+                  if (!selectedMenuItem) return;
+
+                  const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.UPDATE(selectedMenuItem.id), {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                      name: menuItemFormData.name,
+                      category: menuItemFormData.category,
+                      price: parseFloat(menuItemFormData.price),
+                      availability: menuItemFormData.availability,
+                    }),
+                  });
+
+                  if (!res.ok) {
+                    const error = await res.json();
+                    throw new Error(error.error || "Failed to update menu item");
+                  }
+
+                  setSuccessMessage("Menu item updated successfully!");
+                  await fetchMenuItems();
+                  setShowEditMenuItemDialog(false);
+                  setSelectedMenuItem(null);
+                  setMenuItemFormData({ name: "", category: "", price: "", availability: true });
+                } catch (err) {
+                  console.error(err);
+                  setError(err instanceof Error ? err.message : "Error updating menu item");
+                }
+              }}
+            >
+              Update
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

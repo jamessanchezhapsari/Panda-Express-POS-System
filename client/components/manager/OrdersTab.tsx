@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, Eye, XCircle, DollarSign, Search, X } from "lucide-react";
+import { RefreshCw, Eye, XCircle, DollarSign, Search, X, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -13,6 +13,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Order } from "./types";
 import { OrderDetailsDialog } from "./OrderDetailsDialog";
 import { CancelRefundDialog } from "./CancelRefundDialog";
@@ -42,6 +52,8 @@ export function OrdersTab({
     status: string;
   } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState<string | null>(null);
 
   // Search state
   const [searchOrderId, setSearchOrderId] = useState("");
@@ -218,6 +230,37 @@ export function OrdersTab({
   // Can cancel & refund for In Progress orders, or just refund for Completed
   const canCancelRefund = (status: string) => status === "In Progress" || status === "Completed";
 
+  const handleDeleteOrder = (orderId: string) => {
+    setOrderToDelete(orderId);
+    setDeleteDialogOpen(true);
+  };
+
+  const processDeleteOrder = async () => {
+    if (!orderToDelete) return;
+
+    setActionLoading(true);
+    try {
+      const response = await authFetch(API_ENDPOINTS.ORDER.DELETE(orderToDelete), {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to delete order");
+      }
+
+      toast.success(`Order #${orderToDelete} has been permanently deleted.`);
+      setDeleteDialogOpen(false);
+      setOrderToDelete(null);
+      onFetchRecentOrders();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete order");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Search Section */}
@@ -376,6 +419,17 @@ export function OrdersTab({
                         {order.orderDetails.notes === "In Progress" ? "Cancel & Refund" : "Refund"}
                       </Button>
                     )}
+                    {isManager && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDeleteOrder(order.id)}
+                        className="gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -409,6 +463,38 @@ export function OrdersTab({
           isLoading={actionLoading}
         />
       )}
+
+      {/* Delete Order Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Order</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to permanently delete Order #{orderToDelete}?
+              This action cannot be undone and will remove all order data including
+              payment records and order items.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={actionLoading}
+              onClick={() => {
+                setDeleteDialogOpen(false);
+                setOrderToDelete(null);
+              }}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={processDeleteOrder}
+              disabled={actionLoading}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {actionLoading ? "Deleting..." : "Delete Order"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

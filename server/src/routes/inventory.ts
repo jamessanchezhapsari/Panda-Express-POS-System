@@ -135,6 +135,89 @@ router.patch(
   }
 );
 
+// Full update of inventory item (manager/admin only)
+router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [INVENTORY] Full update inventory item`);
+
+  const { id } = req.params;
+  const { name, quantity, category, unit, reorder_threshold, availability } =
+    req.body;
+
+  console.log(`  Inventory ID: ${id}`);
+  console.log(`  Update data:`, {
+    name,
+    quantity,
+    category,
+    unit,
+    reorder_threshold,
+    availability,
+  });
+
+  try {
+    // Check if item exists
+    const existing = await pool.query(`SELECT * FROM inventory WHERE id = $1`, [
+      id,
+    ]);
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ error: "Inventory item not found" });
+    }
+
+    // Build dynamic update query based on provided fields
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (name !== undefined) {
+      updates.push(`name = $${paramIndex++}`);
+      values.push(name);
+    }
+    if (quantity !== undefined) {
+      updates.push(`quantity = $${paramIndex++}`);
+      values.push(quantity);
+    }
+    if (category !== undefined) {
+      updates.push(`category = $${paramIndex++}`);
+      values.push(category);
+    }
+    if (unit !== undefined) {
+      updates.push(`unit = $${paramIndex++}`);
+      values.push(unit);
+    }
+    if (reorder_threshold !== undefined) {
+      updates.push(`reorder_threshold = $${paramIndex++}`);
+      values.push(reorder_threshold);
+    }
+    if (availability !== undefined) {
+      updates.push(`availability = $${paramIndex++}`);
+      values.push(availability);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: "No fields provided for update" });
+    }
+
+    values.push(id);
+
+    const result = await pool.query(
+      `UPDATE inventory SET ${updates.join(
+        ", "
+      )} WHERE id = $${paramIndex} RETURNING *`,
+      values
+    );
+
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
+
+    console.log(`  [OK] Inventory item updated successfully`);
+    res.json(result.rows[0] as InventoryItem);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating inventory item:`, err);
+    res.status(500).json({ error: "Failed to update inventory item" });
+  }
+});
+
 // delete item (manager/admin only)
 router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const id = req.params.id;

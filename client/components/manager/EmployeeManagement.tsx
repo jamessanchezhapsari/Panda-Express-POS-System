@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Eye, Edit } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { ScrollArea } from "../ui/scroll-area";
 import { Badge } from "../ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../ui/dialog";
 import { Employee, User } from "../../types";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
@@ -33,8 +33,66 @@ export function EmployeeManagement({
   const [showAddEmployeeDialog, setShowAddEmployeeDialog] = useState(false);
   const [showUpdateRoleDialog, setShowUpdateRoleDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showDeleteEmployeeDialog, setShowDeleteEmployeeDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showViewEmployeeDialog, setShowViewEmployeeDialog] = useState(false);
+  const [showEditEmployeeDialog, setShowEditEmployeeDialog] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [newEmployee, setNewEmployee] = useState({ name: "", role: "" });
   const [newRole, setNewRole] = useState("");
+  const [editFormData, setEditFormData] = useState({ name: "", role: "" });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleViewEmployee = async (employeeId: number) => {
+    setIsLoading(true);
+    try {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.GET_EMPLOYEE(employeeId), {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to fetch employee");
+      }
+      const employee = await response.json();
+      setSelectedEmployee(employee);
+      setShowViewEmployeeDialog(true);
+    } catch (err) {
+      onSetError(err instanceof Error ? err.message : "Failed to fetch employee");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleEditEmployee = (employee: Employee) => {
+    setSelectedEmployee(employee);
+    setEditFormData({ name: employee.name, role: employee.role });
+    setShowEditEmployeeDialog(true);
+  };
+
+  const handleSubmitEditEmployee = async () => {
+    if (!selectedEmployee) return;
+    setIsLoading(true);
+    try {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.UPDATE_EMPLOYEE(selectedEmployee.id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(editFormData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to update employee");
+      }
+
+      onSetSuccessMessage("Employee updated successfully!");
+      await onFetchEmployees();
+      setShowEditEmployeeDialog(false);
+      setSelectedEmployee(null);
+      setEditFormData({ name: "", role: "" });
+    } catch (err) {
+      onSetError(err instanceof Error ? err.message : "Error updating employee");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <>
@@ -61,12 +119,13 @@ export function EmployeeManagement({
                 <TableHead>ID</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {employees.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground">
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     {isLoading ? "Loading..." : "No employees data"}
                   </TableCell>
                 </TableRow>
@@ -77,6 +136,26 @@ export function EmployeeManagement({
                     <TableCell>{employee.name}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{employee.role}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleViewEmployee(employee.id)}
+                        >
+                          <Eye className="w-4 h-4 mr-1" />
+                          View
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditEmployee(employee)}
+                        >
+                          <Edit className="w-4 h-4 mr-1" />
+                          Edit
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -300,6 +379,98 @@ export function EmployeeManagement({
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Employee Dialog */}
+      <Dialog open={showViewEmployeeDialog} onOpenChange={setShowViewEmployeeDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Employee Details</DialogTitle>
+            <DialogDescription>
+              Viewing details for employee #{selectedEmployee?.id}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedEmployee && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-muted-foreground">ID</Label>
+                  <p className="font-medium">{selectedEmployee.id}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Name</Label>
+                  <p className="font-medium">{selectedEmployee.name}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Role</Label>
+                  <Badge variant="outline">{selectedEmployee.role}</Badge>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (selectedEmployee) handleEditEmployee(selectedEmployee);
+                setShowViewEmployeeDialog(false);
+              }}
+            >
+              <Edit className="w-4 h-4 mr-2" />
+              Edit
+            </Button>
+            <Button onClick={() => setShowViewEmployeeDialog(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Employee Dialog - Full Modification */}
+      <Dialog open={showEditEmployeeDialog} onOpenChange={setShowEditEmployeeDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Employee</DialogTitle>
+            <DialogDescription>
+              Update details for {selectedEmployee?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-name">Name</Label>
+              <Input
+                id="edit-name"
+                value={editFormData.name}
+                onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-role">Role</Label>
+              <Input
+                id="edit-role"
+                value={editFormData.role}
+                placeholder="e.g., manager, cashier"
+                onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowEditEmployeeDialog(false);
+                setSelectedEmployee(null);
+                setEditFormData({ name: "", role: "" });
+              }}
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleSubmitEditEmployee} disabled={isLoading}>
+              {isLoading ? "Updating..." : "Update Employee"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

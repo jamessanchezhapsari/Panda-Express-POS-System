@@ -102,6 +102,70 @@ router.patch(
   }
 );
 
+// Full update of menu item (manager/admin only)
+router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MENU] Full update menu item`);
+
+  try {
+    const { id } = req.params;
+    const { name, price, category, availability } = req.body;
+
+    console.log(`  Menu Item ID: ${id}`);
+    console.log(`  Update data:`, { name, price, category, availability });
+
+    // Check if item exists
+    const existing = await pool.query(`SELECT * FROM menu_item WHERE id = $1`, [
+      id,
+    ]);
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ error: "Menu item not found" });
+    }
+
+    // Build dynamic update query based on provided fields
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (name !== undefined) {
+      updates.push(`name = $${paramIndex++}`);
+      values.push(name);
+    }
+    if (price !== undefined) {
+      updates.push(`price = $${paramIndex++}`);
+      values.push(price);
+    }
+    if (category !== undefined) {
+      updates.push(`category = $${paramIndex++}`);
+      values.push(category);
+    }
+    if (availability !== undefined) {
+      updates.push(`availability = $${paramIndex++}`);
+      values.push(availability);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: "No fields provided for update" });
+    }
+
+    values.push(id);
+
+    const result = await pool.query<MenuItem>(
+      `UPDATE menu_item SET ${updates.join(
+        ", "
+      )} WHERE id = $${paramIndex} RETURNING *`,
+      values
+    );
+
+    console.log(`  [OK] Menu item updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating menu item:`, err);
+    res.status(500).json({ error: "Failed to update menu item" });
+  }
+});
+
 // Delete item
 router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
@@ -224,7 +288,7 @@ router.get("/:id/ingredients", async (req, res) => {
   try {
     const result = await pool.query(
       `
-      SELECT 
+      SELECT
         i.name,
         i.category,
         i.unit,

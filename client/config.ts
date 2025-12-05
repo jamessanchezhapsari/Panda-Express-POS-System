@@ -26,6 +26,7 @@ export const API_ENDPOINTS = {
     CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
     REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
     EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}/edit`,
+    DELETE: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     SEARCH: (params: {
       order_id?: string;
       date_from?: string;
@@ -46,6 +47,7 @@ export const API_ENDPOINTS = {
     ALL: `${API_BASE_URL}/api/menu-items`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
     CREATE: `${API_BASE_URL}/api/menu-items`,
+    UPDATE: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
     UPDATE_PRICE: (id: string | number) =>
       `${API_BASE_URL}/api/menu-items/${id}/price`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/menu-items/${id}`,
@@ -58,6 +60,7 @@ export const API_ENDPOINTS = {
     ALL: `${API_BASE_URL}/api/inventory`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/inventory/${id}`,
     CREATE: `${API_BASE_URL}/api/inventory`,
+    UPDATE: (id: string | number) => `${API_BASE_URL}/api/inventory/${id}`,
     UPDATE_QUANTITY: (id: string | number) =>
       `${API_BASE_URL}/api/inventory/${id}/quantity`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/inventory/${id}`,
@@ -84,6 +87,10 @@ export const API_ENDPOINTS = {
     UPDATE_MENU_AVAILABILITY: (id: string | number) =>
       `${API_BASE_URL}/api/manager/menu-item/${id}/availability`,
     INSERT_EMPLOYEE: `${API_BASE_URL}/api/manager/employee/insert`,
+    GET_EMPLOYEE: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/employees/${id}`,
+    UPDATE_EMPLOYEE: (id: string | number) =>
+      `${API_BASE_URL}/api/manager/employee/${id}`,
     UPDATE_EMPLOYEE_ROLE: (id: string | number) =>
       `${API_BASE_URL}/api/manager/employee/${id}/role`,
     DELETE_EMPLOYEE: (id: string | number) =>

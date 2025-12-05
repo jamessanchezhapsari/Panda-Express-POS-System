@@ -295,6 +295,104 @@ router.get("/employees/", async (req, res) => {
   }
 });
 
+// Get single employee by ID
+router.get("/employees/:id", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get employee by ID`);
+
+  try {
+    const { id } = req.params;
+    console.log(`  Employee ID: ${id}`);
+
+    const result = await pool.query<Employee>(
+      `SELECT e.id, e.name, e.role FROM employee e
+       WHERE e.id = $1 AND e.active = TRUE`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Employee not found`);
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    console.log(`  [OK] Employee found: ${result.rows[0].name}`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching employee:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch employee" });
+  }
+});
+
+// Full update of employee (manager/admin only)
+router.put("/employee/:id", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Full update employee`);
+
+  try {
+    const { id } = req.params;
+    const { name, role } = req.body;
+
+    console.log(`  Employee ID: ${id}`);
+    console.log(`  Update data:`, { name, role });
+
+    // Check if employee exists
+    const existing = await pool.query(
+      `SELECT * FROM employee WHERE id = $1 AND active = TRUE`,
+      [id]
+    );
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    // Build dynamic update query
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (name !== undefined) {
+      updates.push(`name = $${paramIndex++}`);
+      values.push(name);
+    }
+    if (role !== undefined) {
+      updates.push(`role = $${paramIndex++}`);
+      values.push(role);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: "No fields provided for update" });
+    }
+
+    values.push(id);
+
+    const result = await pool.query<Employee>(
+      `UPDATE employee SET ${updates.join(
+        ", "
+      )} WHERE id = $${paramIndex} AND active = TRUE RETURNING id, name, role`,
+      values
+    );
+
+    // Also update app_user if role changed
+    if (role !== undefined) {
+      await pool.query(`UPDATE app_user SET role = $1 WHERE employee_id = $2`, [
+        role,
+        id,
+      ]);
+    }
+
+    // Broadcast employee update
+    broadcastEmployeeUpdate();
+
+    console.log(`  [OK] Employee updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating employee:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update employee" });
+  }
+});
+
 // Get sales by day
 router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
   try {

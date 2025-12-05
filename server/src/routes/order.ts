@@ -1102,6 +1102,73 @@ router.patch("/:id/edit", async (req, res) => {
   }
 });
 
+// Delete order from history (manager/admin only) - hard delete
+router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Delete order from history`);
+
+  const client = await pool.connect();
+
+  try {
+    const { id } = req.params;
+    console.log(`  Order ID: ${id}`);
+
+    // Check if order exists
+    const orderResult = await client.query(
+      `SELECT * FROM "order" WHERE id = $1`,
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    await client.query("BEGIN");
+
+    // Delete related records in order (foreign key constraints)
+    // Delete combo items first
+    await client.query(
+      `DELETE FROM combo_item WHERE combo_id IN (SELECT id FROM order_combo WHERE order_id = $1)`,
+      [id]
+    );
+
+    // Delete order combos
+    await client.query(`DELETE FROM order_combo WHERE order_id = $1`, [id]);
+
+    // Delete order items (if any)
+    await client.query(`DELETE FROM order_item WHERE order_id = $1`, [id]);
+
+    // Delete payments
+    await client.query(`DELETE FROM payment WHERE order_id = $1`, [id]);
+
+    // Finally delete the order
+    await client.query(`DELETE FROM "order" WHERE id = $1`, [id]);
+
+    await client.query("COMMIT");
+
+    console.log(`  [OK] Order deleted successfully`);
+    res.json({
+      success: true,
+      message: "Order deleted successfully",
+      order_id: id,
+    });
+
+    // Broadcast updates
+    broadcastUnfinishedOrders().catch((e) =>
+      console.error("[WS] Broadcast error:", e)
+    );
+    broadcastRecentOrders().catch((e) =>
+      console.error("[WS] Broadcast recent orders error:", e)
+    );
+  } catch (error: any) {
+    await client.query("ROLLBACK");
+    console.error(`  [ERROR] Error deleting order:`, error);
+    res.status(500).json({ error: error.message || "Failed to delete order" });
+  } finally {
+    client.release();
+  }
+});
+
 // Get order by ID (catch-all parameterized route should come last)
 router.get("/:id", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();
