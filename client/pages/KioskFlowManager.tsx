@@ -196,6 +196,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
+  const [orderId, setOrderId] = useState<number | undefined>(undefined);
   const [showUpsell, setShowUpsell] = useState(true);
   const [pointsEarned, setPointsEarned] = useState(0);
   const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
@@ -743,6 +744,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       const earned = data.points_earned || Math.round(subtotal * 100 || 0);
 
       setOrderNumber(newOrderNumber);
+      setOrderId(data.order_id);
       setPointsEarned(earned);
       setCheckoutOpen(false);
       setSuccessOpen(true);
@@ -756,8 +758,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }
 
       console.log(`[KioskFlowManager] Order success! Points earned: ${earned}`);
-      // Redirect to home after 12 seconds
-      const timeoutDuration = 12000;
+      // Redirect after timeout: 25 seconds for guests (to allow login), 12 seconds for logged-in users
+      const timeoutDuration = customer ? 12000 : 25000;
       const redirectTimeout = setTimeout(async () => {
         console.log(`[KioskFlowManager] ${timeoutDuration/1000} second timeout on success screen - redirecting to home and logging off`);
         setCart([]);
@@ -917,6 +919,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         open={successOpen}
         onClose={handleStartNewOrder}
         orderNumber={orderNumber}
+        orderId={orderId}
         estimatedTime={15}
         customerName={customer?.full_name.split(" ")[0]}
         pointsEarned={pointsEarned}

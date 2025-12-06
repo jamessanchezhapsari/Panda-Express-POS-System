@@ -1206,4 +1206,101 @@ router.get("/:id", requireAuth(), async (req, res) => {
   }
 });
 
+// Claim points for an order retroactively (kiosk guest orders)
+router.patch("/:id/claim-points", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Claim points for order`);
+
+  const { id } = req.params;
+  console.log(`  Order ID: ${id}`);
+
+  // Check for customer authentication via c_tok cookie
+  const token = req.cookies?.c_tok;
+  if (!token) {
+    console.log(`  [FAIL] No customer token found`);
+    return res.status(401).json({ error: "Customer authentication required" });
+  }
+
+  let customerId: number;
+  try {
+    const jwt = await import("jsonwebtoken");
+    const decoded = jwt.verify(token, process.env.AUTH_SECRET!) as any;
+    customerId = decoded.id;
+    console.log(`  Customer ID from token: ${customerId}`);
+  } catch (error) {
+    console.log(`  [FAIL] Invalid customer token`);
+    return res.status(401).json({ error: "Invalid customer token" });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    console.log(`  [OK] Transaction started`);
+
+    // 1. Validate order exists and has no customer_id
+    const orderResult = await client.query(
+      'SELECT id, total_price, customer_id FROM "order" WHERE id = $1',
+      [id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      console.log(`  [FAIL] Order not found`);
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderResult.rows[0];
+    console.log(
+      `  Order found - Total: $${order.total_price}, Customer ID: ${order.customer_id}`
+    );
+
+    if (order.customer_id !== null) {
+      await client.query("ROLLBACK");
+      console.log(
+        `  [FAIL] Order already associated with customer ${order.customer_id}`
+      );
+      return res.status(400).json({
+        error: "Order already associated with a customer account",
+      });
+    }
+
+    // 2. Update order with customer_id
+    await client.query('UPDATE "order" SET customer_id = $1 WHERE id = $2', [
+      customerId,
+      id,
+    ]);
+    console.log(`  [OK] Order updated with customer_id ${customerId}`);
+
+    // 3. Calculate and award points (100 points per dollar)
+    const pointsEarned = Math.round(order.total_price * 100);
+    console.log(`  Calculated points: ${pointsEarned}`);
+
+    const pointsResult = await client.query(
+      "UPDATE app_user2 SET points = points + $1 WHERE user_id = $2 RETURNING points",
+      [pointsEarned, customerId]
+    );
+
+    const totalPoints = pointsResult.rows[0].points;
+    console.log(`  [OK] Points awarded. New total: ${totalPoints}`);
+
+    await client.query("COMMIT");
+    console.log(`  [OK] Transaction committed`);
+
+    res.json({
+      success: true,
+      order_id: parseInt(id),
+      points_earned: pointsEarned,
+      total_points: totalPoints,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error(`  [ERROR] Error claiming points:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    res.status(500).json({ error: "Failed to claim points" });
+  } finally {
+    client.release();
+  }
+});
+
 export default router;
