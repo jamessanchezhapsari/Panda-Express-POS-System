@@ -65,15 +65,10 @@ function SheetContent({
 }) {
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const accessibilityClasses = `kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`;
-  const defaultSizing = {
-    right: "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
-    left: "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
-    top: "inset-x-0 top-0 h-auto border-b",
-    bottom: "inset-x-0 bottom-0 h-auto border-t",
-  } as const;
+  // Center all sheets for zoom animation like dialogs
   const sizingClasses = fullPage
     ? "inset-0 h-full w-full max-w-none sm:max-w-none border-none"
-    : defaultSizing[side];
+    : "top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] h-auto w-3/4 sm:max-w-sm border";
 
   return (
     <SheetPortal>
@@ -81,7 +76,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 flex flex-col gap-4 shadow-lg duration-250 transition-all",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 flex flex-col gap-4 shadow-lg duration-300 transition-all rounded-lg",
           sizingClasses,
           className,
         )}
