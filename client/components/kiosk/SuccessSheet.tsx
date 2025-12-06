@@ -24,6 +24,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "minutes": { es: "minutos", fr: "minutes", zh: "分钟" },
   "Pickup Instructions": { es: "Instrucciones de Recogida", fr: "Instructions de Retrait", zh: "取货说明" },
   "Please wait for your order number to be called. Pick up your order at the counter when ready.": { es: "Por favor espera a que se llame tu número de pedido. Recoge tu pedido en el mostrador cuando esté listo.", fr: "Veuillez attendre que votre numéro de commande soit appelé. Récupérez votre commande au comptoir quand elle est prête.", zh: "请等待您的订单号被叫出。准备好后在柜台取货。" },
+  "Sign in to claim your points!": { es: "¡Inicia sesión para reclamar tus puntos!", fr: "Connectez-vous pour réclamer vos points!", zh: "登录以领取您的积分！" },
   "Create an account to collect your points!": { es: "¡Crea una cuenta para recoger tus puntos!", fr: "Créez un compte pour collecter vos points!", zh: "创建帐户以收集您的积分！" },
   "Sign in to claim your points": { es: "Inicia sesión para reclamar tus puntos", fr: "Connectez-vous pour réclamer vos points", zh: "登录以领取您的积分" },
   "Email": { es: "Correo Electrónico", fr: "E-mail", zh: "电子邮件" },
@@ -326,12 +327,9 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
               {!customerName && !loginSuccess && pointsEarned && (
                 <div className="flex items-center">
                   <Card className="p-6 w-full border-2 border-green-200 bg-green-50">
-                    <h3 className="text-xl font-bold mb-3 text-green-800 text-center">
-                      {translateDynamicString("Create an account to collect your points!", currentLang).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
+                    <h3 className="text-xl font-bold mb-4 text-green-800 text-center">
+                      {translateDynamicString("Sign in to claim your points!", currentLang).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
                     </h3>
-                    <p className="text-muted-foreground text-sm mb-4 text-center">
-                      {translateDynamicString("Sign in to claim your points", currentLang)}
-                    </p>
 
                     <form onSubmit={handleLogin} className="space-y-3">
                       <div className="relative">
