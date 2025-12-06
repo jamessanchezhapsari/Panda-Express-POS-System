@@ -313,7 +313,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       />
 
       <button
-        className="get-help-button"
+        className={`get-help-button ${itemCount > 0 ? 'with-cart' : ''}`}
         onClick={() => {
           if (!textToSpeechEnabled) {
             setShowGetHelpModal(true);
