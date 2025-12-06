@@ -19,5 +19,6 @@ export const API_BASE_URL = envBaseUrl && envBaseUrl.length > 0 ? envBaseUrl : d
 
 export const API_ENDPOINTS = {
   WEATHER: '/api/weather',
+  QR_CLAIM: '/api/customer/qr-login/claim',
 } as const;
 

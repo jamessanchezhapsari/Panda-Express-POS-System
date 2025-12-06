@@ -91,6 +91,26 @@ Only proceed to Phase 3 once secure storage survives an app restart and both but
 - [ ] Choosing “Don’t ask again” reveals the **Open Android Settings** button.
 - [ ] App remembers permission state when returning to the screen.
 
+---
+
+## Phase 6 – QR Scanner Implementation
+
+- [ ] Camera feed fills the screen with a translucent viewfinder square.
+- [ ] When the QR area is inside the frame, the scanner triggers haptic feedback.
+- [ ] Duplicate scans are debounced (no rapid repeated triggers).
+- [ ] “Scan kiosk QR” overlay updates to “Linked!” after a successful scan.
+- [ ] Pressing **Back to home** returns to the tabs layout.
+
+---
+
+## Phase 7 – QR Login Claim API
+
+- [ ] Scanning a valid kiosk QR code calls `POST /api/customer/qr-login/claim` and shows “Kiosk linked!”.
+- [ ] Expired code → “This QR code expired. Refresh on the kiosk.” message.
+- [ ] Already-claimed code → “Someone already claimed this code.”
+- [ ] Logged out while scanning → “Sign in required” screen appears.
+- [ ] After a successful claim, the kiosk web app logs into the user automatically.
+
 ## Get a fresh project
 
 When you're ready, run:
