@@ -57,7 +57,7 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
   }, [open, textToSpeechEnabled, orderNumber, estimatedTime, speak, currentLang]);
   return (
     <Sheet open={open} onOpenChange={() => {}}>
-      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none overflow-y-auto`} style={{ maxHeight: '100vh' }}> 
+      <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-2xl p-0 flex flex-col pointer-events-none overflow-y-auto`} style={{ maxHeight: '100vh' }}>
         <SheetTitle className="sr-only">{translateDynamicString("Order Confirmed", currentLang)}</SheetTitle>
         <SheetDescription className="sr-only">
           {translateDynamicString("Your order has been confirmed and will be ready in minutes", currentLang)}
@@ -75,14 +75,14 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
               <Check className="w-20 h-20 text-green-600" strokeWidth={3} />
             </div>
 
-            <h2 className="mb-6 text-5xl font-bold">{translateDynamicString("Order Confirmed!", currentLang)}</h2> currentLang)}</h2>
+            <h2 className="mb-6 text-5xl font-bold">{translateDynamicString("Order Confirmed!", currentLang)}</h2>
             {customerName && pointsEarned !== undefined ? (
               <p className="text-muted-foreground text-xl mb-10">
-                {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${customerName}`).replace("points", `${pointsEarned} points")}
+                {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${customerName}`).replace("points", `${pointsEarned} points`)}
               </p>
             ) : (
               <p className="text-muted-foreground text-xl mb-10">
-                {translateDynamicString("Thank you for your order. You could have earned points by signing in!", currentLang).replace("points", `${pointsEarned || 0} points")}
+                {translateDynamicString("Thank you for your order. You could have earned points by signing in!", currentLang).replace("points", `${pointsEarned || 0} points`)}
               </p>
             )}
 
@@ -114,4 +114,3 @@ export function SuccessSheet({ open, onClose, orderNumber, estimatedTime, custom
     </Sheet>
   );
 }
-
