@@ -7,10 +7,12 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 import { API_BASE_URL } from "../../config";
 import AccessibilityDialog from "./AccessibilityDialog";
+import { HomeConfirmationDialog } from "./HomeConfirmationDialog";
 
 interface KioskHeaderProps {
   onHome?: () => void;
   showHomeButton?: boolean;
+  hasCart?: boolean;
 }
 
 const availableLanguages = [
@@ -20,13 +22,14 @@ const availableLanguages = [
   { code: "zh", label: "中文" },
 ];
 
-export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps) {
+export function KioskHeader({ onHome, showHomeButton = false, hasCart = false }: KioskHeaderProps) {
   const { customer, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const [showDropdown, setShowDropdown] = useState(false);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
+  const [showHomeConfirmation, setShowHomeConfirmation] = useState(false);
 
   const handleHomeClick = async () => {
     // Reset language to English before going home
@@ -34,6 +37,15 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
     await setLanguage("en");
     if (customer) await logout();
     onHome?.();
+  };
+
+  const handleHomeButtonClick = () => {
+    // Show confirmation dialog if there's a cart, otherwise go directly home
+    if (hasCart) {
+      setShowHomeConfirmation(true);
+    } else {
+      handleHomeClick();
+    }
   };
 
   const handleLanguageSelect = async (langCode: string) => {
@@ -92,7 +104,7 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
               variant="outline"
               size="default"
               className="h-11 min-w-[44px] gap-2 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white"
-              onClick={handleHomeClick}
+              onClick={handleHomeButtonClick}
             >
               {customer ? (
                 <>
@@ -175,6 +187,13 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
           />
         </div>
       </div>
+
+      <HomeConfirmationDialog
+        open={showHomeConfirmation}
+        onConfirm={handleHomeClick}
+        onCancel={() => setShowHomeConfirmation(false)}
+        hasCart={hasCart}
+      />
     </header>
   );
 }

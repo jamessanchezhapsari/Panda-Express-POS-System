@@ -254,6 +254,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       <KioskHeader
         onHome={onBackToGateway}
         showHomeButton
+        hasCart={cart.length > 0}
       />
 
       {customer && (
