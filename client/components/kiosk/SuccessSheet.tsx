@@ -10,7 +10,7 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
-import { BASE } from "../../config";
+import { API_BASE_URL } from "../../config";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Order Confirmed": { es: "Pedido Confirmado", fr: "Commande Confirmée", zh: "订单已确认" },
@@ -129,7 +129,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
     setLoginError("");
 
     try {
-      const response = await fetch(`${BASE}/api/customer/login`, {
+      const response = await fetch(`${API_BASE_URL}/api/customer/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -172,7 +172,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
     const top = window.innerHeight / 2 - height / 2;
 
     const popup = window.open(
-      `${BASE}/api/customer/login/google`,
+      `${API_BASE_URL}/api/customer/login/google`,
       "googleSignIn",
       `width=${width},height=${height},top=${top},left=${left}`
     );
@@ -183,7 +183,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
 
         // Check if login was successful
         try {
-          const response = await fetch(`${BASE}/api/customer/me`, {
+          const response = await fetch(`${API_BASE_URL}/api/customer/me`, {
             credentials: "include",
           });
 
@@ -212,7 +212,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
     if (!orderId) return;
 
     try {
-      const response = await fetch(`${BASE}/api/order/${orderId}/claim-points`, {
+      const response = await fetch(`${API_BASE_URL}/api/order/${orderId}/claim-points`, {
         method: "PATCH",
         credentials: "include",
       });
