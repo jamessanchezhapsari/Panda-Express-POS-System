@@ -1,12 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 interface AccessibilityDialogProps {
   open: boolean;
@@ -94,18 +88,25 @@ export default function AccessibilityDialog({ open, onClose }: AccessibilityDial
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent
+    <div
+      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accessibility-dialog-title"
+    >
+      <div
         ref={dialogRef}
         className="bg-white rounded-3xl p-6 max-w-2xl w-full mx-8 shadow-2xl max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="overflow-y-auto flex-1 min-h-0 pr-2">
-          <DialogHeader>
-            <DialogTitle className="text-4xl font-bold text-black mb-6" data-i18n>
-              Accessibility Options
-            </DialogTitle>
-          </DialogHeader>
+          <h2 id="accessibility-dialog-title" className="text-4xl font-bold text-black mb-6" data-i18n>
+            Accessibility Options
+          </h2>
 
           <div className="space-y-4" role="group" aria-label="Accessibility settings">
 
@@ -278,7 +279,7 @@ export default function AccessibilityDialog({ open, onClose }: AccessibilityDial
             Close
           </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }

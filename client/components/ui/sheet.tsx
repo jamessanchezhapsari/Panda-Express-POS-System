@@ -65,10 +65,21 @@ function SheetContent({
 }) {
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const accessibilityClasses = `kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`;
-  // Center all sheets for zoom animation like dialogs
+  const slideAnimations = {
+    right: "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+    left: "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+    top: "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+    bottom: "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+  } as const;
+  const defaultSizing = {
+    right: "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
+    left: "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
+    top: "inset-x-0 top-0 h-auto border-b",
+    bottom: "inset-x-0 bottom-0 h-auto border-t",
+  } as const;
   const sizingClasses = fullPage
     ? "inset-0 h-full w-full max-w-none sm:max-w-none border-none"
-    : "top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] h-auto w-3/4 sm:max-w-sm border";
+    : defaultSizing[side];
 
   return (
     <SheetPortal>
@@ -76,9 +87,8 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background fixed z-50 flex flex-col gap-4 shadow-lg rounded-lg",
-          "data-[state=open]:animate-sheet-zoom-in",
-          "data-[state=closed]:animate-sheet-zoom-out",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+          slideAnimations[side],
           sizingClasses,
           className,
         )}
