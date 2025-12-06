@@ -65,12 +65,6 @@ function SheetContent({
 }) {
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const accessibilityClasses = `kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`;
-  const slideAnimations = {
-    right: "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
-    left: "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
-    top: "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
-    bottom: "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-  } as const;
   const defaultSizing = {
     right: "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
     left: "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
@@ -87,8 +81,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
-          slideAnimations[side],
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed z-50 flex flex-col gap-4 shadow-lg duration-250 transition-all",
           sizingClasses,
           className,
         )}

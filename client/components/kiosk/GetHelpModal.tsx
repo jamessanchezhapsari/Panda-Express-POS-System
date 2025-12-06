@@ -2,6 +2,13 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -243,26 +250,23 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
     }
   }, [textToSpeechEnabled, speak, currentLang]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center get-help-modal"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       {state === "initial" && (
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 text-center shadow-2xl">
-            <img
-              src={helpPandaImage}
-              alt="Panda mascot"
-              className="w-48 h-48 mx-auto mb-6 object-contain"
-            />
-            <h2 className="text-3xl font-bold text-gray-900 mb-4" data-i18n>
+        <DialogContent className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 text-center shadow-2xl">
+          <img
+            src={helpPandaImage}
+            alt="Panda mascot"
+            className="w-48 h-48 mx-auto mb-6 object-contain"
+          />
+          <DialogHeader>
+            <DialogTitle className="text-3xl font-bold text-gray-900 mb-4" data-i18n>
               Need Assistance?
-            </h2>
-            <p className="text-lg text-gray-600 mb-8" data-i18n>
+            </DialogTitle>
+            <DialogDescription className="text-lg text-gray-600 mb-8" data-i18n>
               Tap the button below to call for help. A team member will assist you shortly.
-            </p>
+            </DialogDescription>
+          </DialogHeader>
             <div className="flex gap-4">
               <Button
                 onClick={() => handleTTSButtonClick("cancel", "Cancel", () => {
@@ -281,45 +285,47 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
                 <span data-i18n>Call for Help</span>
               </Button>
             </div>
-          </div>
-        )}
+        </DialogContent>
+      )}
 
-        {state === "help-coming" && (
-          <div
-            className="w-full h-full flex items-center justify-center cursor-pointer help-flashing-bg"
-            onClick={handleHelpScreenClick}
-          >
-            <div className="bg-white rounded-3xl p-12 max-w-2xl w-full mx-4 text-center shadow-2xl help-flashing-content">
-              <img
-                src={helpPandaImage}
-                alt="Panda mascot"
-                className="w-64 h-64 mx-auto mb-8 object-contain"
-              />
-              <h1 className="text-5xl font-bold text-[#C8102E] mb-6 help-text-flash" data-i18n>
-                Help is on the way!
-              </h1>
-              <p className="text-xl text-gray-600" data-i18n>
-                A team member will be with you shortly.
-              </p>
-            </div>
-          </div>
-        )}
+      {state === "help-coming" && (
+        <DialogContent
+          className="bg-white rounded-3xl p-12 max-w-2xl w-full mx-4 text-center shadow-2xl help-flashing-content cursor-pointer"
+          onClick={handleHelpScreenClick}
+        >
+          <img
+            src={helpPandaImage}
+            alt="Panda mascot"
+            className="w-64 h-64 mx-auto mb-8 object-contain"
+          />
+          <DialogHeader>
+            <DialogTitle className="text-5xl font-bold text-[#C8102E] mb-6 help-text-flash" data-i18n>
+              Help is on the way!
+            </DialogTitle>
+            <DialogDescription className="text-xl text-gray-600" data-i18n>
+              A team member will be with you shortly.
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      )}
 
-        {state === "credentials" && (
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
-            <div className="text-center mb-6">
-              <img
-                src={helpPandaImage}
-                alt="Panda mascot"
-                className="w-24 h-24 mx-auto mb-4 object-contain"
-              />
-              <h2 className="text-2xl font-bold text-gray-900">
+      {state === "credentials" && (
+        <DialogContent className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
+          <div className="text-center mb-6">
+            <img
+              src={helpPandaImage}
+              alt="Panda mascot"
+              className="w-24 h-24 mx-auto mb-4 object-contain"
+            />
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-bold text-gray-900">
                 Employee Authentication
-              </h2>
-              <p className="text-gray-600 mt-2">
+              </DialogTitle>
+              <DialogDescription className="text-gray-600 mt-2">
                 Enter your credentials to dismiss the help request.
-              </p>
-            </div>
+              </DialogDescription>
+            </DialogHeader>
+          </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
@@ -373,8 +379,8 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
                 </Button>
               </div>
             </form>
-          </div>
-        )}
-      </div>
+        </DialogContent>
+      )}
+    </Dialog>
   );
 }
