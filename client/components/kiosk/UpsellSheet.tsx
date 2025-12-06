@@ -61,11 +61,11 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
-  
+
   // Track click state for TTS double-click behavior
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
-  
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -140,7 +140,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
       onSkip();
     }
   };
-  
+
   const title = isALaCarte ? "Want More Food?" : "Upgrade Your Order?";
   const subtitle = isALaCarte ? "Get a combo meal!" : "Upgrade to";
 
@@ -159,7 +159,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                 {translateDynamicString("Choose your combo", currentLang)}
               </p>
             )}
-            
+
             <div className="space-y-4">
               {upgradeOptions.map((option) => (
                 <Card key={option.comboType} className="overflow-hidden border-2 hover:border-primary transition-colors">
@@ -179,7 +179,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                         <Badge className="w-fit mb-2 bg-destructive text-destructive-foreground">
                           {translateDynamicString("Special Offer", currentLang)}
                         </Badge>
-                        
+
                         <h3 className="text-2xl mb-2">{option.name}</h3>
                         <p className="text-muted-foreground mb-4">{option.description}</p>
                       </div>
@@ -196,7 +196,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                             {translateDynamicString("more", currentLang)}
                           </div>
                         </div>
-                        <Button 
+                        <Button
                           size="lg"
                           className="h-16 px-8 text-lg font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all"
                           onClick={() => handleUpgradeWithTTS(option.comboType, option.priceDifference)}
@@ -211,7 +211,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
             </div>
 
             <div className="mt-8 border-t-2 pt-6">
-              <Button 
+              <Button
                 variant="outline"
                 size="lg"
                 className="w-full h-16 text-xl font-semibold border-2 hover:bg-muted shadow-md hover:shadow-lg active:scale-95 transition-all"
@@ -226,4 +226,3 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
     </Sheet>
   );
 }
-

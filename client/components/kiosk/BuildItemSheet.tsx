@@ -29,6 +29,8 @@ interface BuildItemSheetProps {
   onClose: () => void;
   comboType: "bowl" | "plate" | "bigger-plate" | "family-meal";
   onAddToCart: (selections: ComboSelection) => void;
+  prePopulatedSides?: Product[];
+  prePopulatedEntrees?: Product[];
 }
 
 export interface ComboSelection {
@@ -94,7 +96,7 @@ function getTranslatedProductName(productName: string, lang: string): string {
   return productName;
 }
 
-export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildItemSheetProps) {
+export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopulatedSides, prePopulatedEntrees }: BuildItemSheetProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedSides, setSelectedSides] = useState<Product[]>([]);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
@@ -117,6 +119,20 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
     colorBlindMode ? "color-blind" : "",
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
+
+  // Pre-populate selections when opening with upgrade data
+  useEffect(() => {
+    if (open && (prePopulatedSides || prePopulatedEntrees)) {
+      if (prePopulatedSides && prePopulatedSides.length > 0) {
+        setSelectedSides(prePopulatedSides);
+        // If side is pre-populated, skip to entrees step
+        setStep(2);
+      }
+      if (prePopulatedEntrees && prePopulatedEntrees.length > 0) {
+        setSelectedEntrees(prePopulatedEntrees);
+      }
+    }
+  }, [open, prePopulatedSides, prePopulatedEntrees]);
 
   // Load menu items and combo types on mount
   useEffect(() => {
@@ -216,12 +232,12 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
 
   // Check if we're in Half & Half mode
   const isHalfAndHalf = (comboConfig.num_sides ?? 1) <= 1 && selectedSides.length === 2;
-  
+
   const handleSelectSide = (side: Product) => {
     // If TTS is disabled, perform action immediately
     if (!textToSpeechEnabled) {
       const maxSides = comboConfig.num_sides ?? 1;
-      
+
       if (maxSides <= 1) {
         // Check if this side is already selected
         const existingIndex = selectedSides.findIndex(s => s.id === side.id);
@@ -634,10 +650,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart }: BuildI
                         )}
                       </div>
                       <p className="text-muted-foreground text-xs">
-                        {comboConfig.num_sides > 1 
-                          ? `${comboConfig.num_sides} selections required` 
+                        {comboConfig.num_sides > 1
+                          ? `${comboConfig.num_sides} selections required`
                           : translateDynamicString(
-                              selectedSides.length === 0 
+                              selectedSides.length === 0
                                 ? "Select 1 side or tap 2 different sides for Half & Half"
                                 : selectedSides.length === 1
                                   ? "Tap another side for Half & Half, or continue with full side"
