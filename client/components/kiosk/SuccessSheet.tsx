@@ -11,7 +11,7 @@ import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { API_BASE_URL } from "../../config";
-import { CustomerRegistrationDialog } from "./CustomerRegistrationDialog";
+import { CustomerRegistrationDialog } from "../CustomerRegistrationDialog";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Order Confirmed": { es: "Pedido Confirmado", fr: "Commande Confirmée", zh: "订单已确认" },
