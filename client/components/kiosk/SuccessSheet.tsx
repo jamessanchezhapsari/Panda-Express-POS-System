@@ -251,166 +251,168 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
           {translateDynamicString("Your order has been confirmed and will be ready in minutes", currentLang)}
         </SheetDescription>
 
-        <div className="border-b p-6">
+        <div className="border-b p-4">
           <div className="flex items-center justify-center">
-            <img src={pandaLogo} alt="Panda Express" className="w-40 h-auto object-contain mx-auto" />
+            <img src={pandaLogo} alt="Panda Express" className="w-32 h-auto object-contain mx-auto" />
           </div>
         </div>
 
-        <ScrollArea className="flex-1">
-          <div className="flex items-center justify-center p-8">
-            <div className="max-w-xl w-full text-center">
-              {/* Success Icon */}
-              <div className="w-36 h-36 mx-auto mb-10 rounded-full bg-green-100 flex items-center justify-center shadow-lg">
-                <Check className="w-20 h-20 text-green-600" strokeWidth={3} />
-              </div>
+        <div className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
+          <div className="max-w-4xl w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-              <h2 className="mb-6 text-5xl font-bold">{translateDynamicString("Order Confirmed!", currentLang)}</h2>
+              {/* Left Column - Order Info */}
+              <div className="text-center lg:text-left space-y-4">
+                {/* Success Icon */}
+                <div className="w-24 h-24 mx-auto lg:mx-0 mb-4 rounded-full bg-green-100 flex items-center justify-center shadow-lg">
+                  <Check className="w-14 h-14 text-green-600" strokeWidth={3} />
+                </div>
 
-              {loginSuccess ? (
-                <p className="text-muted-foreground text-xl mb-10">
-                  {translateDynamicString("Account created! You earned points!", currentLang).replace("points", `${claimedPoints || pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
-                  {customer && (
-                    <span className="block mt-2 text-lg">
-                      {translateDynamicString("Total Points", currentLang)}: {customer.points}
-                    </span>
-                  )}
-                </p>
-              ) : customerName && pointsEarned !== undefined ? (
-                <p className="text-muted-foreground text-xl mb-10">
-                  {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${customerName}`).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
-                </p>
-              ) : (
-                <p className="text-muted-foreground text-xl mb-10">
-                  {translateDynamicString("Thank you for your order. You could have earned points by signing in!", currentLang).replace("points", `${pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
-                </p>
-              )}
+                <h2 className="text-3xl font-bold">{translateDynamicString("Order Confirmed!", currentLang)}</h2>
 
-              {/* Order Number Card */}
-              <Card className="p-10 mb-10 shadow-md">
-                <div className="space-y-8">
-                  <div>
-                    <p className="text-muted-foreground mb-3 text-lg">{translateDynamicString("Order Number", currentLang)}</p>
-                    <h1 className="text-8xl font-bold tracking-wider">#{orderNumber}</h1>
-                  </div>
+                {loginSuccess ? (
+                  <p className="text-muted-foreground text-base">
+                    {translateDynamicString("Account created! You earned points!", currentLang).replace("points", `${claimedPoints || pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
+                    {customer && (
+                      <span className="block mt-1 font-semibold">
+                        {translateDynamicString("Total Points", currentLang)}: {customer.points}
+                      </span>
+                    )}
+                  </p>
+                ) : customerName && pointsEarned !== undefined ? (
+                  <p className="text-muted-foreground text-base">
+                    {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${customerName}`).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground text-base">
+                    {translateDynamicString("Thank you for your order. You could have earned points by signing in!", currentLang).replace("points", `${pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
+                  </p>
+                )}
 
-                  <div className="flex flex-wrap items-center justify-center gap-4 text-xl">
-                    <Clock className="w-7 h-7 text-muted-foreground" />
+                {/* Order Number Card */}
+                <Card className="p-6">
+                  <p className="text-muted-foreground mb-2 text-sm">{translateDynamicString("Order Number", currentLang)}</p>
+                  <h1 className="text-5xl font-bold tracking-wider mb-4">#{orderNumber}</h1>
+                  <div className="flex items-center justify-center lg:justify-start gap-2 text-base">
+                    <Clock className="w-5 h-5 text-muted-foreground" />
                     <span className="font-medium">{translateDynamicString("Estimated time", currentLang)}: {estimatedTime} {translateDynamicString("minutes", currentLang)}</span>
                   </div>
-                </div>
-              </Card>
-
-              {/* Guest Login Section */}
-              {!customerName && !loginSuccess && pointsEarned && (
-                <Card className="p-8 mb-10 border-2 border-green-200 bg-green-50">
-                  <h3 className="text-2xl font-bold mb-4 text-green-800">
-                    {translateDynamicString("Create an account to collect your points!", currentLang).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
-                  </h3>
-                  <p className="text-muted-foreground text-lg mb-6">
-                    {translateDynamicString("Sign in to claim your points", currentLang)}
-                  </p>
-
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-muted-foreground" />
-                      <Input
-                        type="email"
-                        placeholder={translateDynamicString("Email", currentLang)}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="h-14 pl-14 text-lg"
-                        disabled={isLoggingIn}
-                      />
-                    </div>
-
-                    <div className="relative">
-                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-muted-foreground" />
-                      <Input
-                        type="password"
-                        placeholder={translateDynamicString("Password", currentLang)}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="h-14 pl-14 text-lg"
-                        disabled={isLoggingIn}
-                      />
-                    </div>
-
-                    {loginError && (
-                      <p className="text-red-600 text-sm">{loginError}</p>
-                    )}
-
-                    <Button
-                      type="submit"
-                      className="w-full h-14 text-xl"
-                      disabled={isLoggingIn}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleTTSClick("sign-in-btn", translateDynamicString("Sign In", currentLang), () => handleLogin());
-                      }}
-                    >
-                      {isLoggingIn ? (
-                        <>
-                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                          {translateDynamicString("Signing in...", currentLang)}
-                        </>
-                      ) : (
-                        translateDynamicString("Sign In", currentLang)
-                      )}
-                    </Button>
-
-                    <div className="relative my-6">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t"></div>
-                      </div>
-                      <div className="relative flex justify-center text-sm">
-                        <span className="bg-green-50 px-4 text-muted-foreground">
-                          {translateDynamicString("Or sign in with Google", currentLang)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full h-14 text-xl"
-                      disabled={isLoggingIn}
-                      onClick={() => handleTTSClick("google-btn", translateDynamicString("Or sign in with Google", currentLang), handleGoogleSignIn)}
-                    >
-                      <svg className="mr-2 h-6 w-6" viewBox="0 0 24 24">
-                        <path
-                          fill="currentColor"
-                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                        />
-                        <path
-                          fill="currentColor"
-                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                        />
-                        <path
-                          fill="currentColor"
-                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                        />
-                        <path
-                          fill="currentColor"
-                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                        />
-                      </svg>
-                      {translateDynamicString("Or sign in with Google", currentLang)}
-                    </Button>
-                  </form>
                 </Card>
-              )}
 
-              {/* Pickup Instructions */}
-              <Card className="p-8 bg-muted border-0">
-                <h4 className="mb-3 text-xl font-semibold">{translateDynamicString("Pickup Instructions", currentLang)}</h4>
-                <p className="text-muted-foreground text-lg leading-relaxed">
-                  {translateDynamicString("Please wait for your order number to be called. Pick up your order at the counter when ready.", currentLang)}
-                </p>
-              </Card>
+                {/* Pickup Instructions */}
+                <Card className="p-4 bg-muted border-0">
+                  <h4 className="mb-2 text-base font-semibold">{translateDynamicString("Pickup Instructions", currentLang)}</h4>
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {translateDynamicString("Please wait for your order number to be called. Pick up your order at the counter when ready.", currentLang)}
+                  </p>
+                </Card>
+              </div>
+
+              {/* Right Column - Login Section */}
+
+              {!customerName && !loginSuccess && pointsEarned && (
+                <div className="flex items-center">
+                  <Card className="p-6 w-full border-2 border-green-200 bg-green-50">
+                    <h3 className="text-xl font-bold mb-3 text-green-800 text-center">
+                      {translateDynamicString("Create an account to collect your points!", currentLang).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
+                    </h3>
+                    <p className="text-muted-foreground text-sm mb-4 text-center">
+                      {translateDynamicString("Sign in to claim your points", currentLang)}
+                    </p>
+
+                    <form onSubmit={handleLogin} className="space-y-3">
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                        <Input
+                          type="email"
+                          placeholder={translateDynamicString("Email", currentLang)}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="h-12 pl-12 text-base"
+                          disabled={isLoggingIn}
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                        <Input
+                          type="password"
+                          placeholder={translateDynamicString("Password", currentLang)}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="h-12 pl-12 text-base"
+                          disabled={isLoggingIn}
+                        />
+                      </div>
+
+                      {loginError && (
+                        <p className="text-red-600 text-xs">{loginError}</p>
+                      )}
+
+                      <Button
+                        type="submit"
+                        className="w-full h-12 text-base"
+                        disabled={isLoggingIn}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleTTSClick("sign-in-btn", translateDynamicString("Sign In", currentLang), () => handleLogin());
+                        }}
+                      >
+                        {isLoggingIn ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            {translateDynamicString("Signing in...", currentLang)}
+                          </>
+                        ) : (
+                          translateDynamicString("Sign In", currentLang)
+                        )}
+                      </Button>
+
+                      <div className="relative my-4">
+                        <div className="absolute inset-0 flex items-center">
+                          <div className="w-full border-t"></div>
+                        </div>
+                        <div className="relative flex justify-center text-xs">
+                          <span className="bg-green-50 px-2 text-muted-foreground">
+                            {translateDynamicString("Or sign in with Google", currentLang)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full h-12 text-base"
+                        disabled={isLoggingIn}
+                        onClick={() => handleTTSClick("google-btn", translateDynamicString("Or sign in with Google", currentLang), handleGoogleSignIn)}
+                      >
+                        <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
+                          <path
+                            fill="currentColor"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          />
+                          <path
+                            fill="currentColor"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          />
+                          <path
+                            fill="currentColor"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                          />
+                          <path
+                            fill="currentColor"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                          />
+                        </svg>
+                        Google
+                      </Button>
+                    </form>
+                  </Card>
+                </div>
+              )}
             </div>
           </div>
-        </ScrollArea>
+        </div>
       </SheetContent>
     </Sheet>
   );
