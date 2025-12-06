@@ -12,6 +12,7 @@ import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { authFetch } from "../../../../utils/authFetch";
 import { translatePage } from "../../../../utils/translate";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
+import { CustomerRegistrationDialog } from "@/components/CustomerRegistrationDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const BUILD_TIME_GOOGLE_CLIENT_ID =
@@ -60,6 +61,7 @@ export function KioskHome() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [openSignIn, setOpenSignIn] = useState(false);
+  const [openRegister, setOpenRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
@@ -751,9 +753,55 @@ export function KioskHome() {
                 Sign in
               </button>
             </div>
+            <div className="text-center mt-4 text-sm">
+              <span className="text-gray-600" data-i18n>Don't have an account?</span>{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenSignIn(false);
+                  setOpenRegister(true);
+                  setErrMsg("");
+                  setEmail("");
+                  setPwd("");
+                }}
+                className="text-[#C8102E] hover:underline font-medium"
+                data-i18n
+              >
+                Create Account
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      <CustomerRegistrationDialog
+        open={openRegister}
+        onOpenChange={setOpenRegister}
+        onSuccess={(customer) => {
+          setCustomer(customer);
+          navigate(orderPath);
+        }}
+        onSwitchToLogin={() => {
+          setOpenRegister(false);
+          setOpenSignIn(true);
+        }}
+        translations={{
+          title: getTranslatedText("Create Account"),
+          description: getTranslatedText("Sign up for a rewards account to earn points with every purchase"),
+          fullNameLabel: getTranslatedText("Full Name"),
+          fullNamePlaceholder: getTranslatedText("Enter your full name"),
+          emailLabel: getTranslatedText("Email"),
+          emailPlaceholder: getTranslatedText("Enter your email"),
+          passwordLabel: getTranslatedText("Password"),
+          passwordPlaceholder: getTranslatedText("Enter password (min 8 characters)"),
+          confirmPasswordLabel: getTranslatedText("Confirm Password"),
+          confirmPasswordPlaceholder: getTranslatedText("Re-enter your password"),
+          createAccountButton: getTranslatedText("Create Account"),
+          creatingButton: getTranslatedText("Creating..."),
+          haveAccountText: getTranslatedText("Already have an account?"),
+          signInLink: getTranslatedText("Sign In"),
+        }}
+      />
     </div>
   );
 }

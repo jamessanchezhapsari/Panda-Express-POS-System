@@ -11,6 +11,7 @@ import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { API_BASE_URL } from "../../config";
+import { CustomerRegistrationDialog } from "./CustomerRegistrationDialog";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Order Confirmed": { es: "Pedido Confirmado", fr: "Commande Confirmée", zh: "订单已确认" },
@@ -35,6 +36,17 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Login failed. Please try again.": { es: "Error al iniciar sesión. Inténtalo de nuevo.", fr: "Échec de la connexion. Veuillez réessayer.", zh: "登录失败。请重试。" },
   "points": { es: "puntos", fr: "points", zh: "积分" },
   "Total Points": { es: "Puntos Totales", fr: "Points Totaux", zh: "总积分" },
+  "Don't have an account?": { es: "¿No tienes una cuenta?", fr: "Vous n'avez pas de compte?", zh: "还没有帐户？" },
+  "Create Account": { es: "Crear Cuenta", fr: "Créer un Compte", zh: "创建帐户" },
+  "Sign up for a rewards account to earn points with every purchase": { es: "Regístrate para obtener una cuenta de recompensas y ganar puntos con cada compra", fr: "Inscrivez-vous pour un compte de récompenses et gagnez des points à chaque achat", zh: "注册奖励帐户，每次购买都可赚取积分" },
+  "Full Name": { es: "Nombre Completo", fr: "Nom Complet", zh: "全名" },
+  "Enter your full name": { es: "Ingresa tu nombre completo", fr: "Entrez votre nom complet", zh: "输入您的全名" },
+  "Enter your email": { es: "Ingresa tu correo electrónico", fr: "Entrez votre e-mail", zh: "输入您的电子邮件" },
+  "Enter password (min 8 characters)": { es: "Ingresa la contraseña (mín. 8 caracteres)", fr: "Entrez le mot de passe (min 8 caractères)", zh: "输入密码（最少8个字符）" },
+  "Confirm Password": { es: "Confirmar Contraseña", fr: "Confirmer le Mot de Passe", zh: "确认密码" },
+  "Re-enter your password": { es: "Vuelve a ingresar tu contraseña", fr: "Ressaisissez votre mot de passe", zh: "重新输入您的密码" },
+  "Creating...": { es: "Creando...", fr: "Création...", zh: "创建中..." },
+  "Already have an account?": { es: "¿Ya tienes una cuenta?", fr: "Vous avez déjà un compte?", zh: "已经有帐户了？" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -64,6 +76,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
   const [loginError, setLoginError] = useState("");
   const [loginSuccess, setLoginSuccess] = useState(false);
   const [claimedPoints, setClaimedPoints] = useState(0);
+  const [showRegisterDialog, setShowRegisterDialog] = useState(false);
 
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -406,6 +419,18 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                         </svg>
                         Google
                       </Button>
+
+                      <div className="text-center mt-3 text-sm">
+                        <span className="text-muted-foreground">{translateDynamicString("Don't have an account?", currentLang)}</span>{" "}
+                        <button
+                          type="button"
+                          onClick={() => setShowRegisterDialog(true)}
+                          className="text-[#C8102E] hover:underline font-medium"
+                          disabled={isLoggingIn}
+                        >
+                          {translateDynamicString("Create Account", currentLang)}
+                        </button>
+                      </div>
                     </form>
                   </Card>
                 </div>
@@ -414,6 +439,35 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
           </div>
         </div>
       </SheetContent>
+
+      <CustomerRegistrationDialog
+        open={showRegisterDialog}
+        onOpenChange={setShowRegisterDialog}
+        onSuccess={async (customer) => {
+          setCustomer(customer);
+          if (orderId) {
+            await claimPoints(customer);
+          } else {
+            setLoginSuccess(true);
+          }
+        }}
+        translations={{
+          title: translateDynamicString("Create Account", currentLang),
+          description: translateDynamicString("Sign up for a rewards account to earn points with every purchase", currentLang),
+          fullNameLabel: translateDynamicString("Full Name", currentLang),
+          fullNamePlaceholder: translateDynamicString("Enter your full name", currentLang),
+          emailLabel: translateDynamicString("Email", currentLang),
+          emailPlaceholder: translateDynamicString("Enter your email", currentLang),
+          passwordLabel: translateDynamicString("Password", currentLang),
+          passwordPlaceholder: translateDynamicString("Enter password (min 8 characters)", currentLang),
+          confirmPasswordLabel: translateDynamicString("Confirm Password", currentLang),
+          confirmPasswordPlaceholder: translateDynamicString("Re-enter your password", currentLang),
+          createAccountButton: translateDynamicString("Create Account", currentLang),
+          creatingButton: translateDynamicString("Creating...", currentLang),
+          haveAccountText: translateDynamicString("Already have an account?", currentLang),
+          signInLink: translateDynamicString("Sign In", currentLang),
+        }}
+      />
     </Sheet>
   );
 }
