@@ -756,8 +756,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }
 
       console.log(`[KioskFlowManager] Order success! Points earned: ${earned}`);
-      // Redirect to home after 7 seconds (or 12 seconds if TTS is enabled)
-      const timeoutDuration = textToSpeechEnabled ? 12000 : 7000;
+      // Redirect to home after 12 seconds
+      const timeoutDuration = 12000;
       const redirectTimeout = setTimeout(async () => {
         console.log(`[KioskFlowManager] ${timeoutDuration/1000} second timeout on success screen - redirecting to home and logging off`);
         setCart([]);
