@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, Eye, Edit } from "lucide-react";
+import { Eye, Edit } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -32,14 +32,14 @@ export function EmployeeManagement({
   onSetSuccessMessage,
 }: EmployeeManagementProps) {
   const [showAddEmployeeDialog, setShowAddEmployeeDialog] = useState(false);
-  const [showUpdateRoleDialog, setShowUpdateRoleDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  //const [showUpdateRoleDialog, setShowUpdateRoleDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showDeleteEmployeeDialog, setShowDeleteEmployeeDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showViewEmployeeDialog, setShowViewEmployeeDialog] = useState(false);
   const [showEditEmployeeDialog, setShowEditEmployeeDialog] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [newEmployee, setNewEmployee] = useState({ name: "", role: "" });
-  const [newRole, setNewRole] = useState("");
-  const [editFormData, setEditFormData] = useState({ name: "", role: "" });
+  const [newEmployee, setNewEmployee] = useState({ name: "", role: "", password: "" });
+  //const [newRole, setNewRole] = useState("");
+  const [editFormData, setEditFormData] = useState({ name: "", role: "", password: "" });
   const [isFetchingEmployee, setIsFetchingEmployee] = useState(false);
 
   const handleViewEmployee = async (employeeId: number) => {
@@ -63,13 +63,13 @@ export function EmployeeManagement({
 
   const handleEditEmployee = (employee: Employee) => {
     setSelectedEmployee(employee);
-    setEditFormData({ name: employee.name, role: employee.role });
+    setEditFormData({ name: employee.name, role: employee.role, password: employee.password });
     setShowEditEmployeeDialog(true);
   };
 
   const handleSubmitEditEmployee = async () => {
     if (!selectedEmployee) return;
-    setIsLoading(true);
+    isLoading = true;
     try {
       const response = await authFetch(API_ENDPOINTS.MANAGER.UPDATE_EMPLOYEE(selectedEmployee.id), {
         method: "PUT",
@@ -87,11 +87,11 @@ export function EmployeeManagement({
       await onFetchEmployees();
       setShowEditEmployeeDialog(false);
       setSelectedEmployee(null);
-      setEditFormData({ name: "", role: "" });
+      setEditFormData({ name: "", role: "", password: "" });
     } catch (err) {
       onSetError(err instanceof Error ? err.message : "Error updating employee");
     } finally {
-      setIsLoading(false);
+      isLoading = false;
     }
   };
 
@@ -106,11 +106,12 @@ export function EmployeeManagement({
           </span>
         </div>
 
-        {error && (
+        {/* Redundant error message */}
+        {/* {error && (
           <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
             {error}
           </div>
-        )}
+        )} */}
 
         <ScrollArea className="h-[calc(100vh-280px)]">
           <Table>
@@ -187,12 +188,19 @@ export function EmployeeManagement({
               onChange={(e) => setNewEmployee({ ...newEmployee, role: e.target.value })}
             />
 
+            <Label>Password</Label>
+            <Input
+              placeholder="New Password"
+              value={newEmployee.password}
+              onChange={(e) => setNewEmployee({ ...newEmployee, password: e.target.value })}
+            />
+
             <div className="flex justify-end gap-2 pt-4">
               <Button
                 variant="outline"
                 onClick={() => {
                   setShowAddEmployeeDialog(false);
-                  setNewEmployee({ name: "", role: "" });
+                  setNewEmployee({ name: "", role: "", password: "" });
                 }}
               >
                 Cancel
@@ -200,8 +208,8 @@ export function EmployeeManagement({
               <Button
                 onClick={async () => {
                   try {
-                    if (!newEmployee.name || !newEmployee.role) {
-                      onSetError("Please provide both name and role");
+                    if (!newEmployee.name || !newEmployee.role || !newEmployee.password) {
+                      onSetError("Please provide complete info");
                       return;
                     }
 
@@ -217,7 +225,7 @@ export function EmployeeManagement({
                     onSetSuccessMessage("Employee added successfully!");
                     await onFetchEmployees();
                     setShowAddEmployeeDialog(false);
-                    setNewEmployee({ name: "", role: "" });
+                    setNewEmployee({ name: "", role: "", password: "" });
                   } catch (err) {
                     console.error(err);
                     onSetError(err instanceof Error ? err.message : "Error adding employee");
@@ -225,84 +233,6 @@ export function EmployeeManagement({
                 }}
               >
                 Add Employee
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Update Role Dialog */}
-      <Dialog
-        open={showUpdateRoleDialog.open}
-        onOpenChange={(o) => setShowUpdateRoleDialog({ open: o, id: null })}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Update Employee Role</DialogTitle>
-            <DialogDescription>Change the role of an existing employee</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <Label>Employee ID</Label>
-            <Input
-              type="number"
-              placeholder="e.g., 12345"
-              value={showUpdateRoleDialog.id || ""}
-              onChange={(e) =>
-                setShowUpdateRoleDialog({
-                  ...showUpdateRoleDialog,
-                  id: Number(e.target.value),
-                })
-              }
-            />
-
-            <Label>New Role</Label>
-            <Input
-              placeholder="e.g., manager, cashier"
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value)}
-            />
-
-            <div className="flex justify-end gap-2 pt-4">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowUpdateRoleDialog({ open: false, id: null });
-                  setNewRole("");
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={async () => {
-                  try {
-                    if (!showUpdateRoleDialog.id || !newRole) {
-                      onSetError("Please provide both employee ID and new role");
-                      return;
-                    }
-
-                    const res = await fetch(
-                      API_ENDPOINTS.MANAGER.UPDATE_EMPLOYEE_ROLE(showUpdateRoleDialog.id),
-                      {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        credentials: "include",
-                        body: JSON.stringify({ role: newRole }),
-                      }
-                    );
-
-                    if (!res.ok) throw new Error("Failed to update role");
-
-                    onSetSuccessMessage("Employee role updated successfully!");
-                    await onFetchEmployees();
-                    setShowUpdateRoleDialog({ open: false, id: null });
-                    setNewRole("");
-                  } catch (err) {
-                    console.error(err);
-                    onSetError(err instanceof Error ? err.message : "Error updating role");
-                  }
-                }}
-              >
-                Update Role
               </Button>
             </div>
           </div>
@@ -461,6 +391,15 @@ export function EmployeeManagement({
                 </SelectContent>
               </Select>
             </div>
+            <div>
+              <Label htmlFor="edit-password">Password</Label>
+              <Input
+                id="edit-password"
+                placeholder="New Password"
+                value={editFormData.password}
+                onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })}
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button
@@ -468,7 +407,7 @@ export function EmployeeManagement({
               onClick={() => {
                 setShowEditEmployeeDialog(false);
                 setSelectedEmployee(null);
-                setEditFormData({ name: "", role: "" });
+                setEditFormData({ name: "", role: "", password: "" });
               }}
               disabled={isLoading}
             >
