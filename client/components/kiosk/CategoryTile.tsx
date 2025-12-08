@@ -1,5 +1,5 @@
 import { Card } from "../ui/card";
-import { ImageWithFallback } from "../figma/ImageWithFallback";
+import { ImageWithFallback } from "../ui/image-with-fallback";
 
 interface CategoryTileProps {
   name: string;
