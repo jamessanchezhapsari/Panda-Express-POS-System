@@ -7,20 +7,21 @@ interface ItemCardProps {
   image: string;
   calories?: number;
   premium?: boolean;
+  premium_charge?: number;
   selected?: boolean;
   price?: number;
   onClick: () => void;
 }
 
-const PREMIUM_LABEL = "+$1.30";
-
-export function ItemCard({ name, displayName, image, calories, premium, selected, price, onClick }: ItemCardProps) {
+export function ItemCard({ name, displayName, image, calories, premium, premium_charge, selected, price, onClick }: ItemCardProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onClick();
     }
   };
+
+  const premiumLabel = premium ? `+$${(premium_charge || 1.3).toFixed(2)}` : '';
 
   return (
     <Card
@@ -34,7 +35,7 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
       tabIndex={0}
       role="button"
       aria-pressed={selected}
-      aria-label={`${displayName || name}${premium ? ', premium item, plus $1.30' : ''}${price ? `, $${price.toFixed(2)}` : ''}${calories ? `, ${calories} calories` : ''}${selected ? ', selected' : ''}`}
+      aria-label={`${displayName || name}${premium ? `, premium item, ${premiumLabel}` : ''}${price ? `, $${price.toFixed(2)}` : ''}${calories ? `, ${calories} calories` : ''}${selected ? ', selected' : ''}`}
     >
       {/* small top-right selected indicator like cashier layout */}
       {selected && (
@@ -48,7 +49,7 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
       {premium && (
         <div className="absolute left-1/2 -top-2 -translate-x-1/2 z-20 pointer-events-none">
           <div className="px-3 py-0.5 text-xs font-semibold text-white bg-gray-900 rounded-full shadow">
-            {PREMIUM_LABEL}
+            {premiumLabel}
           </div>
         </div>
       )}

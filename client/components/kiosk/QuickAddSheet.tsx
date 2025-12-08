@@ -186,6 +186,7 @@ export function QuickAddSheet({
                       displayName={product.name}
                       price={Number((product as any).price ?? NaN)}
                       premium={isPremiumMenuItem(product)}
+                      premium_charge={product.premium_charge}
                       selected={selectedProduct?.id === product.id}
                       onClick={() => handleProductClick(product)}
                     />

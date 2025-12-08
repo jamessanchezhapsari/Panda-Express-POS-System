@@ -235,7 +235,7 @@ export function CartSheet({
                                 const sides = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
                                 const aggregatedSides = aggregateSelections(sides);
                                 // Check for Half & Half: Bowl/Plate/Bigger Plate with 2 different sides
-                                const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) && 
+                                const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) &&
                                   sides.length === 2 && aggregatedSides.length === 2;
                                 return (
                                   <>
@@ -256,8 +256,16 @@ export function CartSheet({
                             <p className="text-muted-foreground">
                               {translateDynamicString("Entrees", currentLang)}:{' '}
                               {aggregateSelections(item.comboSelections.entrees).map((e, i, arr) => (
-                                <span key={`${e.name}-${i}`} data-i18n>
-                                  {e.name}{e.count > 1 ? ` x${e.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
+                                <span key={`${e.name}-${i}`} className="inline-flex items-center gap-1">
+                                  <span data-i18n>
+                                    {e.name}{e.count > 1 ? ` x${e.count}` : ''}
+                                  </span>
+                                  {e.is_premium && (
+                                    <Badge variant="outline" className="text-xs px-1.5 py-0">
+                                      +${(e.premium_charge || 1.3).toFixed(2)}
+                                    </Badge>
+                                  )}
+                                  {i < arr.length - 1 && <span>, </span>}
                                 </span>
                               ))}
                             </p>

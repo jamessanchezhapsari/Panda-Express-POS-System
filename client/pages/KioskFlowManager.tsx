@@ -160,6 +160,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
                   category: "combos",
                   image: updated[key]?.image ?? "",
                 };
+              } else {
+                // Log error if base price is invalid
+                console.error(`Invalid base price for combo ${ct.name}: ${ct.base_price}`);
               }
             });
             setComboProductsState(updated);
@@ -674,7 +677,14 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     try {
       // Calculate the total with tax (matching CheckoutSheet calculation)
       // IMPORTANT: Points should ONLY be calculated from subtotal, not including tip
-      const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+      const subtotal = cart.reduce((sum, item) => {
+        const itemPrice = item.product.price * item.quantity;
+        if (isNaN(itemPrice)) {
+          console.error('NaN price detected for item:', item.product.name, item.product.price);
+          return sum; // Skip this item to prevent NaN contamination
+        }
+        return sum + itemPrice;
+      }, 0);
       const tax = subtotal * 0.0825;
       const finalTotal = subtotal + tax;
 

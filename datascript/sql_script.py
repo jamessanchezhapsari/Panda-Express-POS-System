@@ -610,6 +610,12 @@ def generate_sql_files():
                                        f"VALUES ({ocid}, {mid}, 'side', FALSE);")
                     ciid += 1
 
+            # Insert the main combo FIRST with its base price (not the total price with add-ons)
+            # This must happen before add-ons so combo_id references are correct
+            order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
+                                f"VALUES ({oid}, {combo_id}, {round(combo_price, 2)});")
+            ocid += 1
+
             # Add-ons (appetizer, drink, dessert) are created as SEPARATE A La Carte combos
             # This keeps meal combos clean and add-ons properly tracked
             for category in ["appetizer", "drink", "dessert"]:
@@ -620,28 +626,23 @@ def generate_sql_files():
                         total_price += addon_price
 
                         # Create a new A La Carte order_combo for this add-on
-                        ocid += 1
                         order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
                                             f"VALUES ({oid}, 5, {round(addon_price, 2)});")
                         combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
                                            f"VALUES ({ocid}, {mid_choice}, '{category}', FALSE);")
                         ciid += 1
+                        ocid += 1
 
             # customer_id is NULL for all generated historical orders (both kiosk and cashier)
             # Real kiosk orders with logged-in customers will have customer_id populated at runtime
             orders.append(f"INSERT INTO \"order\" (employee_id, customer_id, order_type, total_price, order_status, order_timestamp) "
                           f"VALUES ({employee_id_value}, NULL, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
 
-            # Insert the main combo with its base price (not the total price with add-ons)
-            order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
-                                f"VALUES ({oid}, {combo_id}, {round(combo_price, 2)});")
-
             payments.append(f"INSERT INTO payment (order_id, payment_type, amount, timestamp) "
                             f"VALUES ({oid}, '{random.choice(PAYMENT_TYPES)}', {round(total_price,2)}, '{ts}');")
 
             total_revenue += total_price
             oid += 1
-            ocid += 1
 
     # -------------------------
     # SAVE FILES

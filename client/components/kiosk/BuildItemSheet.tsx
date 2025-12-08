@@ -744,6 +744,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopul
                               image={entree.image}
                               selected={isSelected}
                               premium={premium}
+                              premium_charge={entree.premium_charge}
                               onClick={() => handleSelectEntree(entree)}
                             />
                             {isSelected && maxEntrees > 1 && (
@@ -828,8 +829,10 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopul
                             <div className="flex-1 flex items-center gap-2">
                               <span data-i18n className="text-base font-medium">{entree.name}</span>
                               <span className="text-sm text-muted-foreground">x{count}</span>
-                              {entree.name === "Honey Walnut Shrimp" && (
-                                <Badge variant="destructive" className="text-sm px-3 py-0.5">+$1.30</Badge>
+                              {isPremiumMenuItem(entree) && (
+                                <Badge variant="default" className="text-sm px-3 py-0.5">
+                                  +${(entree.premium_charge || 1.3).toFixed(2)}
+                                </Badge>
                               )}
                             </div>
                           </div>

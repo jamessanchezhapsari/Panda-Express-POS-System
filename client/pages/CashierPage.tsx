@@ -172,14 +172,23 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
               return categoryMap[cat?.toLowerCase()] || cat?.toLowerCase() || "unknown";
             };
 
+            // Validate price and premium fields to prevent NaN issues
+            const parsedPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price);
+            const validPrice = !isNaN(parsedPrice) ? parsedPrice : 0;
+            
+            const parsedPremiumCharge = typeof item.premium_charge === 'number' ? item.premium_charge : parseFloat(item.premium_charge);
+            const validPremiumCharge = !isNaN(parsedPremiumCharge) ? parsedPremiumCharge : 1.3;
+
             const product = {
               id: String(item.id),
               name: item.name,
               description: item.description || `Delicious ${item.name}`,
-              price: Number(item.price),
+              price: validPrice,
               category: normalizeCategory(item.category),
               image: item.image || getMenuItemImage(item.name, item.category),
               popular: item.popular || false,
+              is_premium: item.is_premium || false,
+              premium_charge: validPremiumCharge,
             };
             console.log("Transformed product:", product);
             return product;
@@ -291,7 +300,14 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   };
 
   const handleOrderConfirm = async (orderDetails: OrderDetails) => {
-    const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    const totalPrice = cart.reduce((sum, item) => {
+      const itemPrice = item.product.price * item.quantity;
+      if (isNaN(itemPrice)) {
+        console.error('NaN price detected for item:', item.product.name, item.product.price);
+        return sum; // Skip this item to prevent NaN contamination
+      }
+      return sum + itemPrice;
+    }, 0);
 
     setProcessingOrder(true);
     try {

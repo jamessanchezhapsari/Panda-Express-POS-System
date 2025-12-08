@@ -104,16 +104,24 @@ function menuItemToProduct(item: MenuItem): Product {
     "Bottled Water": "Purified 16.9oz bottled water",
   };
 
+  // Validate price to prevent NaN propagation
+  const validPrice =
+    typeof item.price === "number" && !isNaN(item.price) ? item.price : 0;
+  const validPremiumCharge =
+    typeof item.premium_charge === "number" && !isNaN(item.premium_charge)
+      ? item.premium_charge
+      : 1.3;
+
   return {
     id: item.id.toString(),
     name: item.name,
     description: descriptions[item.name] || `${item.category} item`,
-    price: item.price,
+    price: validPrice,
     category: categoryMap[item.category] || item.category,
     image: getMenuItemImage(item.name, item.category),
     availability: item.availability,
     is_premium: item.is_premium || false,
-    premium_charge: item.premium_charge || 1.3,
+    premium_charge: validPremiumCharge,
   };
 }
 

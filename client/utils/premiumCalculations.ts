@@ -54,7 +54,19 @@ export function calculateComboPrice(
   basePrice: number,
   entrees: Product[]
 ): number {
+  // Validate inputs to prevent NaN propagation
+  if (typeof basePrice !== "number" || isNaN(basePrice)) {
+    console.error("Invalid base price in calculateComboPrice:", basePrice);
+    return 0;
+  }
+
   const premiumCharges = calculatePremiumCharges(entrees);
+
+  if (isNaN(premiumCharges)) {
+    console.error("Invalid premium charges calculated:", premiumCharges);
+    return basePrice; // Return base price without premium if calculation fails
+  }
+
   return basePrice + premiumCharges;
 }
 
