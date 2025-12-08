@@ -12,7 +12,7 @@ const router = express.Router();
  */
 router.get(
   "/",
-  requireAuth(["manager"]),
+  requireAuth(["manager", "admin"]),
   async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [PREMIUM] Get all premium settings`);
@@ -45,7 +45,7 @@ router.get(
  */
 router.get(
   "/items",
-  requireAuth(["manager"]),
+  requireAuth(["manager", "admin"]),
   async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(
@@ -80,7 +80,7 @@ router.get(
  */
 router.patch(
   "/:id",
-  requireAuth(["manager"]),
+  requireAuth(["manager", "admin"]),
   async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [PREMIUM] Update premium settings for item`);
@@ -183,7 +183,7 @@ router.patch(
  */
 router.patch(
   "/bulk/update",
-  requireAuth(["manager"]),
+  requireAuth(["manager", "admin"]),
   async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [PREMIUM] Bulk update premium settings`);
