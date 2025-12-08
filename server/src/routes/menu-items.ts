@@ -171,16 +171,34 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
     const { id } = req.params;
 
+    await pool.query("BEGIN");
+
+    // Delete menu_item references in other tables first (menu_item_ingredient, combo_item)
+    await pool.query(
+      `DELETE FROM menu_item_ingredient WHERE menu_item_id = $1`,
+      [id]
+    );
+
+    await pool.query(
+      `DELETE FROM combo_item WHERE menu_item_id = $1`,
+      [id]
+    );
+
+    // Then delete the menu item itself
     const result = await pool.query(
       `DELETE FROM menu_item WHERE id = $1 RETURNING *`,
       [id]
     );
 
+    await pool.query("COMMIT");
+
     if (!result.rows.length)
       return res.status(404).json({ error: "Item not found" });
 
     res.json({ success: true, deleted: result.rows[0] });
+
   } catch (err) {
+    await pool.query("ROLLBACK");
     console.error("Error deleting item:", err);
     res.status(500).json({ error: "Failed to delete item" });
   }
