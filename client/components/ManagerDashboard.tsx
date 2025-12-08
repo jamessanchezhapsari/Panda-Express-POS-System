@@ -1723,26 +1723,28 @@ export function ManagerDashboard({
         }}
 
       >
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh]">
           <DialogHeader>
-            <DialogTitle>Edit Ingredients</DialogTitle>
+            <DialogTitle className="text-2xl">Edit Ingredients</DialogTitle>
           </DialogHeader>
 
           {/* Menu Item ID Input */}
           {!showIngredientsDialog.id && (
-            <div className="space-y-3">
-              <Label>Menu Item ID</Label>
+            <div className="space-y-4 py-2">
+              <Label className="text-base font-medium">Menu Item ID</Label>
               <Input
                 type="number"
                 placeholder="Enter menu item ID"
                 value={tempId || ""}
                 onChange={(e) => setTempId(Number(e.target.value))}
+                className="text-base py-5"
               />
               <Button
                 onClick={() =>
                   setShowIngredientsDialog({ ...showIngredientsDialog, id: tempId })
                 }
                 disabled={!tempId}
+                className="text-base py-5"
               >
                 Load Ingredients
               </Button>
@@ -1751,15 +1753,15 @@ export function ManagerDashboard({
 
           {/* Ingredient List */}
           {showIngredientsDialog.id && (
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto mt-3 pr-2">
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto mt-4 pr-2">
               {ingredients.map((ing, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-5 gap-2 items-center border p-2 rounded-lg"
+                  className="grid grid-cols-5 gap-4 items-start border p-4 rounded-lg bg-gray-50"
                 >
                   {/* Name */}
-                  <div className="flex flex-col">
-                    <Label>Name</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-semibold">Name</Label>
 
                     {/* If in New Item mode, show regular input */}
                     {customNameIndices.includes(index) ? (
@@ -1768,7 +1770,7 @@ export function ManagerDashboard({
                           placeholder="Enter new item name"
                           value={ing.name}
                           onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
-                          className="pr-8" // add space for the button
+                          className="pr-8 text-base py-2" // add space for the button
                         />
                         <button
                           type="button"
@@ -1783,7 +1785,7 @@ export function ManagerDashboard({
                       </div>
                     ) : (
                       <select
-                        className="border rounded-md p-2"
+                        className="border rounded-md p-2 text-base"
                         value={ing.name || ""}
                         onChange={(e) => {
                           const value = e.target.value;
@@ -1820,50 +1822,53 @@ export function ManagerDashboard({
 
 
                   {/* Quantity */}
-                  <div className="flex flex-col">
-                    <Label>Quantity</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-semibold">Quantity</Label>
                     <Input
-                      placeholder="Quantity"
+                      placeholder="0"
                       type="number"
                       value={ing.quantity}
                       onChange={(e) =>
                         handleIngredientChange(index, "quantity", Number(e.target.value))
                       }
+                      className="text-base py-2"
                     />
                   </div>
 
                   {/* Unit */}
-                  <div className="flex flex-col">
-                    <Label>Unit</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-semibold">Unit</Label>
                     <Input
-                      placeholder="e.g. lbs, pcs"
+                      placeholder="e.g. lbs"
                       value={ing.unit || ""}
                       onChange={(e) =>
                         handleIngredientChange(index, "unit", e.target.value)
                       }
+                      className="text-base py-2"
                     />
                   </div>
 
                   {/* Category */}
-                  <div className="flex flex-col">
-                    <Label>Category</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-semibold">Category</Label>
                     <Input
                       placeholder="e.g. protein"
                       value={ing.category || ""}
                       onChange={(e) =>
                         handleIngredientChange(index, "category", e.target.value)
                       }
+                      className="text-base py-2"
                     />
                   </div>
 
                   {/* Reorder Threshold + Remove */}
-                  <div className="flex flex-col">
-                    <Label>Reorder Thresh.</Label>
+                  <div className="flex flex-col gap-2">
+                    <Label className="text-sm font-semibold">Reorder Thresh.</Label>
                     <div className="flex gap-2 items-center">
                       <Input
-                        className="flex-1 min-w-[80px]"
+                        className="flex-1 min-w-[80px] text-base py-2"
                         type="number"
-                        placeholder="Threshold"
+                        placeholder="0"
                         value={ing.reorder_threshold || ""}
                         onChange={(e) =>
                           handleIngredientChange(
@@ -1877,6 +1882,7 @@ export function ManagerDashboard({
                         variant="ghost"
                         size="icon"
                         onClick={() => removeIngredient(index)}
+                        className="h-10 w-10"
                       >
                         ✕
                       </Button>
@@ -1900,6 +1906,7 @@ export function ManagerDashboard({
                     },
                   ])
                 }
+                className="text-base py-5 w-full"
               >
                 + Add Ingredient
               </Button>
@@ -1908,14 +1915,16 @@ export function ManagerDashboard({
 
           {/* Save / Cancel */}
           {showIngredientsDialog.id && (
-            <div className="flex justify-end gap-2 mt-4">
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
               <Button
                 variant="outline"
                 onClick={() => setShowIngredientsDialog({ open: false, id: null })}
+                className="text-base py-5 px-8"
               >
                 Cancel
               </Button>
               <Button
+                className="text-base py-5 px-8"
                 onClick={async () => {
                   try {
                     // Combine existing and deleted ingredients (deleted ones set to quantity 0)
