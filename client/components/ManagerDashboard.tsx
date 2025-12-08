@@ -2126,13 +2126,13 @@ export function ManagerDashboard({
                 onChange={(e) => setMenuItemFormData({ ...menuItemFormData, price: e.target.value })}
               />
             </div>
-            <div className="flex items-center gap-2">
+            {/* <div className="flex items-center gap-2">
               <SmallCheckbox
                 checked={menuItemFormData.availability}
                 onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, availability: checked as boolean })}
               />
               <Label>Available</Label>
-            </div>
+            </div> */}
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <Button
