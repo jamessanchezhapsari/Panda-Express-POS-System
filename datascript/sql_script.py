@@ -207,8 +207,13 @@ def generate_sql_files():
         if is_premium:
             premium_items.add(i)
 
-        menu_items.append(f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date, is_premium, premium_charge) "
-                          f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}', {str(is_premium).upper()}, {PREMIUM_CHARGE});")
+        # Set premium charge only for premium items (e.g., Honey Walnut Shrimp)
+        premium_charge_value = PREMIUM_CHARGE if is_premium else 0
+
+        menu_items.append(
+            f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date, is_premium, premium_charge) "
+            f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}', {str(is_premium).upper()}, {premium_charge_value});"
+        )
 
     # Inventory
 
