@@ -12,6 +12,11 @@ const GingerbreadCreamCheeseRangoon = new URL(
   import.meta.url
 ).href;
 
+const DefaultEntree = "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png"
+const DefaultSide = "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_WhiteSteamedRice.png"
+const DefaultAppetizer = "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
+const DefaultDrink = PandaFountainDrink;
+
 export const menuImageMap: { [key: string]: string } = {
   // Entrees
   "Orange Chicken":
@@ -68,7 +73,7 @@ export const menuImageMap: { [key: string]: string } = {
   // Add more items as needed
 };
 
-export function getMenuItemImage(itemName: string): string {
+export function getMenuItemImage(itemName: string, category?: string): string {
   // Normalize helper for fuzzy matching
   const normalized = itemName?.toLowerCase().trim() || "";
 
@@ -89,6 +94,13 @@ export function getMenuItemImage(itemName: string): string {
   );
   if (matchedKey) return menuImageMap[matchedKey];
 
-  // Default fallback image
-  return "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png";
+  // Default fallback image depends on the item category
+  const cat = category?.toLocaleLowerCase();
+  
+  if (cat === "entree") return DefaultEntree;
+  if (cat === "side") return DefaultSide;
+  if (cat === "appetizer") return DefaultAppetizer;
+  if (cat === "drink") return DefaultDrink;
+
+  return DefaultEntree;
 }

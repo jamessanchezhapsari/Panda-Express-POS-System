@@ -110,7 +110,7 @@ function menuItemToProduct(item: MenuItem): Product {
     description: descriptions[item.name] || `${item.category} item`,
     price: item.price,
     category: categoryMap[item.category] || item.category,
-    image: getMenuItemImage(item.name),
+    image: getMenuItemImage(item.name, item.category),
     availability: item.availability,
     is_premium: item.is_premium || false,
     premium_charge: item.premium_charge || 1.3,
