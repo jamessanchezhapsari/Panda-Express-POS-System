@@ -106,11 +106,12 @@ export function EmployeeManagement({
           </span>
         </div>
 
-        {error && (
+        {/* Redundant error message */}
+        {/* {error && (
           <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
             {error}
           </div>
-        )}
+        )} */}
 
         <ScrollArea className="h-[calc(100vh-280px)]">
           <Table>

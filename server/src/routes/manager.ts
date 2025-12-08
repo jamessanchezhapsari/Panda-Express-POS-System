@@ -795,10 +795,16 @@ router.delete("/employee/:id/delete", async (req, res) => {
     }
 
     console.log(`  Updating database...`);
-    await pool.query<Employee>(
+    const result = await pool.query<Employee>(
       "UPDATE employee SET active = FALSE WHERE id = $1",
       [id]
     );
+
+    // No rows updated → ID does not exist
+    if (result.rowCount === 0) {
+      console.log(`  [FAIL] Employee with ID ${id} does not exist`);
+      return res.status(404).json({ error: "Employee not found" });
+    }
 
     // Broadcast employee update to all connected clients
     broadcastEmployeeUpdate();

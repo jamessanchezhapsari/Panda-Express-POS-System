@@ -819,7 +819,8 @@ export function ManagerDashboard({
 
         <div className="container mx-auto px-4 py-6">
           {/* Global notification messages */}
-          {error && (
+          {/* Redundant error message */}
+          {/* {error && (
             <div className="mb-4 bg-destructive/15 text-destructive px-4 py-3 rounded-md flex items-center justify-between">
               <span>{error}</span>
               <Button
@@ -831,7 +832,7 @@ export function ManagerDashboard({
                 ×
               </Button>
             </div>
-          )}
+          )} */}
           {successMessage && (
             <div className="mb-4 bg-green-50 dark:bg-green-950 text-green-800 dark:text-green-200 px-4 py-3 rounded-md flex items-center justify-between border border-green-200 dark:border-green-800">
               <span>{successMessage}</span>
