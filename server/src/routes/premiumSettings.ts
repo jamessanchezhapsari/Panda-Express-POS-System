@@ -1,7 +1,7 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import pool from "../db.js";
 import { MenuItem } from "../types.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -10,7 +10,7 @@ const router = express.Router();
  * Get all premium menu items with their charges
  * Manager-only endpoint
  */
-router.get("/", requireAuth, requireRole(["manager"]), async (req, res) => {
+router.get("/", requireAuth(["manager"]), async (req: Request, res: Response) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [PREMIUM] Get all premium settings`);
 
@@ -41,9 +41,8 @@ router.get("/", requireAuth, requireRole(["manager"]), async (req, res) => {
  */
 router.get(
   "/items",
-  requireAuth,
-  requireRole(["manager"]),
-  async (req, res) => {
+  requireAuth(["manager"]),
+  async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(
       `\n[${timestamp}] [PREMIUM] Get all entrees for premium management`
@@ -77,9 +76,8 @@ router.get(
  */
 router.patch(
   "/:id",
-  requireAuth,
-  requireRole(["manager"]),
-  async (req, res) => {
+  requireAuth(["manager"]),
+  async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [PREMIUM] Update premium settings for item`);
 
@@ -181,9 +179,8 @@ router.patch(
  */
 router.patch(
   "/bulk/update",
-  requireAuth,
-  requireRole(["manager"]),
-  async (req, res) => {
+  requireAuth(["manager"]),
+  async (req: Request, res: Response) => {
     const timestamp = new Date().toISOString();
     console.log(`\n[${timestamp}] [PREMIUM] Bulk update premium settings`);
 
