@@ -97,7 +97,7 @@ export function MenuInventoryTab({
                             onUpdatePremiumCharge(item.id, val);
                           }
                         }}
-                        className="w-20 h-8"
+                        className="w-20 h-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       />
                     ) : (
                       <span className="text-muted-foreground text-xs">-</span>

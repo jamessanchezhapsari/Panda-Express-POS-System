@@ -303,6 +303,12 @@ html {
     min-width: 44px;
   }
 
+  /* Override min dimensions for switch component */
+  [data-slot="switch"] {
+    min-height: unset;
+    min-width: unset;
+  }
+
   /* Prevent text selection on interactive elements */
   button,
   [role="button"] {
