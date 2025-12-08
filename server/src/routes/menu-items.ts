@@ -61,14 +61,37 @@ router.get("/:id", async (req, res) => {
 // Add item
 router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
-    const { name, category, price, availability } = req.body;
+    const { name, category, price, availability, start_date, end_date } = req.body;
 
-    const result = await pool.query<MenuItem>(
-      `INSERT INTO menu_item (name, category, price, availability)
-             VALUES ($1, $2, $3, $4)
-             RETURNING *`,
-      [name, category, price, availability ?? true]
-    );
+    let result;
+
+    if (!start_date || !end_date) {
+      // Use database defaults if either date isn't selected
+      result = await pool.query(
+        `INSERT INTO menu_item (name, category, price, availability)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [name, category, price, availability ?? true]
+      );
+
+    } else {
+      // Use provided values
+      result = await pool.query(
+        `INSERT INTO menu_item (
+           name, category, price, availability, start_date, end_date
+         )
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [
+          name,
+          category,
+          price,
+          availability ?? true,
+          start_date,
+          end_date,
+        ]
+      );
+    }
 
     res.json(result.rows[0]);
   } catch (err) {
@@ -109,10 +132,10 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { name, price, category, availability } = req.body;
+    const { name, price, category, start_date, end_date } = req.body;
 
     console.log(`  Menu Item ID: ${id}`);
-    console.log(`  Update data:`, { name, price, category, availability });
+    console.log(`  Update data:`, { name, price, category, start_date, end_date });
 
     // Check if item exists
     const existing = await pool.query(`SELECT * FROM menu_item WHERE id = $1`, [
@@ -140,9 +163,13 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
       updates.push(`category = $${paramIndex++}`);
       values.push(category);
     }
-    if (availability !== undefined) {
-      updates.push(`availability = $${paramIndex++}`);
-      values.push(availability);
+    if (start_date !== undefined) {
+      updates.push(`start_date = $${paramIndex++}`);
+      values.push(start_date || null); // null allowed
+    }
+    if (end_date !== undefined) {
+      updates.push(`end_date = $${paramIndex++}`);
+      values.push(end_date || null);
     }
 
     if (updates.length === 0) {

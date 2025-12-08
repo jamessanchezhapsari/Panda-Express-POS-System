@@ -158,9 +158,9 @@ export function ManagerDashboard({
   const [showIngredientsDialog, setShowIngredientsDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showEditMenuItemDialog, setShowEditMenuItemDialog] = useState(false);
   const [selectedMenuItem, setSelectedMenuItem] = useState<Product | null>(null);
-  const [menuItemFormData, setMenuItemFormData] = useState({ name: "", category: "", price: "", availability: true });
+  const [menuItemFormData, setMenuItemFormData] = useState<{ name: string, category: string, price: string, start_date: string | undefined; end_date: string | undefined }>({ name: "", category: "", price: "", start_date:"", end_date:"" });
   // Form fields
-  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true});
+  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, start_date:"", end_date:""});
   const [newPrice, setNewPrice] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([
   { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
@@ -729,6 +729,14 @@ export function ManagerDashboard({
     await fetchXReport();
   };
 
+  // helper/wrapper function for date input
+  const formatDateInput = (value: string | undefined) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "";
+    return formatDate(d); // existing func
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-background">
@@ -1245,7 +1253,8 @@ export function ManagerDashboard({
                   name: item.name,
                   category: item.category,
                   price: String(item.price),
-                  availability: item.availability ?? true,
+                  start_date: formatDateInput(item.start_date),
+                  end_date: formatDateInput(item.end_date)
                 });
                 setShowEditMenuItemDialog(true);
               }}
@@ -1559,6 +1568,20 @@ export function ManagerDashboard({
               onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
             />
 
+            <Label>Start Date</Label>
+            <Input
+              type="date"
+              value={newItem.start_date}
+              onChange={(e) => setNewItem({ ...newItem, start_date: e.target.value })}
+            />
+
+            <Label>End Date</Label>
+            <Input
+              type="date"
+              value={newItem.end_date}
+              onChange={(e) => setNewItem({ ...newItem, end_date: e.target.value })}
+            />
+
             <div className="flex items-center gap-2">
               <SmallCheckbox
                 checked={newItem.availability}
@@ -1572,11 +1595,18 @@ export function ManagerDashboard({
             <Button
               onClick={async () => {
                 try {
+                  // if dates are empty, turn to null
+                  const payload = {
+                    ...newItem,
+                    start_date: newItem.start_date || null,
+                    end_date: newItem.end_date || null
+                  };
+
                   const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     credentials: "include",
-                    body: JSON.stringify(newItem),
+                    body: JSON.stringify(payload),
                   });
                   if (!res.ok) throw new Error("Failed to add item");
                   const data = await res.json();
@@ -2126,13 +2156,24 @@ export function ManagerDashboard({
                 onChange={(e) => setMenuItemFormData({ ...menuItemFormData, price: e.target.value })}
               />
             </div>
-            {/* <div className="flex items-center gap-2">
-              <SmallCheckbox
-                checked={menuItemFormData.availability}
-                onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, availability: checked as boolean })}
+            <div>
+              <Label htmlFor="edit-menu-start_date">Start Date</Label>
+              <Input
+                id="edit-menu-start_date"
+                type="date"
+                value={menuItemFormData.start_date}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, start_date: e.target.value })}
               />
-              <Label>Available</Label>
-            </div> */}
+            </div>
+            <div>
+              <Label htmlFor="edit-menu-end_date">End Date</Label>
+              <Input
+                id="edit-menu-end_date"
+                type="date"
+                value={menuItemFormData.end_date}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, end_date: e.target.value })}
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <Button
@@ -2140,7 +2181,7 @@ export function ManagerDashboard({
               onClick={() => {
                 setShowEditMenuItemDialog(false);
                 setSelectedMenuItem(null);
-                setMenuItemFormData({ name: "", category: "", price: "", availability: true });
+                setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "" });
               }}
             >
               Cancel
@@ -2158,7 +2199,8 @@ export function ManagerDashboard({
                       name: menuItemFormData.name,
                       category: menuItemFormData.category,
                       price: parseFloat(menuItemFormData.price),
-                      availability: menuItemFormData.availability,
+                      start_date: menuItemFormData.start_date || null,
+                      end_date: menuItemFormData.end_date || null,
                     }),
                   });
 
@@ -2171,7 +2213,7 @@ export function ManagerDashboard({
                   await fetchMenuItems();
                   setShowEditMenuItemDialog(false);
                   setSelectedMenuItem(null);
-                  setMenuItemFormData({ name: "", category: "", price: "", availability: true });
+                  setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "" });
                 } catch (err) {
                   console.error(err);
                   setError(err instanceof Error ? err.message : "Error updating menu item");
