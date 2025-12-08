@@ -332,10 +332,7 @@ router.put("/employee/:id", async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { name, role } = req.body;
-
-    console.log(`  Employee ID: ${id}`);
-    console.log(`  Update data:`, { name, role });
+    const { name, role, password } = req.body;
 
     // Check if employee exists
     const existing = await pool.query(
@@ -347,45 +344,50 @@ router.put("/employee/:id", async (req, res) => {
       return res.status(404).json({ error: "Employee not found" });
     }
 
-    // Build dynamic update query
-    const updates: string[] = [];
-    const values: any[] = [];
-    let paramIndex = 1;
-
-    if (name !== undefined) {
-      updates.push(`name = $${paramIndex++}`);
-      values.push(name);
-    }
-    if (role !== undefined) {
-      updates.push(`role = $${paramIndex++}`);
-      values.push(role);
+    if (!name || !role) {
+      return res.status(400).json({ error: "Name and role are required" });
     }
 
-    if (updates.length === 0) {
-      return res.status(400).json({ error: "No fields provided for update" });
+    console.log(`  Updating employee ${id}`);
+    console.log(`  New name: ${name}`);
+    console.log(`  New role: ${role}`);
+    console.log(`  New password? ${password ? "Yes" : "No"}`);
+
+    // If password was provided, hash it. Otherwise keep old password.
+    let hashedPassword: string | null = null;
+
+    if (password && password.trim() !== "") {
+      hashedPassword = await bcrypt.hash(password, 12);
     }
 
-    values.push(id);
+    let query;
+    let params;
 
-    const result = await pool.query<Employee>(
-      `UPDATE employee SET ${updates.join(
-        ", "
-      )} WHERE id = $${paramIndex} AND active = TRUE RETURNING id, name, role`,
-      values
-    );
-
-    // Also update app_user if role changed
-    if (role !== undefined) {
-      await pool.query(`UPDATE app_user SET role = $1 WHERE employee_id = $2`, [
-        role,
-        id,
-      ]);
+    if (hashedPassword) {
+      // update name, role, *and* password
+      query = `
+        UPDATE employee
+        SET name = $1, role = $2, password = $3
+        WHERE id = $4
+        RETURNING *;
+      `;
+      params = [name, role, hashedPassword, id];
+    } else {
+      // update name + role only bc no new password provided
+      query = `
+        UPDATE employee
+        SET name = $1, role = $2
+        WHERE id = $3
+        RETURNING *;
+      `;
+      params = [name, role, id];
     }
 
-    // Broadcast employee update
+    const result = await pool.query(query, params);
+
     broadcastEmployeeUpdate();
 
-    console.log(`  [OK] Employee updated successfully`);
+    console.log(`  [SUCCESS] Employee updated successfully`);
     res.json(result.rows[0]);
   } catch (err) {
     console.error(`  [ERROR] Error updating employee:`, err);
@@ -770,46 +772,6 @@ router.post("/employee/insert", async (req, res) => {
     console.error(`  [ERROR] Error creating employee:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to create employee" });
-  }
-});
-
-// Update employee role
-router.patch("/employee/:id/role", async (req, res) => {
-  const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [MANAGER] Update employee role`);
-
-  try {
-    const { id } = req.params;
-    const { role } = req.body;
-
-    console.log(`  Employee ID: ${id}`);
-    console.log(`  New role: ${role}`);
-
-    if (typeof role !== "string") {
-      console.log(`  [FAIL] Invalid role value`);
-      return res.status(400).json({ error: "Role must be a string" });
-    }
-
-    console.log(`  Updating database...`);
-    const result = await pool.query<Employee>(
-      "UPDATE app_user SET role = $1 WHERE employee_id = $2 RETURNING *",
-      [role, id]
-    );
-
-    if (result.rows.length === 0) {
-      console.log(`  [FAIL] Employee not found`);
-      return res.status(404).json({ error: "Employee not found" });
-    }
-
-    // Broadcast employee update to all connected clients
-    broadcastEmployeeUpdate();
-
-    console.log(`  [SUCCESS] Employee role updated successfully`);
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(`  [ERROR] Error updating employee role:`, err);
-    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to update employee role" });
   }
 });
 

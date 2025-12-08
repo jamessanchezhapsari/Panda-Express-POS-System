@@ -91,8 +91,6 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/manager/employees/${id}`,
     UPDATE_EMPLOYEE: (id: string | number) =>
       `${API_BASE_URL}/api/manager/employee/${id}`,
-    UPDATE_EMPLOYEE_ROLE: (id: string | number) =>
-      `${API_BASE_URL}/api/manager/employee/${id}/role`,
     DELETE_EMPLOYEE: (id: string | number) =>
       `${API_BASE_URL}/api/manager/employee/${id}/delete`,
   },
