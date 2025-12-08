@@ -10,29 +10,33 @@ const router = express.Router();
  * Get all premium menu items with their charges
  * Manager-only endpoint
  */
-router.get("/", requireAuth(["manager"]), async (req: Request, res: Response) => {
-  const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [PREMIUM] Get all premium settings`);
+router.get(
+  "/",
+  requireAuth(["manager"]),
+  async (req: Request, res: Response) => {
+    const timestamp = new Date().toISOString();
+    console.log(`\n[${timestamp}] [PREMIUM] Get all premium settings`);
 
-  try {
-    console.log(`  Querying database for premium items...`);
-    const result = await pool.query<MenuItem>(
-      `SELECT id, name, category, price, is_premium, premium_charge, availability
+    try {
+      console.log(`  Querying database for premium items...`);
+      const result = await pool.query<MenuItem>(
+        `SELECT id, name, category, price, is_premium, premium_charge, availability
        FROM menu_item
        WHERE is_premium = TRUE
        ORDER BY category, name`
-    );
+      );
 
-    console.log(`  [OK] Query successful`);
-    console.log(`  Premium items found: ${result.rows.length}`);
+      console.log(`  [OK] Query successful`);
+      console.log(`  Premium items found: ${result.rows.length}`);
 
-    res.json(result.rows);
-  } catch (err) {
-    console.error(`  [ERROR] Error fetching premium settings:`, err);
-    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to fetch premium settings" });
+      res.json(result.rows);
+    } catch (err) {
+      console.error(`  [ERROR] Error fetching premium settings:`, err);
+      console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+      res.status(500).json({ error: "Failed to fetch premium settings" });
+    }
   }
-});
+);
 
 /**
  * GET /api/premium-settings/items

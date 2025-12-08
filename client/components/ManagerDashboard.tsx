@@ -677,7 +677,7 @@ export function ManagerDashboard({
     ));
 
     try {
-      const response = await fetch(`${API_ENDPOINTS.premiumSettings}/items/${id}`, {
+      const response = await fetch(`${API_ENDPOINTS.premiumSettings}/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -716,7 +716,7 @@ export function ManagerDashboard({
     ));
 
     try {
-      const response = await fetch(`${API_ENDPOINTS.premiumSettings}/items/${id}`, {
+      const response = await fetch(`${API_ENDPOINTS.premiumSettings}/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
