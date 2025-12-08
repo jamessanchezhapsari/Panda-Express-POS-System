@@ -341,7 +341,7 @@ export function OrderDetailsDialog({
                 className="gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
               >
                 <Trash2 className="w-4 h-4" />
-                Hard Delete
+                Delete
               </Button>
             )}
             <Button variant="default" onClick={onClose}>

@@ -548,6 +548,7 @@ def generate_sql_files():
             combo_id = random.choice(list(COMBO_TYPES.keys()))
             combo = COMBO_TYPES[combo_id]
             total_price = combo["base_price"]
+            combo_price = combo["base_price"]  # Store the combo price before add-ons
 
             # Fill Combo with items - use our random menu item IDs
             entree_items = [(menu_item_ids[item[0]], item[0], item[1], item[2]) for item in MENU_ITEM_PRICES if item[2] == "entree"]
@@ -565,6 +566,7 @@ def generate_sql_files():
                 if category_items:
                     mid_choice, name, price, _ = random.choice(category_items)
                     total_price += price
+                    combo_price = price  # For A La Carte, combo price is the item price
                     combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
                                        f"VALUES ({ocid}, {mid_choice}, '{chosen_category}');")
                     ciid += 1
@@ -601,8 +603,9 @@ def generate_sql_files():
             orders.append(f"INSERT INTO \"order\" (employee_id, customer_id, order_type, total_price, order_status, order_timestamp) "
                           f"VALUES ({employee_id_value}, NULL, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
 
+            # Insert the main combo with its base price (not the total price with add-ons)
             order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
-                                f"VALUES ({oid}, {combo_id}, {round(total_price,2)});")
+                                f"VALUES ({oid}, {combo_id}, {round(combo_price, 2)});")
 
             payments.append(f"INSERT INTO payment (order_id, payment_type, amount, timestamp) "
                             f"VALUES ({oid}, '{random.choice(PAYMENT_TYPES)}', {round(total_price,2)}, '{ts}');")
