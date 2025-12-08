@@ -194,7 +194,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
               description: item.description || `Delicious ${item.name}`,
               price: Number(item.price),
               category: normalizeCategory(item.category),
-              image: item.image || getMenuItemImage(item.name),
+              image: item.image || getMenuItemImage(item.name, item.category),
               popular: item.popular || false,
             };
             console.log("Transformed product:", product);

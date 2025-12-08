@@ -101,7 +101,7 @@ function MenuItemCard({ item, imageSize = 64 }: { item: MenuItem; imageSize?: nu
         style={{ width: imageSize, height: imageSize }}
         className="object-contain drop-shadow-md flex-shrink-0"
         onError={(e) => {
-          (e.target as HTMLImageElement).src = getMenuItemImage(item.name);
+          (e.target as HTMLImageElement).src = getMenuItemImage(item.name, item.category);
         }}
       />
       <h3 className="text-white font-semibold text-xs leading-tight mt-0.5 line-clamp-2">
@@ -153,7 +153,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 name: item.name,
                 price: Number(item.price),
                 category: String(item.category || "").toLowerCase(),
-                image: item.image || getMenuItemImage(item.name),
+                image: item.image || getMenuItemImage(item.name, item.category),
               }));
             setMenuItems(transformed);
           } else {
