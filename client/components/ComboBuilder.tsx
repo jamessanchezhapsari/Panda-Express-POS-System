@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -26,10 +26,16 @@ export interface ComboSelection {
 }
 
 export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
-  const [selectedSides, setSelectedSides] = useState<Product[]>(
-    initialSelections?.sides || (initialSelections?.side ? [initialSelections.side] : [])
-  );
-  const [selectedEntrees, setSelectedEntrees] = useState<Product[]>(initialSelections?.entrees || []);
+  const [selectedSides, setSelectedSides] = useState<Product[]>([]);
+  const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
+
+  // Sync state with initialSelections when dialog opens
+  useEffect(() => {
+    if (open) {
+      setSelectedSides(initialSelections?.sides || (initialSelections?.side ? [initialSelections.side] : []));
+      setSelectedEntrees(initialSelections?.entrees || []);
+    }
+  }, [open, initialSelections]);
 
   // Determine how many entrees and sides this combo needs from comboConfig
   const maxEntrees = combo.comboConfig?.num_entrees ||
