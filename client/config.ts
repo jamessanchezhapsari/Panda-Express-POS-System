@@ -140,4 +140,5 @@ export const API_ENDPOINTS = {
         query
       )}`,
   },
+  premiumSettings: `${API_BASE_URL}/api/premium-settings`,
 } as const;

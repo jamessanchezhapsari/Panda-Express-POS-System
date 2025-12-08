@@ -14,6 +14,8 @@ export interface Product {
   availability?: boolean;
   start_date?: string;
   end_date?: string;
+  is_premium?: boolean;
+  premium_charge?: number;
   comboConfig?: {
     num_entrees: number;
     num_sides: number;

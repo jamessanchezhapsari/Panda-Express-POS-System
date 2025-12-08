@@ -9,6 +9,7 @@ import { Badge } from "../ui/badge";
 import { Check, Minus, Plus } from "lucide-react";
 import { Product } from "../../types";
 import { getMenuItemsByCategory, isPremiumMenuItem } from "@/data/kioskItems";
+import { calculateComboPrice } from "@/utils/premiumCalculations";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
@@ -562,9 +563,9 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopul
   };
 
   const calculateTotal = () => {
-    const premiumCount = selectedEntrees.filter(isPremiumMenuItem).length;
     const base_price = Number(comboConfig.base_price);
-    return (base_price + premiumCount * 1.3) * quantity;
+    const priceWithPremium = calculateComboPrice(base_price, selectedEntrees);
+    return priceWithPremium * quantity;
   };
 
   const handleCloseSheet = () => {

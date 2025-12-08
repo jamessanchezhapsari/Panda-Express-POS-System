@@ -8,21 +8,7 @@ import { ComboSelection } from "./ComboBuilder";
 import { useEffect } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { translatePage } from "../utils/translate";
-
-// Helper function to determine if an entree is premium based on price
-const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
-  if (allEntrees.length === 0) return false;
-
-  // Calculate the average price of all entrees
-  const totalPrice = allEntrees.reduce((sum, e) => sum + e.price, 0);
-  const averagePrice = totalPrice / allEntrees.length;
-
-  // An entree is premium if its price is significantly above average
-  // Using a threshold of 15% above average price
-  const premiumThreshold = averagePrice * 1.15;
-
-  return entree.price > premiumThreshold;
-};
+import { isPremiumItem } from "@/utils/premiumCalculations";
 
 interface CartItem {
   product: Product;
@@ -105,7 +91,7 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
                               {item.comboSelections.entrees.map((entree, i) => (
                                 <p key={i}>
                                   • {entree.name}
-                                  {isPremiumEntree(entree, entrees) && (
+                                  {isPremiumItem(entree) && (
                                     <Badge variant="outline" className="ml-1 text-xs">Premium</Badge>
                                   )}
                                 </p>

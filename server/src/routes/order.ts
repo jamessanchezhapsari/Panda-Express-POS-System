@@ -1,12 +1,16 @@
 import express from "express";
 import pool from "../db.js";
-import { Order } from "../types.js";
+import { Order, MenuItem } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
 import {
   broadcastUnfinishedOrders,
   broadcastRecentOrders,
   broadcastInventoryUpdate,
 } from "../ws.js";
+import {
+  validateComboPrice,
+  markPremiumItems,
+} from "../utils/premiumCalculations.js";
 
 const router = express.Router();
 
@@ -45,6 +49,16 @@ router.post("/", async (req, res) => {
     console.log(`  Starting transaction...`);
     await client.query("BEGIN");
     console.log(`  [OK] Transaction started`);
+
+    // Fetch all menu items once for premium validation
+    console.log(`  Fetching menu items for premium validation...`);
+    const menuItemsResult = await client.query<MenuItem>(
+      "SELECT * FROM menu_item"
+    );
+    const menuItemsMap = new Map(
+      menuItemsResult.rows.map((item) => [item.id, item])
+    );
+    console.log(`  [OK] Loaded ${menuItemsMap.size} menu items`);
 
     let totalPrice = 0;
 
@@ -95,6 +109,31 @@ router.post("/", async (req, res) => {
           [combo_type_id]
         );
         comboPrice = parseFloat(comboTypeRes.rows[0]?.base_price ?? 0);
+
+        // Validate premium charges for regular combos
+        console.log(
+          `  Validating premium charges for combo_type_id ${combo_type_id}...`
+        );
+        const validation = validateComboPrice(
+          comboPrice,
+          parseFloat(comboTypeRes.rows[0]?.base_price ?? 0),
+          combo_items,
+          menuItemsMap
+        );
+
+        if (!validation.isValid) {
+          console.log(`  [FAIL] Premium charge validation failed`);
+          console.log(`    Expected: $${validation.expectedPrice}`);
+          console.log(`    Received: $${comboPrice}`);
+          console.log(`    Difference: $${validation.difference}`);
+          throw new Error(
+            `Invalid combo price. Expected $${validation.expectedPrice} but received $${comboPrice}`
+          );
+        }
+
+        // Recalculate with validated premium charges
+        comboPrice = validation.expectedPrice;
+        console.log(`  [OK] Premium validation passed: $${comboPrice}`);
       } else {
         // For a la carte, sum up each item's menu_item.price * quantity
         for (const item of combo_items) {
@@ -129,12 +168,17 @@ router.post("/", async (req, res) => {
         );
         const itemType = menuItemRes.rows[0]?.category ?? "item";
 
-        // Insert combo item with correct category
+        // Determine if premium charge was applied to this item
+        const menuItem = menuItemsMap.get(menu_item_id);
+        const isPremiumApplied =
+          itemType === "entree" && menuItem?.is_premium === true;
+
+        // Insert combo item with correct category and premium flag
         for (let i = 0; i < quantity; i++) {
           await client.query(
-            `INSERT INTO combo_item (id, combo_id, menu_item_id, item_type)
-            VALUES (DEFAULT, $1, $2, $3)`,
-            [comboId, menu_item_id, itemType]
+            `INSERT INTO combo_item (id, combo_id, menu_item_id, item_type, is_premium_applied)
+            VALUES (DEFAULT, $1, $2, $3, $4)`,
+            [comboId, menu_item_id, itemType, isPremiumApplied]
           );
         }
 

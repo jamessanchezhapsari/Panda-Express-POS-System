@@ -18,32 +18,35 @@ END_DATE = datetime.date.today()
 # Panda Express Menu
 MENU_ITEM_PRICES = [
     # Entrees
-    ("Orange Chicken", 5.40, "entree"),
-    ("Beijing Beef", 5.40, "entree"),
-    ("Kung Pao Chicken", 5.40, "entree"),
-    ("Mushroom Chicken", 5.40, "entree"),
-    ("Broccoli Beef", 5.40, "entree"),
-    ("Honey Sesame Chicken Breast", 5.40, "entree"),
-    ("Grilled Teriyaki Chicken", 5.40, "entree"),
-    ("Honey Walnut Shrimp", 6.90, "entree"),
+    ("Orange Chicken", 5.40, "entree", False),
+    ("Beijing Beef", 5.40, "entree", False),
+    ("Kung Pao Chicken", 5.40, "entree", False),
+    ("Mushroom Chicken", 5.40, "entree", False),
+    ("Broccoli Beef", 5.40, "entree", False),
+    ("Honey Sesame Chicken Breast", 5.40, "entree", False),
+    ("Grilled Teriyaki Chicken", 5.40, "entree", False),
+    ("Honey Walnut Shrimp", 6.90, "entree", True),  # Premium item
 
     # Sides
-    ("Fried Rice", 4.60, "side"),
-    ("Chow Mein", 4.60, "side"),
-    ("White Steamed Rice", 4.60, "side"),
-    ("Super Greens", 4.60, "side"),
+    ("Fried Rice", 4.60, "side", False),
+    ("Chow Mein", 4.60, "side", False),
+    ("White Steamed Rice", 4.60, "side", False),
+    ("Super Greens", 4.60, "side", False),
 
     # Appetizers
-    ("Chicken Egg Roll", 2.10, "appetizer"),
-    ("Veggie Spring Roll", 2.10, "appetizer"),
-    ("Cream Cheese Rangoon", 2.10, "appetizer"),
+    ("Chicken Egg Roll", 2.10, "appetizer", False),
+    ("Veggie Spring Roll", 2.10, "appetizer", False),
+    ("Cream Cheese Rangoon", 2.10, "appetizer", False),
     # Seasonal item
-    ("Gingerbread Cream Cheese Rangoon", 2.95, "appetizer", True),
+    ("Gingerbread Cream Cheese Rangoon", 2.95, "appetizer", False, True),
 
     # Drinks
-    ("Fountain Drink", 1.99, "drink"),
-    ("Bottled Water", 1.50, "drink"),
+    ("Fountain Drink", 1.99, "drink", False),
+    ("Bottled Water", 1.50, "drink", False),
 ]
+
+# Premium entree charge
+PREMIUM_CHARGE = 1.30
 
 
 # Combo definitions (similar to Panda Express)
@@ -179,22 +182,33 @@ def generate_sql_files():
             'password': password
         })    # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
+    premium_items = set()  # Track which items are premium
 
     for i, item in enumerate(MENU_ITEM_PRICES, start=1):
-        # Check if this is the seasonal item (has 4 elements)
-        if len(item) == 4 and item[3] is True:
-            name, price, category, _ = item
+        # Parse item tuple - handle both regular and seasonal items
+        if len(item) >= 5 and item[4] is True:
+            # Seasonal item with 5 elements
+            name, price, category, is_premium, _ = item
             start_date = "2025-12-01"
             end_date = "2025-12-31"
+        elif len(item) == 4:
+            # Regular item with 4 elements (name, price, category, is_premium)
+            name, price, category, is_premium = item
+            start_date = "2000-01-01"
+            end_date = "9999-12-31"
         else:
+            # Fallback for unexpected format
             name, price, category = item[:3]
+            is_premium = False
             start_date = "2000-01-01"
             end_date = "9999-12-31"
 
         menu_item_ids[name] = i
+        if is_premium:
+            premium_items.add(i)
 
-        menu_items.append(f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date) "
-                          f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}');")
+        menu_items.append(f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date, is_premium, premium_charge) "
+                          f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}', {str(is_premium).upper()}, {PREMIUM_CHARGE});")
 
     # Inventory
 
@@ -557,6 +571,12 @@ def generate_sql_files():
             entrees = random.sample([mid for mid, _, _, _ in entree_items], combo["entrees"])
             sides = random.sample([mid for mid, _, _, _ in side_items], combo["sides"])
 
+            # Calculate premium charges for entrees
+            premium_count = sum(1 for mid in entrees if mid in premium_items)
+            premium_charge_total = premium_count * PREMIUM_CHARGE
+            combo_price += premium_charge_total
+            total_price += premium_charge_total
+
             # For A La Carte (combo_id 5), ensure at least one item is added
             if combo_id == 5:
                 # A La Carte must have at least one item - pick a random category and add one
@@ -567,18 +587,22 @@ def generate_sql_files():
                     mid_choice, name, price, _ = random.choice(category_items)
                     total_price += price
                     combo_price = price  # For A La Carte, combo price is the item price
-                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                       f"VALUES ({ocid}, {mid_choice}, '{chosen_category}');")
+
+                    # Check if the A La Carte item is premium
+                    is_premium_applied = mid_choice in premium_items
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                       f"VALUES ({ocid}, {mid_choice}, '{chosen_category}', {str(is_premium_applied).upper()});")
                     ciid += 1
             else:
                 # For regular combos (Bowl, Plate, Bigger Plate, Family Meal), add entrees and sides
                 for mid in entrees:
-                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                       f"VALUES ({ocid}, {mid}, 'entree');")
+                    is_premium_applied = mid in premium_items
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                       f"VALUES ({ocid}, {mid}, 'entree', {str(is_premium_applied).upper()});")
                     ciid += 1
                 for mid in sides:
-                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                       f"VALUES ({ocid}, {mid}, 'side');")
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                       f"VALUES ({ocid}, {mid}, 'side', FALSE);")
                     ciid += 1
 
             # Add-ons (appetizer, drink, dessert) are created as SEPARATE A La Carte combos
@@ -594,8 +618,8 @@ def generate_sql_files():
                         ocid += 1
                         order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
                                             f"VALUES ({oid}, 5, {round(addon_price, 2)});")
-                        combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                           f"VALUES ({ocid}, {mid_choice}, '{category}');")
+                        combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                           f"VALUES ({ocid}, {mid_choice}, '{category}', FALSE);")
                         ciid += 1
 
             # customer_id is NULL for all generated historical orders (both kiosk and cashier)
@@ -635,7 +659,9 @@ CREATE TABLE IF NOT EXISTS menu_item (
     price DECIMAL(10,2),
     availability BOOLEAN DEFAULT TRUE,
     start_date DATE DEFAULT '2000-01-01',
-    end_date DATE DEFAULT '9999-12-31'
+    end_date DATE DEFAULT '9999-12-31',
+    is_premium BOOLEAN DEFAULT FALSE,
+    premium_charge DECIMAL(10,2) DEFAULT 1.30
 );
 """,
         "inventory.sql": """DROP TABLE IF EXISTS inventory CASCADE;
@@ -691,7 +717,8 @@ CREATE TABLE IF NOT EXISTS combo_item (
     id BIGSERIAL PRIMARY KEY,
     combo_id BIGINT REFERENCES order_combo(id),
     menu_item_id BIGINT REFERENCES menu_item(id),
-    item_type VARCHAR(20)
+    item_type VARCHAR(20),
+    is_premium_applied BOOLEAN DEFAULT FALSE
 );
 
 DROP TABLE IF EXISTS order_item CASCADE;

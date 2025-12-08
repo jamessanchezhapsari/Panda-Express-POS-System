@@ -18,6 +18,7 @@ import customer from "./routes/customer.js";
 import translate from "./routes/translate.js";
 import weather from "./routes/weather.js";
 import systemSettings from "./routes/system-settings.js";
+import premiumSettings from "./routes/premiumSettings.js";
 
 const app = express();
 
@@ -76,6 +77,7 @@ console.log("  /api/kitchen-status");
 console.log("  /api/customer");
 console.log("  /api/weather");
 console.log("  /api/system-settings");
+console.log("  /api/premium-settings");
 
 app.use("/api/auth", auth);
 app.use("/api/menu-items", menu);
@@ -91,6 +93,7 @@ app.use("/api/customer", customer);
 app.use("/api/translate", translate);
 app.use("/api/weather", weather);
 app.use("/api/system-settings", systemSettings);
+app.use("/api/premium-settings", premiumSettings);
 
 // Health check endpoint for UptimeRobot and other monitoring services
 app.head("/", (req, res) => {

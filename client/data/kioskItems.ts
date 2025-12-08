@@ -2,6 +2,7 @@ import { Product } from "@/components/ProductCard";
 import { getMenuItemImage } from "../utils/menuImages";
 import { API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
+import { isPremiumItem } from "@/utils/premiumCalculations";
 
 export type QuickAddCategory = "sides" | "appetizers" | "drinks" | "entrees";
 
@@ -13,14 +14,12 @@ interface MenuItem {
   availability: boolean;
   start_date: string;
   end_date: string;
+  is_premium?: boolean;
+  premium_charge?: number;
 }
 
-const PREMIUM_ENTREE_NAMES = new Set(["honey walnut shrimp"]);
-
-export function isPremiumMenuItem(item: { name?: string }) {
-  const name = item.name?.trim().toLowerCase();
-  return name ? PREMIUM_ENTREE_NAMES.has(name) : false;
-}
+// Re-export isPremiumItem from premiumCalculations for backwards compatibility
+export const isPremiumMenuItem = isPremiumItem;
 
 // Cache for menu items
 let menuItemsCache: MenuItem[] | null = null;
@@ -113,7 +112,8 @@ function menuItemToProduct(item: MenuItem): Product {
     category: categoryMap[item.category] || item.category,
     image: getMenuItemImage(item.name),
     availability: item.availability,
-    premium: isPremiumMenuItem(item),
+    is_premium: item.is_premium || false,
+    premium_charge: item.premium_charge || 1.3,
   };
 }
 

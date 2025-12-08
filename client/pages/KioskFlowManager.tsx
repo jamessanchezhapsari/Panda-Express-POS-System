@@ -20,6 +20,7 @@ import {
   type QuickAddCategory,
   isPremiumMenuItem,
 } from "@/data/kioskItems";
+import { calculateComboPrice } from "@/utils/premiumCalculations";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 
@@ -534,8 +535,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     }
 
     // Calculate price with premium charges
-    const premiumCount = selections.entrees.filter(isPremiumMenuItem).length;
-    const actualPrice = baseProduct.price + premiumCount * 1.3;
+    const actualPrice = calculateComboPrice(baseProduct.price, selections.entrees);
 
     const comboWithPrice = { ...baseProduct, price: actualPrice };
 

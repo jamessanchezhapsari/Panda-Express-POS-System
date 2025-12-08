@@ -6,6 +6,8 @@ export interface MenuItem {
   availability: boolean;
   start_date: Date;
   end_date: Date;
+  is_premium?: boolean;
+  premium_charge?: number;
 }
 
 export interface ProductUse {
@@ -90,4 +92,3 @@ export interface SalesByDay {
   revenue: number;
   orders: number;
 }
-

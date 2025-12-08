@@ -3,6 +3,7 @@ import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { Switch } from "./ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
@@ -158,9 +159,25 @@ export function ManagerDashboard({
   const [showIngredientsDialog, setShowIngredientsDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showEditMenuItemDialog, setShowEditMenuItemDialog] = useState(false);
   const [selectedMenuItem, setSelectedMenuItem] = useState<Product | null>(null);
-  const [menuItemFormData, setMenuItemFormData] = useState<{ name: string, category: string, price: string, start_date: string | undefined; end_date: string | undefined }>({ name: "", category: "", price: "", start_date:"", end_date:"" });
+  const [menuItemFormData, setMenuItemFormData] = useState<{
+    name: string;
+    category: string;
+    price: string;
+    start_date: string | undefined;
+    end_date: string | undefined;
+    is_premium?: boolean;
+    premium_charge?: string;
+  }>({
+    name: "",
+    category: "",
+    price: "",
+    start_date:"",
+    end_date:"",
+    is_premium: false,
+    premium_charge: "1.30"
+  });
   // Form fields
-  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, start_date:"", end_date:""});
+  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, start_date:"", end_date:"", is_premium: false, premium_charge: "1.30"});
   const [newPrice, setNewPrice] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([
   { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
@@ -650,6 +667,87 @@ export function ManagerDashboard({
     }
   };
 
+  const togglePremium = async (id: string, isPremium: boolean) => {
+    console.log('[ManagerDashboard] Toggle premium - START');
+    console.log('[ManagerDashboard] Item ID:', id, 'isPremium:', isPremium);
+
+    // Optimistically update UI
+    setProducts(prev => prev.map(p =>
+      p.id === id ? { ...p, is_premium: isPremium } : p
+    ));
+
+    try {
+      const response = await fetch(`${API_ENDPOINTS.premiumSettings}/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ is_premium: isPremium }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update premium status');
+      }
+
+      const updatedItem = await response.json();
+      console.log('[ManagerDashboard] Premium toggled successfully:', updatedItem);
+
+      setSuccessMessage(`Premium status updated for "${updatedItem.name}"`);
+    } catch (err) {
+      console.error('[ManagerDashboard] ERROR in togglePremium:', err);
+
+      // Revert on error
+      setProducts(prev => prev.map(p =>
+        p.id === id ? { ...p, is_premium: !isPremium } : p
+      ));
+
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update premium status';
+      setError(errorMessage);
+    }
+  };
+
+  const updatePremiumCharge = async (id: string, charge: number) => {
+    console.log('[ManagerDashboard] Update premium charge - START');
+    console.log('[ManagerDashboard] Item ID:', id, 'charge:', charge);
+
+    // Optimistically update UI
+    setProducts(prev => prev.map(p =>
+      p.id === id ? { ...p, premium_charge: charge } : p
+    ));
+
+    try {
+      const response = await fetch(`${API_ENDPOINTS.premiumSettings}/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ premium_charge: charge }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update premium charge');
+      }
+
+      const updatedItem = await response.json();
+      console.log('[ManagerDashboard] Premium charge updated successfully:', updatedItem);
+
+      setSuccessMessage(`Premium charge updated to $${charge.toFixed(2)} for "${updatedItem.name}"`);
+    } catch (err) {
+      console.error('[ManagerDashboard] ERROR in updatePremiumCharge:', err);
+
+      // Revert on error - need to fetch current value
+      const currentProduct = products.find(p => p.id === id);
+      if (currentProduct) {
+        setProducts(prev => prev.map(p =>
+          p.id === id ? { ...p, premium_charge: currentProduct.premium_charge } : p
+        ));
+      }
+
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update premium charge';
+      setError(errorMessage);
+    }
+  };
+
   const getTodayOrders = () => {
     const today = getTodayString();
     return orders.filter((o) => o.timestamp.toISOString().split("T")[0] === today);
@@ -808,6 +906,10 @@ export function ManagerDashboard({
               <TabsTrigger value="employees" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <Users className="w-4 h-4" />
                 Employees
+              </TabsTrigger>
+              <TabsTrigger value="premium" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <Wrench className="w-4 h-4" />
+                Premium
               </TabsTrigger>
               <TabsTrigger value="devices" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <Monitor className="w-4 h-4" />
@@ -1254,12 +1356,16 @@ export function ManagerDashboard({
                   category: item.category,
                   price: String(item.price),
                   start_date: formatDateInput(item.start_date),
-                  end_date: formatDateInput(item.end_date)
+                  end_date: formatDateInput(item.end_date),
+                  is_premium: item.is_premium || false,
+                  premium_charge: String(item.premium_charge || 1.30)
                 });
                 setShowEditMenuItemDialog(true);
               }}
               onEditIngredients={(itemId) => setShowIngredientsDialog({open: true, id: Number(itemId)})}
               onToggleMenuAvailability={toggleMenuAvailability}
+              onTogglePremium={togglePremium}
+              onUpdatePremiumCharge={updatePremiumCharge}
             />
           </TabsContent>
 
@@ -1592,6 +1698,31 @@ export function ManagerDashboard({
               <Label>Available</Label>
             </div>
 
+            {newItem.category === 'entree' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <Label>Premium Item</Label>
+                  <Switch
+                    checked={newItem.is_premium}
+                    onCheckedChange={(checked) => setNewItem({ ...newItem, is_premium: checked })}
+                  />
+                </div>
+                {newItem.is_premium && (
+                  <div>
+                    <Label>Premium Charge ($)</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      value={newItem.premium_charge}
+                      onChange={(e) => setNewItem({ ...newItem, premium_charge: e.target.value })}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+
             <Button
               onClick={async () => {
                 try {
@@ -1599,7 +1730,9 @@ export function ManagerDashboard({
                   const payload = {
                     ...newItem,
                     start_date: newItem.start_date || null,
-                    end_date: newItem.end_date || null
+                    end_date: newItem.end_date || null,
+                    is_premium: newItem.category === 'entree' ? newItem.is_premium : false,
+                    premium_charge: newItem.category === 'entree' && newItem.is_premium ? parseFloat(newItem.premium_charge) : null,
                   };
 
                   const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
@@ -2183,6 +2316,32 @@ export function ManagerDashboard({
                 onChange={(e) => setMenuItemFormData({ ...menuItemFormData, end_date: e.target.value })}
               />
             </div>
+            {menuItemFormData.category === 'entree' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="edit-menu-premium">Premium Item</Label>
+                  <Switch
+                    id="edit-menu-premium"
+                    checked={menuItemFormData.is_premium || false}
+                    onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, is_premium: checked })}
+                  />
+                </div>
+                {menuItemFormData.is_premium && (
+                  <div>
+                    <Label htmlFor="edit-menu-premium-charge">Premium Charge ($)</Label>
+                    <Input
+                      id="edit-menu-premium-charge"
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      value={menuItemFormData.premium_charge}
+                      onChange={(e) => setMenuItemFormData({ ...menuItemFormData, premium_charge: e.target.value })}
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </div>
           <div className="flex justify-end gap-2 pt-4">
             <Button
@@ -2190,7 +2349,7 @@ export function ManagerDashboard({
               onClick={() => {
                 setShowEditMenuItemDialog(false);
                 setSelectedMenuItem(null);
-                setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "" });
+                setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "", is_premium: false, premium_charge: "1.30" });
               }}
             >
               Cancel
@@ -2210,6 +2369,8 @@ export function ManagerDashboard({
                       price: parseFloat(menuItemFormData.price),
                       start_date: menuItemFormData.start_date || null,
                       end_date: menuItemFormData.end_date || null,
+                      is_premium: menuItemFormData.category === 'entree' ? (menuItemFormData.is_premium || false) : false,
+                      premium_charge: menuItemFormData.category === 'entree' && menuItemFormData.is_premium ? parseFloat(menuItemFormData.premium_charge || "1.30") : null,
                     }),
                   });
 
@@ -2222,7 +2383,7 @@ export function ManagerDashboard({
                   await fetchMenuItems();
                   setShowEditMenuItemDialog(false);
                   setSelectedMenuItem(null);
-                  setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "" });
+                  setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "", is_premium: false, premium_charge: "1.30" });
                 } catch (err) {
                   console.error(err);
                   setError(err instanceof Error ? err.message : "Error updating menu item");
