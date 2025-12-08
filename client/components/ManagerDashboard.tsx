@@ -907,10 +907,6 @@ export function ManagerDashboard({
                 <Users className="w-4 h-4" />
                 Employees
               </TabsTrigger>
-              <TabsTrigger value="premium" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                <Wrench className="w-4 h-4" />
-                Premium
-              </TabsTrigger>
               <TabsTrigger value="devices" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
                 <Monitor className="w-4 h-4" />
                 Devices
