@@ -37,7 +37,7 @@ export function EmployeeManagement({
   const [showViewEmployeeDialog, setShowViewEmployeeDialog] = useState(false);
   const [showEditEmployeeDialog, setShowEditEmployeeDialog] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [newEmployee, setNewEmployee] = useState({ name: "", role: "" });
+  const [newEmployee, setNewEmployee] = useState({ name: "", role: "", password: "" });
   const [newRole, setNewRole] = useState("");
   const [editFormData, setEditFormData] = useState({ name: "", role: "" });
   const [isFetchingEmployee, setIsFetchingEmployee] = useState(false);
@@ -187,12 +187,19 @@ export function EmployeeManagement({
               onChange={(e) => setNewEmployee({ ...newEmployee, role: e.target.value })}
             />
 
+            <Label>Password</Label>
+            <Input
+              placeholder="New Password"
+              value={newEmployee.password}
+              onChange={(e) => setNewEmployee({ ...newEmployee, password: e.target.value })}
+            />
+
             <div className="flex justify-end gap-2 pt-4">
               <Button
                 variant="outline"
                 onClick={() => {
                   setShowAddEmployeeDialog(false);
-                  setNewEmployee({ name: "", role: "" });
+                  setNewEmployee({ name: "", role: "", password: "" });
                 }}
               >
                 Cancel
@@ -200,8 +207,8 @@ export function EmployeeManagement({
               <Button
                 onClick={async () => {
                   try {
-                    if (!newEmployee.name || !newEmployee.role) {
-                      onSetError("Please provide both name and role");
+                    if (!newEmployee.name || !newEmployee.role || !newEmployee.password) {
+                      onSetError("Please provide complete info");
                       return;
                     }
 
@@ -217,7 +224,7 @@ export function EmployeeManagement({
                     onSetSuccessMessage("Employee added successfully!");
                     await onFetchEmployees();
                     setShowAddEmployeeDialog(false);
-                    setNewEmployee({ name: "", role: "" });
+                    setNewEmployee({ name: "", role: "", password: "" });
                   } catch (err) {
                     console.error(err);
                     onSetError(err instanceof Error ? err.message : "Error adding employee");

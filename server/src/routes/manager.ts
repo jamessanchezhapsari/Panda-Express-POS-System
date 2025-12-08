@@ -13,6 +13,7 @@ import {
 } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
 import { broadcastEmployeeUpdate, broadcastInventoryUpdate } from "../ws.js";
+import bcrypt from "bcrypt";
 
 const router = express.Router();
 
@@ -749,12 +750,15 @@ router.post("/employee/insert", async (req, res) => {
   console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
 
   try {
-    const { name, role } = req.body;
+    const { name, role, password } = req.body;
+
+    console.log(`  Hashing password...`);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     console.log(`  Updating database...`);
     const result = await pool.query<Employee>(
-      "INSERT INTO employee (name, role) VALUES ($1, $2) RETURNING *",
-      [name, role]
+      "INSERT INTO employee (name, role, password) VALUES ($1, $2, $3) RETURNING *",
+      [name, role, hashedPassword]
     );
 
     // Broadcast employee update to all connected clients
@@ -829,18 +833,8 @@ router.delete("/employee/:id/delete", async (req, res) => {
     }
 
     console.log(`  Updating database...`);
-    const res1 = await pool.query<Employee>(
+    await pool.query<Employee>(
       "UPDATE employee SET active = FALSE WHERE id = $1",
-      [id]
-    );
-
-    const res2 = await pool.query<Employee>(
-      "DELETE FROM app_user WHERE employee_id = $1",
-      [id]
-    );
-
-    const res3 = await pool.query<Employee>(
-      "DELETE FROM current_employee WHERE id  = $1",
       [id]
     );
 
