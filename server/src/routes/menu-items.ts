@@ -61,14 +61,37 @@ router.get("/:id", async (req, res) => {
 // Add item
 router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
-    const { name, category, price, availability } = req.body;
+    const { name, category, price, availability, start_date, end_date } = req.body;
 
-    const result = await pool.query<MenuItem>(
-      `INSERT INTO menu_item (name, category, price, availability)
-             VALUES ($1, $2, $3, $4)
-             RETURNING *`,
-      [name, category, price, availability ?? true]
-    );
+    let result;
+
+    if (!start_date || !end_date) {
+      // Use database defaults if either date isn't selected
+      result = await pool.query(
+        `INSERT INTO menu_item (name, category, price, availability)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [name, category, price, availability ?? true]
+      );
+
+    } else {
+      // Use provided values
+      result = await pool.query(
+        `INSERT INTO menu_item (
+           name, category, price, availability, start_date, end_date
+         )
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [
+          name,
+          category,
+          price,
+          availability ?? true,
+          start_date,
+          end_date,
+        ]
+      );
+    }
 
     res.json(result.rows[0]);
   } catch (err) {
@@ -109,10 +132,10 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { name, price, category, availability } = req.body;
+    const { name, price, category, start_date, end_date } = req.body;
 
     console.log(`  Menu Item ID: ${id}`);
-    console.log(`  Update data:`, { name, price, category, availability });
+    console.log(`  Update data:`, { name, price, category, start_date, end_date });
 
     // Check if item exists
     const existing = await pool.query(`SELECT * FROM menu_item WHERE id = $1`, [
@@ -140,9 +163,13 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
       updates.push(`category = $${paramIndex++}`);
       values.push(category);
     }
-    if (availability !== undefined) {
-      updates.push(`availability = $${paramIndex++}`);
-      values.push(availability);
+    if (start_date !== undefined) {
+      updates.push(`start_date = $${paramIndex++}`);
+      values.push(start_date || null); // null allowed
+    }
+    if (end_date !== undefined) {
+      updates.push(`end_date = $${paramIndex++}`);
+      values.push(end_date || null);
     }
 
     if (updates.length === 0) {
@@ -171,16 +198,34 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
     const { id } = req.params;
 
+    await pool.query("BEGIN");
+
+    // Delete menu_item references in other tables first (menu_item_ingredient, combo_item)
+    await pool.query(
+      `DELETE FROM menu_item_ingredient WHERE menu_item_id = $1`,
+      [id]
+    );
+
+    await pool.query(
+      `DELETE FROM combo_item WHERE menu_item_id = $1`,
+      [id]
+    );
+
+    // Then delete the menu item itself
     const result = await pool.query(
       `DELETE FROM menu_item WHERE id = $1 RETURNING *`,
       [id]
     );
 
+    await pool.query("COMMIT");
+
     if (!result.rows.length)
       return res.status(404).json({ error: "Item not found" });
 
     res.json({ success: true, deleted: result.rows[0] });
+
   } catch (err) {
+    await pool.query("ROLLBACK");
     console.error("Error deleting item:", err);
     res.status(500).json({ error: "Failed to delete item" });
   }
