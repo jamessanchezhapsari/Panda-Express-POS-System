@@ -2,6 +2,7 @@ import { useState, useImperativeHandle, forwardRef } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import {
   Dialog,
   DialogContent,
@@ -273,13 +274,27 @@ export const InventoryManagement = forwardRef<InventoryManagementHandle, Invento
             </div>
             <div>
               <Label htmlFor="category">Category</Label>
-              <Input
-                id="category"
+              <Select
                 value={formData.category}
-                onChange={(e) =>
-                  setFormData({ ...formData, category: e.target.value })
+                onValueChange={(value) =>
+                  setFormData({ ...formData, category: value })
                 }
-              />
+              >
+                <SelectTrigger id="category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="protein">Protein</SelectItem>
+                  <SelectItem value="vegetable">Vegetable</SelectItem>
+                  <SelectItem value="starch">Starch</SelectItem>
+                  <SelectItem value="sauce">Sauce</SelectItem>
+                  <SelectItem value="garnish/nuts">Garnish/Nuts</SelectItem>
+                  <SelectItem value="condiment">Condiment</SelectItem>
+                  <SelectItem value="drink">Drink</SelectItem>
+                  <SelectItem value="dessert">Dessert</SelectItem>
+                  <SelectItem value="packaging">Packaging</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="unit">Unit</Label>
@@ -357,13 +372,27 @@ export const InventoryManagement = forwardRef<InventoryManagementHandle, Invento
             </div>
             <div>
               <Label htmlFor="edit-category">Category</Label>
-              <Input
-                id="edit-category"
+              <Select
                 value={formData.category}
-                onChange={(e) =>
-                  setFormData({ ...formData, category: e.target.value })
+                onValueChange={(value) =>
+                  setFormData({ ...formData, category: value })
                 }
-              />
+              >
+                <SelectTrigger id="edit-category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="protein">Protein</SelectItem>
+                  <SelectItem value="vegetable">Vegetable</SelectItem>
+                  <SelectItem value="starch">Starch</SelectItem>
+                  <SelectItem value="sauce">Sauce</SelectItem>
+                  <SelectItem value="garnish/nuts">Garnish/Nuts</SelectItem>
+                  <SelectItem value="condiment">Condiment</SelectItem>
+                  <SelectItem value="drink">Drink</SelectItem>
+                  <SelectItem value="dessert">Dessert</SelectItem>
+                  <SelectItem value="packaging">Packaging</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="edit-unit">Unit</Label>

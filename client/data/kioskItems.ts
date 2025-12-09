@@ -15,6 +15,7 @@ interface MenuItem {
   is_seasonal: boolean;
   is_premium?: boolean;
   premium_charge?: number;
+  image_url?: string;
 }
 
 // Re-export isPremiumItem from premiumCalculations for backwards compatibility
@@ -115,7 +116,7 @@ function menuItemToProduct(item: MenuItem): Product {
       : item.premium_charge;
   const validPremiumCharge = Number.isFinite(parsedPremiumCharge)
     ? parsedPremiumCharge
-    : 1.3;
+    : 1.5;
 
   return {
     id: item.id.toString(),
@@ -123,7 +124,7 @@ function menuItemToProduct(item: MenuItem): Product {
     description: descriptions[item.name] || `${item.category} item`,
     price: validPrice,
     category: categoryMap[item.category] || item.category,
-    image: getMenuItemImage(item.name, item.category),
+    image: item.image_url || getMenuItemImage(item.name, item.category),
     availability: item.availability,
     is_seasonal: item.is_seasonal,
     is_premium: item.is_premium || false,

@@ -102,7 +102,7 @@ export function MenuBoardPage() {
                 { name: "Honey Sesame Chicken Breast", display: "Honey Sesame Chicken" },
                 { name: "Grilled Teriyaki Chicken", display: "Grilled Chicken" },
                 { name: "Mushroom Chicken", display: "Mushroom Chicken" },
-                { name: "Honey Walnut Shrimp", display: "Honey Walnut Shrimp", extra: "+$1.30" }
+                { name: "Honey Walnut Shrimp", display: "Honey Walnut Shrimp", extra: "+$1.50" }
               ].map(item => (
                 <div key={item.name} className="flex flex-col items-center text-center group cursor-default h-full min-h-0">
                   <div className="relative mb-0.5 flex-1 w-full flex items-center justify-center min-h-0">

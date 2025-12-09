@@ -43,8 +43,8 @@ export function calculatePremiumCharge(
     }
 
     if (menuItem.is_premium) {
-      // Use the menu item's specific premium charge, default to 1.30 if not set
-      const charge = menuItem.premium_charge ?? 1.3;
+      // Use the menu item's specific premium charge, default to 1.50 if not set
+      const charge = menuItem.premium_charge ?? 1.5;
       premiumCharge += charge;
     }
   }
@@ -121,5 +121,5 @@ export function getPremiumChargeForItem(menuItem: MenuItem): number {
   if (!menuItem.is_premium) {
     return 0;
   }
-  return menuItem.premium_charge ?? 1.3;
+  return menuItem.premium_charge ?? 1.5;
 }

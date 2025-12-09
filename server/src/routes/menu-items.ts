@@ -69,6 +69,7 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
       is_seasonal,
       is_premium,
       premium_charge,
+      image_url,
     } = req.body;
 
     let result;
@@ -76,9 +77,9 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
     // Use provided values
     result = await pool.query(
       `INSERT INTO menu_item (
-          name, category, price, availability, is_seasonal, is_premium, premium_charge
+          name, category, price, availability, is_seasonal, is_premium, premium_charge, image_url
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING *`,
       [
         name,
@@ -88,6 +89,7 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
         is_seasonal ?? false,
         is_premium ?? false,
         premium_charge,
+        image_url,
       ]
     );
 
@@ -130,8 +132,15 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { name, price, category, is_seasonal, is_premium, premium_charge } =
-      req.body;
+    const {
+      name,
+      price,
+      category,
+      is_seasonal,
+      is_premium,
+      premium_charge,
+      image_url,
+    } = req.body;
 
     console.log(`  Menu Item ID: ${id}`);
     console.log(`  Update data:`, {
@@ -141,6 +150,7 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
       is_seasonal,
       is_premium,
       premium_charge,
+      image_url,
     });
 
     // Check if item exists
@@ -180,6 +190,10 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
     if (premium_charge !== undefined) {
       updates.push(`premium_charge = $${paramIndex++}`);
       values.push(premium_charge);
+    }
+    if (image_url !== undefined) {
+      updates.push(`image_url = $${paramIndex++}`);
+      values.push(image_url);
     }
 
     if (updates.length === 0) {

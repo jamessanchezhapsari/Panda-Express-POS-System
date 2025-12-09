@@ -46,7 +46,7 @@ MENU_ITEM_PRICES = [
 ]
 
 # Premium entree charge
-PREMIUM_CHARGE = 1.30
+PREMIUM_CHARGE = 1.50
 
 
 # Combo definitions (similar to Panda Express)
@@ -662,7 +662,8 @@ CREATE TABLE IF NOT EXISTS menu_item (
     availability BOOLEAN DEFAULT TRUE,
     is_seasonal BOOLEAN DEFAULT FALSE,
     is_premium BOOLEAN DEFAULT FALSE,
-    premium_charge DECIMAL(10,2) DEFAULT 1.30
+    premium_charge DECIMAL(10,2) DEFAULT 1.50,
+    image_url VARCHAR(500)
 );
 """,
         "inventory.sql": """DROP TABLE IF EXISTS inventory CASCADE;

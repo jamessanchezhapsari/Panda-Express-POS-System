@@ -7,6 +7,7 @@ export interface MenuItem {
   is_seasonal: boolean;
   is_premium?: boolean;
   premium_charge?: number;
+  image_url?: string;
 }
 
 export interface ProductUse {

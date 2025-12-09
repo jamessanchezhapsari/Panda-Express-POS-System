@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
@@ -172,10 +173,10 @@ export function ManagerDashboard({
     price: "",
     is_seasonal: false,
     is_premium: false,
-    premium_charge: "1.30"
+    premium_charge: "1.50"
   });
   // Form fields
-  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, is_seasonal: false, is_premium: false, premium_charge: "1.30"});
+  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, is_seasonal: false, is_premium: false, premium_charge: "1.50", image_url: ""});
   const [newPrice, setNewPrice] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([
   { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
@@ -1273,7 +1274,7 @@ export function ManagerDashboard({
                   price: String(item.price),
                   is_seasonal: item.is_seasonal || false,
                   is_premium: item.is_premium || false,
-                  premium_charge: String(item.premium_charge || 1.30)
+                  premium_charge: String(item.premium_charge || 1.50)
                 });
                 setShowEditMenuItemDialog(true);
               }}
@@ -1575,10 +1576,20 @@ export function ManagerDashboard({
             />
 
             <Label>Category</Label>
-            <Input
+            <Select
               value={newItem.category}
-              onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-            />
+              onValueChange={(value) => setNewItem({ ...newItem, category: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="entree">Entree</SelectItem>
+                <SelectItem value="side">Side</SelectItem>
+                <SelectItem value="appetizer">Appetizer</SelectItem>
+                <SelectItem value="drink">Drink</SelectItem>
+              </SelectContent>
+            </Select>
 
             <Label>Price</Label>
             <Input
@@ -1586,6 +1597,27 @@ export function ManagerDashboard({
               value={newItem.price}
               onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
             />
+
+            <Label>Image URL (optional)</Label>
+            <Input
+              type="url"
+              placeholder="https://example.com/image.jpg"
+              value={newItem.image_url}
+              onChange={(e) => setNewItem({ ...newItem, image_url: e.target.value })}
+            />
+            {newItem.image_url && (
+              <div className="mt-2">
+                <p className="text-sm text-muted-foreground mb-1">Preview:</p>
+                <img
+                  src={newItem.image_url}
+                  alt="Preview"
+                  className="w-32 h-32 object-cover rounded border"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              </div>
+            )}
 
             <div className="flex items-center gap-2">
               <SmallCheckbox
@@ -1640,6 +1672,7 @@ export function ManagerDashboard({
                     is_seasonal: newItem.is_seasonal,
                     is_premium: newItem.category === 'entree' ? newItem.is_premium : false,
                     premium_charge: newItem.category === 'entree' && newItem.is_premium ? parseFloat(newItem.premium_charge) : null,
+                    image_url: newItem.image_url || undefined,
                   };
 
                   const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
@@ -2189,11 +2222,20 @@ export function ManagerDashboard({
             </div>
             <div>
               <Label htmlFor="edit-menu-category">Category</Label>
-              <Input
-                id="edit-menu-category"
+              <Select
                 value={menuItemFormData.category}
-                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, category: e.target.value })}
-              />
+                onValueChange={(value) => setMenuItemFormData({ ...menuItemFormData, category: value })}
+              >
+                <SelectTrigger id="edit-menu-category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="entree">Entree</SelectItem>
+                  <SelectItem value="side">Side</SelectItem>
+                  <SelectItem value="appetizer">Appetizer</SelectItem>
+                  <SelectItem value="drink">Drink</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="edit-menu-price">Price</Label>
@@ -2246,7 +2288,7 @@ export function ManagerDashboard({
               onClick={() => {
                 setShowEditMenuItemDialog(false);
                 setSelectedMenuItem(null);
-                setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.30" });
+                setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.50" });
               }}
             >
               Cancel
@@ -2266,7 +2308,7 @@ export function ManagerDashboard({
                       price: parseFloat(menuItemFormData.price),
                       is_seasonal: menuItemFormData.is_seasonal,
                       is_premium: menuItemFormData.category === 'entree' ? (menuItemFormData.is_premium || false) : false,
-                      premium_charge: menuItemFormData.category === 'entree' && menuItemFormData.is_premium ? parseFloat(menuItemFormData.premium_charge || "1.30") : null,
+                      premium_charge: menuItemFormData.category === 'entree' && menuItemFormData.is_premium ? parseFloat(menuItemFormData.premium_charge || "1.50") : null,
                     }),
                   });
 
@@ -2279,7 +2321,7 @@ export function ManagerDashboard({
                   await fetchMenuItems();
                   setShowEditMenuItemDialog(false);
                   setSelectedMenuItem(null);
-                  setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.30" });
+                  setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.50" });
                 } catch (err) {
                   console.error(err);
                   setError(err instanceof Error ? err.message : "Error updating menu item");

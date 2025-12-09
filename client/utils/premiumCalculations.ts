@@ -30,7 +30,7 @@ export function getPremiumCharge(item: Product): number {
   if (!item.is_premium) {
     return 0;
   }
-  return item.premium_charge ?? 1.3;
+  return item.premium_charge ?? 1.5;
 }
 
 /**
@@ -91,7 +91,7 @@ export function filterPremiumItems(items: Product[]): Product[] {
 /**
  * Format premium charge for display
  * @param charge - Premium charge amount
- * @returns Formatted string (e.g., "+$1.30")
+ * @returns Formatted string (e.g., "+$1.50")
  */
 export function formatPremiumCharge(charge: number): string {
   return `+$${charge.toFixed(2)}`;

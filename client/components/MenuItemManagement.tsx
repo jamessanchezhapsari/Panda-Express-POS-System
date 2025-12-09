@@ -50,6 +50,7 @@ export function MenuItemManagement({
     category: "entrees",
     price: "",
     availability: true,
+    imageUrl: "",
   });
 
   const [newPrice, setNewPrice] = useState("");
@@ -60,6 +61,7 @@ export function MenuItemManagement({
       category: "entrees",
       price: "",
       availability: true,
+      imageUrl: "",
     });
   };
 
@@ -93,6 +95,7 @@ export function MenuItemManagement({
           category: formData.category,
           price: parseFloat(formData.price),
           availability: formData.availability,
+          image_url: formData.imageUrl || undefined,
         }),
       });
 
@@ -230,6 +233,31 @@ export function MenuItemManagement({
                   setFormData({ ...formData, price: e.target.value })
                 }
               />
+            </div>
+            <div>
+              <Label htmlFor="imageUrl">Image URL (optional)</Label>
+              <Input
+                id="imageUrl"
+                type="url"
+                placeholder="https://example.com/image.jpg"
+                value={formData.imageUrl}
+                onChange={(e) =>
+                  setFormData({ ...formData, imageUrl: e.target.value })
+                }
+              />
+              {formData.imageUrl && (
+                <div className="mt-2">
+                  <p className="text-sm text-muted-foreground mb-1">Preview:</p>
+                  <img
+                    src={formData.imageUrl}
+                    alt="Preview"
+                    className="w-32 h-32 object-cover rounded border"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

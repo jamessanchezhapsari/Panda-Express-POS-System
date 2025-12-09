@@ -221,7 +221,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
                       <p className="text-center mb-2 leading-tight">{entree.name}</p>
                       {isPremium && (
                         <div className="flex justify-center">
-                          <Badge variant="default" className="text-xs">Premium {formatPremiumCharge(entree.premium_charge || 1.30)}</Badge>
+                          <Badge variant="default" className="text-xs">Premium {formatPremiumCharge(entree.premium_charge || 1.50)}</Badge>
                         </div>
                       )}
                     </button>
