@@ -1793,7 +1793,7 @@ export function ManagerDashboard({
         }}
 
       >
-        <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogContent className="w-[98vw] sm:w-[95vw] max-w-none sm:max-w-[1900px] max-h-[90vh]">
           <DialogHeader>
             <DialogTitle className="text-2xl">Edit Ingredients</DialogTitle>
           </DialogHeader>
@@ -1827,10 +1827,10 @@ export function ManagerDashboard({
               {ingredients.map((ing, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-5 gap-4 items-start border p-4 rounded-lg bg-gray-50"
+                  className="grid grid-cols-12 gap-8 items-start border p-4 rounded-lg bg-gray-50"
                 >
                   {/* Name */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 col-span-4">
                     <Label className="text-sm font-semibold">Name</Label>
 
                     {/* If in New Item mode, show regular input */}
@@ -1892,7 +1892,7 @@ export function ManagerDashboard({
 
 
                   {/* Quantity */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 col-span-2">
                     <Label className="text-sm font-semibold">Quantity</Label>
                     <Input
                       placeholder="0"
@@ -1906,7 +1906,7 @@ export function ManagerDashboard({
                   </div>
 
                   {/* Unit */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 col-span-2">
                     <Label className="text-sm font-semibold">Unit</Label>
                     <Input
                       placeholder="e.g. lbs"
@@ -1919,7 +1919,7 @@ export function ManagerDashboard({
                   </div>
 
                   {/* Category */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 col-span-2">
                     <Label className="text-sm font-semibold">Category</Label>
                     <Input
                       placeholder="e.g. protein"
@@ -1932,7 +1932,7 @@ export function ManagerDashboard({
                   </div>
 
                   {/* Reorder Threshold + Remove */}
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 col-span-2">
                     <Label className="text-sm font-semibold">Reorder Thresh.</Label>
                     <div className="flex gap-2 items-center">
                       <Input

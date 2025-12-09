@@ -104,12 +104,17 @@ function menuItemToProduct(item: MenuItem): Product {
   };
 
   // Validate price to prevent NaN propagation
-  const validPrice =
-    typeof item.price === "number" && !isNaN(item.price) ? item.price : 0;
-  const validPremiumCharge =
-    typeof item.premium_charge === "number" && !isNaN(item.premium_charge)
-      ? item.premium_charge
-      : 1.3;
+  // Support numeric strings coming from API and guard against NaN
+  const parsedPrice = typeof item.price === "string" ? parseFloat(item.price) : item.price;
+  const validPrice = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+
+  const parsedPremiumCharge =
+    typeof item.premium_charge === "string"
+      ? parseFloat(item.premium_charge)
+      : item.premium_charge;
+  const validPremiumCharge = Number.isFinite(parsedPremiumCharge)
+    ? parsedPremiumCharge
+    : 1.3;
 
   return {
     id: item.id.toString(),
