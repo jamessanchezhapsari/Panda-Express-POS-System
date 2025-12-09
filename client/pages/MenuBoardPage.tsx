@@ -10,7 +10,7 @@ export function MenuBoardPage() {
       {/* Header */}
       <header className="bg-[#D12030] p-1.5 shadow-md shrink-0">
         <div className="max-w-[1600px] mx-auto flex justify-start items-center">
-          <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl"><img src="/client/assets/panda-logo.svg" alt="Panda Express Logo" className="w-12 h-12 rounded-full object-cover" /></div>
+          <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl"><img src={pandaLogo} alt="Panda Express Logo" className="w-12 h-12 rounded-full object-cover" /></div>
         </div>
       </header>      {/* Main Content */}
       <main className="flex-1 p-1.5 overflow-hidden">
