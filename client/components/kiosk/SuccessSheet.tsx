@@ -13,6 +13,14 @@ import { useCustomer } from "../../contexts/CustomerContext";
 import { API_BASE_URL } from "../../config";
 import { CustomerRegistrationDialog } from "../CustomerRegistrationDialog";
 
+const BUILD_TIME_GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? null;
+
+declare global {
+  interface Window {
+    google: any;
+  }
+}
+
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Order Confirmed": { es: "Pedido Confirmado", fr: "Commande Confirmée", zh: "订单已确认" },
   "Your order has been confirmed and will be ready in minutes": { es: "Tu pedido ha sido confirmado y estará listo en minutos", fr: "Votre commande a été confirmée et sera prête en minutes", zh: "您的订单已确认，将在分钟内准备好" },
@@ -78,7 +86,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
   const [loginSuccess, setLoginSuccess] = useState(false);
   const [claimedPoints, setClaimedPoints] = useState(0);
   const [showRegisterDialog, setShowRegisterDialog] = useState(false);
-  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
+  const [googleClientId, setGoogleClientId] = useState<string | null>(BUILD_TIME_GOOGLE_CLIENT_ID);
 
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -273,10 +281,10 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
       }
     };
 
-    if (open && !customerName && !loginSuccess) {
+    if (open && !customerName && !loginSuccess && !googleClientId) {
       fetchGoogleClientId();
     }
-  }, [open, customerName, loginSuccess]);
+  }, [open, customerName, loginSuccess, googleClientId]);
 
   // Initialize Google Sign-In button
   useEffect(() => {
