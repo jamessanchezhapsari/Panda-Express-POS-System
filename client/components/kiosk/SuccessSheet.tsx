@@ -84,6 +84,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginSuccess, setLoginSuccess] = useState(false);
+  const [isNewAccount, setIsNewAccount] = useState(false);
   const [claimedPoints, setClaimedPoints] = useState(0);
   const [showRegisterDialog, setShowRegisterDialog] = useState(false);
   const [googleClientId, setGoogleClientId] = useState<string | null>(BUILD_TIME_GOOGLE_CLIENT_ID);
@@ -168,14 +169,15 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
 
       // Update customer context
       setCustomer(data.customer);
+      setIsNewAccount(false);
 
       // Claim points if orderId is available
       if (orderId) {
-        await claimPoints(data.customer);
+        await claimPoints(data.customer, false);
       } else {
         setLoginSuccess(true);
         if (textToSpeechEnabled) {
-          speak(translateDynamicString("Account created! You earned points!", currentLang), true, currentLang);
+          speak(translateDynamicString("Welcome back! You earned points!", currentLang), true, currentLang);
         }
       }
     } catch (error) {
@@ -207,10 +209,11 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
 
       const data = await r.json();
       setCustomer(data.customer);
+      setIsNewAccount(false);
 
       // Claim points if orderId is available
       if (orderId) {
-        await claimPoints(data.customer);
+        await claimPoints(data.customer, false);
       } else {
         setLoginSuccess(true);
         if (textToSpeechEnabled) {
@@ -236,7 +239,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
   };
 
 
-  const claimPoints = async (customerData: any) => {
+  const claimPoints = async (customerData: any, isNewUser: boolean = false) => {
     if (!orderId) return;
 
     try {
@@ -255,7 +258,11 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
       updatePoints(data.total_points);
       setLoginSuccess(true);
 
-      const successMessage = translateDynamicString("Account created! You earned points!", currentLang)
+      const baseMessage = isNewUser
+        ? "Account created! You earned points!"
+        : "Welcome back! You earned points!";
+
+      const successMessage = translateDynamicString(baseMessage, currentLang)
         .replace("points", `${data.points_earned} ${translateDynamicString("points", currentLang)}`);
 
       if (textToSpeechEnabled) {
@@ -345,7 +352,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
 
                 {loginSuccess ? (
                   <p className="text-muted-foreground text-base">
-                    {translateDynamicString("Account created! You earned points!", currentLang).replace("points", `${claimedPoints || pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
+                    {translateDynamicString(isNewAccount ? "Account created! You earned points!" : "Welcome back! You earned points!", currentLang).replace("points", `${claimedPoints || pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
                     {customer && (
                       <span className="block mt-1 font-semibold">
                         {translateDynamicString("Total Points", currentLang)}: {customer.points}
@@ -480,8 +487,9 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
         onOpenChange={setShowRegisterDialog}
         onSuccess={async (customer) => {
           setCustomer(customer);
+          setIsNewAccount(true);
           if (orderId) {
-            await claimPoints(customer);
+            await claimPoints(customer, true);
           } else {
             setLoginSuccess(true);
           }

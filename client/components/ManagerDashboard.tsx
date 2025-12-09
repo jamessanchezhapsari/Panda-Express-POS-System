@@ -869,7 +869,7 @@ export function ManagerDashboard({
               recentOrders={recentOrders}
               isLoading={isLoading}
               onFetchRecentOrders={fetchRecentOrders}
-              userRole={currentUser?.role}
+              userRole={currentUser?.role && ["admin", "manager", "cashier"].includes(currentUser.role) ? currentUser.role as "admin" | "manager" | "cashier" : undefined}
             />
           </TabsContent>
 
