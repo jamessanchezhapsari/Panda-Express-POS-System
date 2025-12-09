@@ -35,7 +35,7 @@ const FALLBACK_COMBOS: MenuItem[] = [
   {
     id: "combo-1",
     name: "Bowl",
-    price: 8.30,
+    price: 8.50,
     category: "combo",
     image: comboImageMap["bowl"],
     description: "1 Side & 1 Entree",
@@ -43,7 +43,7 @@ const FALLBACK_COMBOS: MenuItem[] = [
   {
     id: "combo-2",
     name: "Plate",
-    price: 11.00,
+    price: 10.10,
     category: "combo",
     image: comboImageMap["plate"],
     description: "1 Side & 2 Entrees",
@@ -51,7 +51,7 @@ const FALLBACK_COMBOS: MenuItem[] = [
   {
     id: "combo-3",
     name: "Bigger Plate",
-    price: 13.40,
+    price: 11.70,
     category: "combo",
     image: comboImageMap["bigger-plate"],
     description: "1 Side & 3 Entrees",
@@ -248,7 +248,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 COMBO
               </h3>
               <p className="text-4xl font-black text-amber-300 mt-1" style={{ fontFamily: "'Impact', sans-serif" }}>
-                ${featuredCombo?.price?.toFixed(2) || "11.00"}
+                ${featuredCombo?.price?.toFixed(2) || "10.10"}
               </p>
               <p className="text-white/80 text-xs mt-1 text-center">
                 {featuredCombo?.description || "1 Side & 2 Entrees"}

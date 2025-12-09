@@ -33,9 +33,9 @@ const comboImageMap: Record<string, string> = {
 
 export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
-    bowl: "$8.30+",
-    plate: "$11.00+",
-    "bigger-plate": "$13.40+",
+    bowl: "$8.50+",
+    plate: "$10.10+",
+    "bigger-plate": "$11.70+",
     "family-meal": "$38.00+",
     sides: "$4.40+",
     appetizers: "$2.00+",

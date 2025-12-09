@@ -47,7 +47,7 @@ const defaultComboProducts: Record<string, Product> = {
     id: "combo1",
     name: "Bowl",
     description: "1 Side & 1 Entree",
-    price: 8.30,
+    price: 8.50,
     category: "combos",
     image: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4"
   },
@@ -55,7 +55,7 @@ const defaultComboProducts: Record<string, Product> = {
     id: "combo2",
     name: "Plate",
     description: "1 Side & 2 Entrees",
-    price: 11.00,
+    price: 10.10,
     category: "combos",
     image: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d"
   },
@@ -63,7 +63,7 @@ const defaultComboProducts: Record<string, Product> = {
     id: "combo3",
     name: "Bigger Plate",
     description: "1 Side & 3 Entrees",
-    price: 13.40,
+    price: 11.70,
     category: "combos",
     image: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399"
   },
@@ -428,8 +428,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
       setShownUpsells(prev => new Set(prev).add(upsellKey));
 
-      const platePrice = comboProductsState["plate"]?.price || 11.00;
-      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 13.40;
+      const platePrice = comboProductsState["plate"]?.price || 10.10;
+      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 11.70;
       const bowlPrice = item.product.price;
 
       return [
@@ -459,7 +459,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
       setShownUpsells(prev => new Set(prev).add(upsellKey));
 
-      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 13.40;
+      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 11.70;
       const platePrice = item.product.price;
 
       return [
@@ -481,8 +481,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
       setShownUpsells(prev => new Set(prev).add(upsellKey));
 
-      const bowlPrice = comboProductsState["bowl"]?.price || 8.30;
-      const platePrice = comboProductsState["plate"]?.price || 11.00;
+      const bowlPrice = comboProductsState["bowl"]?.price || 8.50;
+      const platePrice = comboProductsState["plate"]?.price || 10.10;
       const alaCartePrice = item.product.price;
 
       return [
