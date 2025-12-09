@@ -39,6 +39,9 @@ export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout
           image: "",
           description: "",
           availability: item.availability,
+          is_seasonal: item.is_seasonal,
+          is_premium: item.is_premium,
+          premium_charge: item.premium_charge,
         }));
 
         console.log('[ManagerPage] Transformed products:', transformedProducts.length);

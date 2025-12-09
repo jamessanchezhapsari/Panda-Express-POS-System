@@ -186,22 +186,18 @@ def generate_sql_files():
 
     for i, item in enumerate(MENU_ITEM_PRICES, start=1):
         # Parse item tuple - handle both regular and seasonal items
+        is_seasonal = False
         if len(item) >= 5 and item[4] is True:
             # Seasonal item with 5 elements
             name, price, category, is_premium, _ = item
-            start_date = "2025-12-01"
-            end_date = "2025-12-31"
+            is_seasonal = True
         elif len(item) == 4:
             # Regular item with 4 elements (name, price, category, is_premium)
             name, price, category, is_premium = item
-            start_date = "2000-01-01"
-            end_date = "9999-12-31"
         else:
             # Fallback for unexpected format
             name, price, category = item[:3]
             is_premium = False
-            start_date = "2000-01-01"
-            end_date = "9999-12-31"
 
         menu_item_ids[name] = i
         if is_premium:
@@ -211,8 +207,8 @@ def generate_sql_files():
         premium_charge_value = PREMIUM_CHARGE if is_premium else 0
 
         menu_items.append(
-            f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date, is_premium, premium_charge) "
-            f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}', {str(is_premium).upper()}, {premium_charge_value});"
+            f"INSERT INTO menu_item (name, category, price, availability, is_seasonal, is_premium, premium_charge) "
+            f"VALUES ('{name}', '{category}', {price}, TRUE, {str(is_seasonal).upper()}, {str(is_premium).upper()}, {premium_charge_value});"
         )
 
     # Inventory
@@ -664,8 +660,7 @@ CREATE TABLE IF NOT EXISTS menu_item (
     category VARCHAR(50),
     price DECIMAL(10,2),
     availability BOOLEAN DEFAULT TRUE,
-    start_date DATE DEFAULT '2000-01-01',
-    end_date DATE DEFAULT '9999-12-31',
+    is_seasonal BOOLEAN DEFAULT FALSE,
     is_premium BOOLEAN DEFAULT FALSE,
     premium_charge DECIMAL(10,2) DEFAULT 1.30
 );

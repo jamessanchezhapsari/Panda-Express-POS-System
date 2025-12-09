@@ -16,8 +16,6 @@ interface MenuInventoryTabProps {
   onEditItem: (item: Product) => void;
   onEditIngredients: (itemId: string) => void;
   onToggleMenuAvailability: (id: string) => void;
-  onTogglePremium: (id: string, isPremium: boolean) => void;
-  onUpdatePremiumCharge: (id: string, charge: number) => void;
 }
 
 export function MenuInventoryTab({
@@ -28,8 +26,6 @@ export function MenuInventoryTab({
   onEditItem,
   onEditIngredients,
   onToggleMenuAvailability,
-  onTogglePremium,
-  onUpdatePremiumCharge,
 }: MenuInventoryTabProps) {
   return (
     <div className="space-y-4">
@@ -47,10 +43,6 @@ export function MenuInventoryTab({
               <TableHead>category</TableHead>
               <TableHead>price</TableHead>
               <TableHead>availability</TableHead>
-              <TableHead>Premium</TableHead>
-              <TableHead>Premium Charge</TableHead>
-              <TableHead>start_date</TableHead>
-              <TableHead>end_date</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -64,6 +56,7 @@ export function MenuInventoryTab({
                   <TableCell>
                     {item.name}
                     {item.is_premium && <Badge className="ml-2" variant="secondary">Premium</Badge>}
+                    {item.is_seasonal && <Badge className="ml-2" variant="outline">Seasonal</Badge>}
                   </TableCell>
                   <TableCell className="capitalize">{item.category}</TableCell>
                   <TableCell>{Number(item.price).toFixed(2)}</TableCell>
@@ -73,38 +66,6 @@ export function MenuInventoryTab({
                       onCheckedChange={() => onToggleMenuAvailability(item.id)}
                     />
                   </TableCell>
-                  <TableCell>
-                    {item.category === 'entree' ? (
-                      <Switch
-                        checked={item.is_premium || false}
-                        onCheckedChange={(checked) => onTogglePremium(item.id, checked)}
-                      />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">N/A</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {item.category === 'entree' && item.is_premium ? (
-                      <Input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.01"
-                        value={item.premium_charge || 1.30}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value);
-                          if (!isNaN(val) && val >= 0 && val <= 10) {
-                            onUpdatePremiumCharge(item.id, val);
-                          }
-                        }}
-                        className="w-20 h-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">-</span>
-                    )}
-                  </TableCell>
-                  <TableCell>{item.start_date ? new Date(item.start_date).toISOString().split('T')[0] : '-'}</TableCell>
-                  <TableCell>{item.end_date ? new Date(item.end_date).toISOString().split('T')[0] : '-'}</TableCell>
                   <TableCell>
                     <div className="flex gap-1">
                       <Button

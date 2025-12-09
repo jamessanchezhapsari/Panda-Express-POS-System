@@ -12,8 +12,7 @@ interface MenuItem {
   category: string;
   price: number;
   availability: boolean;
-  start_date: string;
-  end_date: string;
+  is_seasonal: boolean;
   is_premium?: boolean;
   premium_charge?: number;
 }
@@ -120,6 +119,7 @@ function menuItemToProduct(item: MenuItem): Product {
     category: categoryMap[item.category] || item.category,
     image: getMenuItemImage(item.name, item.category),
     availability: item.availability,
+    is_seasonal: item.is_seasonal,
     is_premium: item.is_premium || false,
     premium_charge: validPremiumCharge,
   };

@@ -66,49 +66,30 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
       category,
       price,
       availability,
-      start_date,
-      end_date,
+      is_seasonal,
       is_premium,
       premium_charge,
     } = req.body;
 
     let result;
 
-    if (!start_date || !end_date) {
-      // Use database defaults if either date isn't selected
-      result = await pool.query(
-        `INSERT INTO menu_item (name, category, price, availability, is_premium, premium_charge)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING *`,
-        [
-          name,
-          category,
-          price,
-          availability ?? true,
-          is_premium ?? false,
-          premium_charge,
-        ]
-      );
-    } else {
-      // Use provided values
-      result = await pool.query(
-        `INSERT INTO menu_item (
-           name, category, price, availability, start_date, end_date, is_premium, premium_charge
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING *`,
-        [
-          name,
-          category,
-          price,
-          availability ?? true,
-          start_date,
-          end_date,
-          is_premium ?? false,
-          premium_charge,
-        ]
-      );
-    }
+    // Use provided values
+    result = await pool.query(
+      `INSERT INTO menu_item (
+          name, category, price, availability, is_seasonal, is_premium, premium_charge
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING *`,
+      [
+        name,
+        category,
+        price,
+        availability ?? true,
+        is_seasonal ?? false,
+        is_premium ?? false,
+        premium_charge,
+      ]
+    );
 
     res.json(result.rows[0]);
   } catch (err) {
@@ -149,23 +130,15 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
 
   try {
     const { id } = req.params;
-    const {
-      name,
-      price,
-      category,
-      start_date,
-      end_date,
-      is_premium,
-      premium_charge,
-    } = req.body;
+    const { name, price, category, is_seasonal, is_premium, premium_charge } =
+      req.body;
 
     console.log(`  Menu Item ID: ${id}`);
     console.log(`  Update data:`, {
       name,
       price,
       category,
-      start_date,
-      end_date,
+      is_seasonal,
       is_premium,
       premium_charge,
     });
@@ -196,13 +169,9 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
       updates.push(`category = $${paramIndex++}`);
       values.push(category);
     }
-    if (start_date !== undefined) {
-      updates.push(`start_date = $${paramIndex++}`);
-      values.push(start_date || null); // null allowed
-    }
-    if (end_date !== undefined) {
-      updates.push(`end_date = $${paramIndex++}`);
-      values.push(end_date || null);
+    if (is_seasonal !== undefined) {
+      updates.push(`is_seasonal = $${paramIndex++}`);
+      values.push(is_seasonal);
     }
     if (is_premium !== undefined) {
       updates.push(`is_premium = $${paramIndex++}`);

@@ -12,8 +12,7 @@ export interface Product {
   image: string;
   popular?: boolean;
   availability?: boolean;
-  start_date?: string;
-  end_date?: string;
+  is_seasonal?: boolean;
   is_premium?: boolean;
   premium_charge?: number;
   comboConfig?: {

@@ -163,21 +163,19 @@ export function ManagerDashboard({
     name: string;
     category: string;
     price: string;
-    start_date: string | undefined;
-    end_date: string | undefined;
+    is_seasonal: boolean;
     is_premium?: boolean;
     premium_charge?: string;
   }>({
     name: "",
     category: "",
     price: "",
-    start_date:"",
-    end_date:"",
+    is_seasonal: false,
     is_premium: false,
     premium_charge: "1.30"
   });
   // Form fields
-  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, start_date:"", end_date:"", is_premium: false, premium_charge: "1.30"});
+  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, is_seasonal: false, is_premium: false, premium_charge: "1.30"});
   const [newPrice, setNewPrice] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([
   { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
@@ -667,86 +665,7 @@ export function ManagerDashboard({
     }
   };
 
-  const togglePremium = async (id: string, isPremium: boolean) => {
-    console.log('[ManagerDashboard] Toggle premium - START');
-    console.log('[ManagerDashboard] Item ID:', id, 'isPremium:', isPremium);
 
-    // Optimistically update UI
-    setProducts(prev => prev.map(p =>
-      p.id === id ? { ...p, is_premium: isPremium } : p
-    ));
-
-    try {
-      const response = await authFetch(`${API_ENDPOINTS.premiumSettings}/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ is_premium: isPremium }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update premium status');
-      }
-
-      const updatedItem = await response.json();
-      console.log('[ManagerDashboard] Premium toggled successfully:', updatedItem);
-
-      setSuccessMessage(`Premium status updated for "${updatedItem.name}"`);
-    } catch (err) {
-      console.error('[ManagerDashboard] ERROR in togglePremium:', err);
-
-      // Revert on error
-      setProducts(prev => prev.map(p =>
-        p.id === id ? { ...p, is_premium: !isPremium } : p
-      ));
-
-      const errorMessage = err instanceof Error ? err.message : 'Failed to update premium status';
-      setError(errorMessage);
-    }
-  };
-
-  const updatePremiumCharge = async (id: string, charge: number) => {
-    console.log('[ManagerDashboard] Update premium charge - START');
-    console.log('[ManagerDashboard] Item ID:', id, 'charge:', charge);
-
-    // Optimistically update UI
-    setProducts(prev => prev.map(p =>
-      p.id === id ? { ...p, premium_charge: charge } : p
-    ));
-
-    try {
-      const response = await authFetch(`${API_ENDPOINTS.premiumSettings}/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ premium_charge: charge }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update premium charge');
-      }
-
-      const updatedItem = await response.json();
-      console.log('[ManagerDashboard] Premium charge updated successfully:', updatedItem);
-
-      setSuccessMessage(`Premium charge updated to $${charge.toFixed(2)} for "${updatedItem.name}"`);
-    } catch (err) {
-      console.error('[ManagerDashboard] ERROR in updatePremiumCharge:', err);
-
-      // Revert on error - need to fetch current value
-      const currentProduct = products.find(p => p.id === id);
-      if (currentProduct) {
-        setProducts(prev => prev.map(p =>
-          p.id === id ? { ...p, premium_charge: currentProduct.premium_charge } : p
-        ));
-      }
-
-      const errorMessage = err instanceof Error ? err.message : 'Failed to update premium charge';
-      setError(errorMessage);
-    }
-  };
 
   const getTodayOrders = () => {
     const today = getTodayString();
@@ -1352,8 +1271,7 @@ export function ManagerDashboard({
                   name: item.name,
                   category: item.category,
                   price: String(item.price),
-                  start_date: formatDateInput(item.start_date),
-                  end_date: formatDateInput(item.end_date),
+                  is_seasonal: item.is_seasonal || false,
                   is_premium: item.is_premium || false,
                   premium_charge: String(item.premium_charge || 1.30)
                 });
@@ -1361,8 +1279,6 @@ export function ManagerDashboard({
               }}
               onEditIngredients={(itemId) => setShowIngredientsDialog({open: true, id: Number(itemId)})}
               onToggleMenuAvailability={toggleMenuAvailability}
-              onTogglePremium={togglePremium}
-              onUpdatePremiumCharge={updatePremiumCharge}
             />
           </TabsContent>
 
@@ -1671,19 +1587,15 @@ export function ManagerDashboard({
               onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
             />
 
-            <Label>Start Date</Label>
-            <Input
-              type="date"
-              value={newItem.start_date}
-              onChange={(e) => setNewItem({ ...newItem, start_date: e.target.value })}
-            />
-
-            <Label>End Date</Label>
-            <Input
-              type="date"
-              value={newItem.end_date}
-              onChange={(e) => setNewItem({ ...newItem, end_date: e.target.value })}
-            />
+            <div className="flex items-center gap-2">
+              <SmallCheckbox
+                checked={newItem.is_seasonal}
+                onCheckedChange={() =>
+                  setNewItem({ ...newItem, is_seasonal: !newItem.is_seasonal })
+                }
+              />
+              <Label>Seasonal Item</Label>
+            </div>
 
             <div className="flex items-center gap-2">
               <SmallCheckbox
@@ -1723,11 +1635,9 @@ export function ManagerDashboard({
             <Button
               onClick={async () => {
                 try {
-                  // if dates are empty, turn to null
                   const payload = {
                     ...newItem,
-                    start_date: newItem.start_date || null,
-                    end_date: newItem.end_date || null,
+                    is_seasonal: newItem.is_seasonal,
                     is_premium: newItem.category === 'entree' ? newItem.is_premium : false,
                     premium_charge: newItem.category === 'entree' && newItem.is_premium ? parseFloat(newItem.premium_charge) : null,
                   };
@@ -2295,22 +2205,12 @@ export function ManagerDashboard({
                 onChange={(e) => setMenuItemFormData({ ...menuItemFormData, price: e.target.value })}
               />
             </div>
-            <div>
-              <Label htmlFor="edit-menu-start_date">Start Date</Label>
-              <Input
-                id="edit-menu-start_date"
-                type="date"
-                value={menuItemFormData.start_date}
-                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, start_date: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="edit-menu-end_date">End Date</Label>
-              <Input
-                id="edit-menu-end_date"
-                type="date"
-                value={menuItemFormData.end_date}
-                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, end_date: e.target.value })}
+            <div className="flex items-center justify-between">
+              <Label htmlFor="edit-menu-seasonal">Seasonal Item</Label>
+              <Switch
+                id="edit-menu-seasonal"
+                checked={menuItemFormData.is_seasonal}
+                onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, is_seasonal: checked })}
               />
             </div>
             {menuItemFormData.category === 'entree' && (
@@ -2346,7 +2246,7 @@ export function ManagerDashboard({
               onClick={() => {
                 setShowEditMenuItemDialog(false);
                 setSelectedMenuItem(null);
-                setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "", is_premium: false, premium_charge: "1.30" });
+                setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.30" });
               }}
             >
               Cancel
@@ -2364,8 +2264,7 @@ export function ManagerDashboard({
                       name: menuItemFormData.name,
                       category: menuItemFormData.category,
                       price: parseFloat(menuItemFormData.price),
-                      start_date: menuItemFormData.start_date || null,
-                      end_date: menuItemFormData.end_date || null,
+                      is_seasonal: menuItemFormData.is_seasonal,
                       is_premium: menuItemFormData.category === 'entree' ? (menuItemFormData.is_premium || false) : false,
                       premium_charge: menuItemFormData.category === 'entree' && menuItemFormData.is_premium ? parseFloat(menuItemFormData.premium_charge || "1.30") : null,
                     }),
@@ -2380,7 +2279,7 @@ export function ManagerDashboard({
                   await fetchMenuItems();
                   setShowEditMenuItemDialog(false);
                   setSelectedMenuItem(null);
-                  setMenuItemFormData({ name: "", category: "", price: "", start_date: "", end_date: "", is_premium: false, premium_charge: "1.30" });
+                  setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.30" });
                 } catch (err) {
                   console.error(err);
                   setError(err instanceof Error ? err.message : "Error updating menu item");

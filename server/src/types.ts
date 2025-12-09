@@ -4,8 +4,7 @@ export interface MenuItem {
   category: string;
   price: number;
   availability: boolean;
-  start_date: Date;
-  end_date: Date;
+  is_seasonal: boolean;
   is_premium?: boolean;
   premium_charge?: number;
 }

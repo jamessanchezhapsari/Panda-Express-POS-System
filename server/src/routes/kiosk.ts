@@ -31,11 +31,9 @@ r.get("/active-kiosks", async (_req, res) => {
 
 r.get("/menu", async (_req, res) => {
   const q = `
-    select id, name, category, price, availability, start_date, end_date
+    select id, name, category, price, availability, is_seasonal
     from menu_item
     where availability = true
-      and start_date <= current_date
-      and end_date   >= current_date
     order by category, name
   `;
   const { rows } = await pool.query(q);
@@ -44,13 +42,11 @@ r.get("/menu", async (_req, res) => {
 
 r.get("/limited-time", async (_req, res) => {
   const q = `
-    select id, name, category, price, start_date, end_date
+    select id, name, category, price, is_seasonal
     from menu_item
     where availability = true
-      and start_date <= current_date
-      and end_date   >= current_date
-      and end_date   != '9999-12-31'
-    order by end_date asc
+      and is_seasonal = true
+    order by name asc
   `;
   const { rows } = await pool.query(q);
   res.json(rows);
