@@ -1,0 +1,206 @@
+import pandaLogo from "../assets/panda-logo.svg";
+import bowlIcon from "../assets/bowl.png";
+import plateIcon from "../assets/plate.png";
+import biggerPlateIcon from "../assets/bigger_plate.png";
+import { getMenuItemImage } from "../utils/menuImages";
+
+export function MenuBoardPage() {
+  return (
+    <div className="h-screen bg-white text-[#333] font-sans flex flex-col overflow-hidden">
+      {/* Header */}
+      <header className="bg-[#D12030] p-1.5 shadow-md shrink-0">
+        <div className="max-w-[1600px] mx-auto flex justify-start items-center">
+          <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl"><img src="/client/assets/panda-logo.svg" alt="Panda Express Logo" className="w-12 h-12 rounded-full object-cover" /></div>
+        </div>
+      </header>      {/* Main Content */}
+      <main className="flex-1 p-1.5 overflow-hidden">
+        <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-1.5 h-full">
+
+          {/* Left Column (3 cols) */}
+          <div className="lg:col-span-3 flex flex-col gap-1.5 h-full">
+            {/* Pick Your Meal */}
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm flex-[3] flex flex-col min-h-0">
+              <h2 className="text-[#D12030] font-bold text-xl mb-1 uppercase tracking-wide border-b pb-1 shrink-0">Pick Your Meal</h2>
+              <div className="flex-1 flex flex-col justify-around">
+                <div className="flex items-center gap-2">
+                  <div className="shrink-0">
+                    <img src={bowlIcon} alt="Bowl" className="w-12 h-12 object-contain" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[#D12030] text-xl leading-none">BOWL</h3>
+                    <p className="text-sm text-gray-600 mt-0.5">1 Entree & 1 Side</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="shrink-0">
+                    <img src={plateIcon} alt="Plate" className="w-12 h-12 object-contain" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[#D12030] text-xl leading-none">PLATE</h3>
+                    <p className="text-sm text-gray-600 mt-0.5">2 Entrees & 1 Side</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="shrink-0">
+                    <img src={biggerPlateIcon} alt="Bigger Plate" className="w-12 h-12 object-contain" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[#D12030] text-xl leading-none">BIGGER PLATE</h3>
+                    <p className="text-sm text-gray-600 mt-0.5">3 Entrees & 1 Side</p>
+                  </div>
+                </div>
+                <div className="border-t pt-1 mt-1">
+                  <h3 className="font-bold text-[#D12030] text-xl">FAMILY MEAL</h3>
+                  <p className="text-sm text-gray-600">3 LG Entrees & 2 Sides</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Limited Time Only */}
+            <div className="border-2 border-[#A7202D] rounded-xl overflow-hidden shadow-sm flex-[2] flex flex-col min-h-0">
+              <div className="bg-[#A7202D] text-white text-center py-1 font-bold text-lg uppercase tracking-wider shrink-0">
+                Limited Time Only
+              </div>
+              <div className="p-1.5 flex-1 flex flex-col items-center justify-center text-center bg-white min-h-0">
+                <div className="relative flex-1 w-full flex items-center justify-center min-h-0">
+                  <img
+                    src={getMenuItemImage("Gingerbread Cream Cheese Rangoon")}
+                    alt="Gingerbread Rangoon"
+                    className="max-w-full max-h-full object-contain hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+                <h3 className="text-[#D12030] font-bold uppercase text-base max-w-[200px] mt-1 shrink-0">Gingerbread Cream Cheese Rangoons</h3>
+                <p className="font-bold text-xl mt-0.5 text-gray-800 shrink-0">$2.95</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Middle Column (5 cols) - Entrees */}
+          <div className="lg:col-span-5 border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white h-full flex flex-col overflow-hidden">
+            <div className="text-center mb-1 shrink-0">
+              <h2 className="text-[#D12030] font-bold text-2xl uppercase tracking-wide mb-0.5">Entrees</h2>
+              <p className="text-gray-600 text-sm font-medium">$5.40 À La Carte</p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-2 gap-y-1 flex-1 min-h-0 overflow-hidden">
+              {[
+                { name: "Orange Chicken", display: "Orange Chicken" },
+                { name: "Beijing Beef", display: "Beijing Beef" },
+                { name: "Broccoli Beef", display: "Broccoli Beef" },
+                { name: "Kung Pao Chicken", display: "Kung Pao Chicken" },
+                { name: "Honey Sesame Chicken Breast", display: "Honey Sesame Chicken" },
+                { name: "Grilled Teriyaki Chicken", display: "Grilled Chicken" },
+                { name: "Mushroom Chicken", display: "Mushroom Chicken" },
+                { name: "Honey Walnut Shrimp", display: "Honey Walnut Shrimp", extra: "+$1.30" }
+              ].map(item => (
+                <div key={item.name} className="flex flex-col items-center text-center group cursor-default h-full min-h-0">
+                  <div className="relative mb-0.5 flex-1 w-full flex items-center justify-center min-h-0">
+                    <img
+                      src={getMenuItemImage(item.name)}
+                      alt={item.display}
+                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-800 leading-tight px-1 shrink-0">
+                    {item.display}
+                  </h3>
+                  {item.extra && <p className="text-[#D12030] font-bold text-xs mt-0.5 shrink-0">{item.extra}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right Column (4 cols) - Sides, Appetizers, Drinks */}
+          <div className="lg:col-span-4 flex flex-col gap-1.5 h-full">
+            {/* Sides */}
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[2] flex flex-col min-h-0">
+              <div className="mb-1 shrink-0">
+                <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Sides</h2>
+                <p className="text-gray-600 font-medium text-sm">$4.60</p>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 flex-1 min-h-0">
+                {[
+                  { name: "Fried Rice", display: "Fried Rice" },
+                  { name: "Chow Mein", display: "Chow Mein" },
+                  { name: "White Steamed Rice", display: "White Rice" },
+                  { name: "Super Greens", display: "Super Greens" }
+                ].map(item => (
+                  <div key={item.name} className="flex flex-col items-center text-center group h-full min-h-0">
+                    <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
+                      <img
+                        src={getMenuItemImage(item.name)}
+                        alt={item.display}
+                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                    <h3 className="text-xs font-bold text-gray-800 shrink-0">
+                      {item.display}
+                    </h3>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Appetizers */}
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[1.5] flex flex-col min-h-0">
+              <div className="mb-1 shrink-0">
+                <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Appetizers</h2>
+                <p className="text-gray-600 font-medium text-sm">$2.10</p>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 flex-1 min-h-0">
+                {[
+                  { name: "Chicken Egg Roll", display: "Chicken Egg Rolls" },
+                  { name: "Veggie Spring Roll", display: "Veggie Spring Rolls" },
+                  { name: "Cream Cheese Rangoon", display: "Cream Cheese Rangoons" }
+                ].map(item => (
+                  <div key={item.name} className="flex flex-col items-center text-center group h-full min-h-0">
+                    <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
+                      <img
+                        src={getMenuItemImage(item.name)}
+                        alt={item.display}
+                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                    <h3 className="text-xs font-bold text-gray-800 leading-tight shrink-0">
+                      {item.display}
+                    </h3>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Drinks */}
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-1 flex flex-col min-h-0">
+              <div className="mb-0.5 shrink-0">
+                <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Drinks</h2>
+              </div>
+              <div className="flex justify-around items-end pb-0.5 flex-1 min-h-0">
+                <div className="flex flex-col items-center text-center group h-full min-h-0 justify-end">
+                  <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
+                    <img
+                      src={getMenuItemImage("Fountain Drink")}
+                      alt="Fountain Drink"
+                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <h3 className="text-xs font-bold text-gray-800 shrink-0">Fountain Drink</h3>
+                  <p className="text-[#D12030] font-bold text-xs shrink-0">$1.99</p>
+                </div>
+                <div className="flex flex-col items-center text-center group h-full min-h-0 justify-end">
+                  <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
+                    <img
+                      src={getMenuItemImage("Bottled Water")}
+                      alt="Bottled Water"
+                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <h3 className="text-xs font-bold text-gray-800 shrink-0">Bottled Water</h3>
+                  <p className="text-[#D12030] font-bold text-xs shrink-0">$1.50</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

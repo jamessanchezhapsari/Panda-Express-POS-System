@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { X } from "lucide-react";
 import { API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 import { getMenuItemImage } from "@/utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
+import gingerBreadImage from "../assets/gingerbread-cream-cheese-rangoon.jpg";
 
 interface MenuBoardSheetProps {
   open: boolean;
@@ -92,40 +95,6 @@ const FALLBACK_DRINKS: MenuItem[] = [
   { id: "drink-4", name: "Bottled Water", price: 2.20, category: "drink", image: "https://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a", description: "Purified 16.9oz bottled water" },
 ];
 
-function MenuItemCard({ item, imageSize = 64 }: { item: MenuItem; imageSize?: number }) {
-  return (
-    <div className="flex flex-col items-center justify-start text-center p-1">
-      <img
-        src={item.image}
-        alt={item.name}
-        style={{ width: imageSize, height: imageSize }}
-        className="object-contain drop-shadow-md flex-shrink-0"
-        onError={(e) => {
-          (e.target as HTMLImageElement).src = getMenuItemImage(item.name, item.category);
-        }}
-      />
-      <h3 className="text-white font-semibold text-xs leading-tight mt-0.5 line-clamp-2">
-        {item.name}
-      </h3>
-      <div className="flex items-center mt-0.5">
-        <span className="text-white font-bold text-sm">
-          ${item.price.toFixed(2)}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function CategoryHeader({ title }: { title: string }) {
-  return (
-    <div className="flex items-center gap-2 mb-1">
-      <div className="w-1 h-4 bg-[#C8102E] rounded-full flex-shrink-0" />
-      <h2 className="text-sm font-bold text-white uppercase tracking-wide">{title}</h2>
-      <div className="flex-1 h-px bg-gray-600" />
-    </div>
-  );
-}
-
 export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [combos, setCombos] = useState<MenuItem[]>(FALLBACK_COMBOS);
@@ -202,6 +171,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
   const sides = menuItems.filter((item) => item.category === "side");
   const appetizers = menuItems.filter((item) => item.category === "appetizer");
   const drinks = menuItems.filter((item) => item.category === "drink");
+  const seasonalItems = menuItems.filter((item: any) => item.is_seasonal);
 
   // Use fallbacks if categories are empty
   const displayEntrees = entrees.length > 0 ? entrees : FALLBACK_ENTREES;
@@ -212,150 +182,262 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
   // Get featured combo for promotion panel
   const featuredCombo = combos.find(c => c.name.toLowerCase().includes("plate") && !c.name.toLowerCase().includes("bigger")) || combos[1] || combos[0];
 
+  // Meal types (non-family combos)
+  const mealTypes = combos.filter(c => !c.name.toLowerCase().includes("family"));
+
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <SheetContent
         side="bottom"
-        className="h-screen p-0 border-none overflow-hidden"
+        className="h-screen max-w-full p-0 border-none overflow-hidden w-full"
       >
-        <div className="h-full flex bg-[#1a1a2e]">
-          {/* Left Promotional Panel */}
-          <div className="w-64 flex-shrink-0 bg-[#C8102E] flex flex-col relative overflow-hidden">
-            {/* Decorative background pattern */}
-            <div className="absolute inset-0 opacity-20">
-              <div className="absolute top-44 right-0 w-16 h-16 border-4 border-white rounded-full" />
-              <div className="absolute bottom-28 left-0 w-12 h-12 border-4 border-white rounded-full" />
+        {loading ? (
+          <div className="h-full flex items-center justify-center bg-gray-50">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#C8102E]"></div>
+              <p className="mt-4 text-gray-600">Loading menu...</p>
             </div>
-
-            {/* Logo in circle */}
-            <div className="p-3 relative z-10">
-              <div className="w-28 h-28 bg-white rounded-full mx-auto flex items-center justify-center shadow-lg">
-                <img src={pandaLogo} alt="Panda Express" className="w-20 h-20 object-contain" />
-              </div>
-            </div>
-
-            {/* Featured Item */}
-            <div className="flex-1 flex flex-col items-center justify-center px-3 relative z-10">
-              <img
-                src={featuredCombo?.image || comboImageMap["plate"]}
-                alt="Featured Combo"
-                className="w-40 h-auto drop-shadow-2xl mb-2"
-              />
-              <h2 className="text-2xl font-black text-white text-center tracking-tight" style={{ fontFamily: "'Impact', sans-serif" }}>
-                {featuredCombo?.name?.toUpperCase() || "PLATE"}
-              </h2>
-              <h3 className="text-xl font-black text-white text-center" style={{ fontFamily: "'Impact', sans-serif" }}>
-                COMBO
-              </h3>
-              <p className="text-4xl font-black text-amber-300 mt-1" style={{ fontFamily: "'Impact', sans-serif" }}>
-                ${featuredCombo?.price?.toFixed(2) || "10.10"}
-              </p>
-              <p className="text-white/80 text-xs mt-1 text-center">
-                {featuredCombo?.description || "1 Side & 2 Entrees"}
-              </p>
-            </div>
-
-            {/* Close button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="absolute top-2 right-2 text-white hover:bg-red-700 h-8 w-8 z-20"
-            >
-              <X className="h-4 w-4" />
-            </Button>
           </div>
-
-          {/* Right Menu Grid - Using CSS Grid with fixed row heights */}
-          <div className="flex-1 p-3 pb-6 overflow-hidden">
-            {loading ? (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-white text-xl">Loading menu...</div>
-              </div>
-            ) : (
-              <div
-                className="h-full grid gap-2"
-                style={{
-                  gridTemplateRows: "auto 1fr auto 1fr auto 1fr",
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                  gridTemplateAreas: `
-                    "combo-header combo-header combo-header"
-                    "combos combos combos"
-                    "entree-header entree-header entree-header"
-                    "entrees entrees entrees"
-                    "sides-header apps-header drinks-header"
-                    "sides apps drinks"
-                  `,
-                }}
+        ) : (
+          <div className="h-full flex bg-gray-50">
+            {/* Left Panel - Meal Types (22% width) */}
+            <div className="w-[22%] border-r-4 border-gray-200 bg-white text-[#C8102E] flex flex-col relative">
+              {/* Close button */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                className="absolute top-2 right-2 text-[#C8102E] hover:bg-gray-100 h-10 w-10 z-50"
               >
-                {/* Combos Section */}
-                <div style={{ gridArea: "combo-header" }}>
-                  <CategoryHeader title="Combos" />
-                </div>
-                <div
-                  style={{ gridArea: "combos" }}
-                  className="grid grid-cols-3 gap-x-2 gap-y-0 place-items-center"
-                >
-                  {combos.map((item) => (
-                    <MenuItemCard key={item.id} item={item} imageSize={84} />
-                  ))}
-                </div>
+                <X className="h-6 w-6" />
+              </Button>
 
-                {/* Entrees Section */}
-                <div style={{ gridArea: "entree-header" }}>
-                  <CategoryHeader title="Entrees" />
-                </div>
-                <div
-                  style={{ gridArea: "entrees" }}
-                  className="grid grid-cols-5 grid-rows-2 gap-1 place-items-center"
-                >
-                  {displayEntrees.slice(0, 10).map((item) => (
-                    <MenuItemCard key={item.id} item={item} imageSize={64} />
-                  ))}
-                </div>
-
-                {/* Sides Section */}
-                <div style={{ gridArea: "sides-header" }}>
-                  <CategoryHeader title="Sides" />
-                </div>
-                <div
-                  style={{ gridArea: "sides" }}
-                  className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
-                >
-                  {displaySides.slice(0, 4).map((item) => (
-                    <MenuItemCard key={item.id} item={item} imageSize={56} />
-                  ))}
-                </div>
-
-                {/* Appetizers Section */}
-                <div style={{ gridArea: "apps-header" }}>
-                  <CategoryHeader title="Appetizers" />
-                </div>
-                <div
-                  style={{ gridArea: "apps" }}
-                  className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
-                >
-                  {displayAppetizers.slice(0, 4).map((item) => (
-                    <MenuItemCard key={item.id} item={item} imageSize={56} />
-                  ))}
-                </div>
-
-                {/* Drinks Section */}
-                <div style={{ gridArea: "drinks-header" }}>
-                  <CategoryHeader title="Drinks" />
-                </div>
-                <div
-                  style={{ gridArea: "drinks" }}
-                  className="grid grid-cols-2 grid-rows-2 gap-1 place-items-center"
-                >
-                  {displayDrinks.slice(0, 4).map((item) => (
-                    <MenuItemCard key={item.id} item={item} imageSize={56} />
-                  ))}
-                </div>
+              {/* Panda Logo */}
+              <div className="border-b-2 border-gray-200 p-6 flex items-center justify-center">
+                <img src={pandaLogo} alt="Panda Express" className="h-16 w-auto" />
               </div>
-            )}
+
+              <ScrollArea className="flex-1">
+                <div className="p-6 space-y-4">
+                  {/* Header */}
+                  <div className="mb-6">
+                    <h2 className="text-xl font-bold tracking-wide">PICK YOUR MEAL</h2>
+                  </div>
+
+                  {/* Meal options */}
+                  <div className="space-y-3">
+                    {mealTypes.map((meal) => {
+                      const Icon = () => (
+                        <svg width="50" height="50" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <rect x="10" y="25" width="10" height="25" stroke="currentColor" strokeWidth="2.5" fill="none" />
+                          <rect x="24" y="15" width="10" height="35" stroke="currentColor" strokeWidth="2.5" fill="none" />
+                          {meal.name.toLowerCase().includes("bigger") && <rect x="38" y="20" width="10" height="30" stroke="currentColor" strokeWidth="2.5" fill="none" />}
+                        </svg>
+                      );
+
+                      return (
+                        <div
+                          key={meal.id}
+                          className="w-full bg-white rounded-lg p-4 text-left border-2 border-gray-200"
+                        >
+                          <div className="flex items-start gap-4">
+                            <div className="text-[#C8102E] flex-shrink-0">
+                              <Icon />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="text-lg font-bold mb-1">{meal.name.toUpperCase()}</h3>
+                              <p className="text-sm text-gray-600">{meal.description}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Family Meal Section */}
+                  <div className="mt-8 pt-6 border-t-2 border-gray-200">
+                    <h3 className="text-lg font-bold mb-2">FAMILY MEAL</h3>
+                    <p className="text-sm text-gray-600">3 LG Entrees & 2 Sides</p>
+                  </div>
+                </div>
+              </ScrollArea>
+
+              {/* Limited Time Only Section - Outside scroll area, at bottom */}
+              {seasonalItems.length > 0 && (
+                <div className="p-4 border-t-4 border-gray-200">
+                  <div className="bg-white rounded-lg overflow-hidden border-2 border-[#C8102E]">
+                    <div className="bg-[#C8102E] text-white text-center py-2 font-bold text-xs tracking-wider">
+                      LIMITED TIME ONLY
+                    </div>
+                    <div className="p-3 bg-white">
+                      <div className="flex flex-col items-center">
+                        <img
+                          src={gingerBreadImage}
+                          alt="Gingerbread Cream Cheese Rangoons"
+                          className="w-24 h-24 object-contain mb-2"
+                        />
+                        <h4 className="font-bold text-xs text-center leading-tight mb-1 text-[#C8102E]">
+                          GINGERBREAD CREAM CHEESE<br />RANGOONS
+                        </h4>
+                        <p className="text-base font-bold text-[#C8102E]">
+                          ${seasonalItems[0]?.price?.toFixed(2) || "2.95"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Center Panel - Entrees (48% width) */}
+            <div className="w-[48%] border-r-4 border-gray-200 flex flex-col bg-white">
+              {/* Header */}
+              <div className="px-6 py-4 border-b-2 border-gray-200 flex-shrink-0">
+                <h2 className="text-2xl font-bold text-[#C8102E] tracking-wide">ENTREES</h2>
+                <p className="text-lg text-gray-600 mt-1">$5.40 À La Carte</p>
+              </div>
+
+              {/* Items Grid */}
+              <ScrollArea className="flex-1">
+                <div className="grid grid-cols-2 gap-4 p-6">
+                  {displayEntrees.map((item: any) => (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-lg border-2 border-gray-200 overflow-hidden flex flex-col"
+                    >
+                      {/* Image Container */}
+                      <div className="relative w-full aspect-square bg-white p-4 flex items-center justify-center">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = getMenuItemImage(item.name, item.category);
+                          }}
+                        />
+                        {/* Premium Badge */}
+                        {item.is_premium && item.premium_charge && (
+                          <Badge
+                            variant="destructive"
+                            className="absolute top-2 right-2 bg-[#C8102E] text-white font-bold text-xs px-2 py-1"
+                          >
+                            +${item.premium_charge.toFixed(2)}
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Item Info */}
+                      <div className="p-3 text-center border-t border-gray-200">
+                        <h3 className="font-semibold text-sm leading-tight min-h-[2.5rem] flex items-center justify-center">
+                          {item.name}
+                        </h3>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+
+            {/* Right Panel - Sides, Appetizers, Drinks (30% width) */}
+            <div className="w-[30%] flex flex-col bg-white">
+              {/* Sides Section */}
+              <div className="flex-1 border-b-4 border-gray-200 flex flex-col">
+                <div className="px-4 py-3 border-b-2 border-gray-200 flex-shrink-0">
+                  <h2 className="text-xl font-bold text-[#C8102E] tracking-wide">SIDES</h2>
+                  <p className="text-base text-gray-600">$4.60</p>
+                </div>
+                <ScrollArea className="flex-1">
+                  <div className="p-4 space-y-3">
+                    {displaySides.map((item) => (
+                      <div
+                        key={item.id}
+                        className="w-full bg-white rounded-lg border-2 border-gray-200 overflow-hidden p-3 flex items-center gap-3"
+                      >
+                        <div className="w-20 h-20 flex-shrink-0 bg-white rounded-md flex items-center justify-center">
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = getMenuItemImage(item.name, item.category);
+                            }}
+                          />
+                        </div>
+                        <div className="flex-1 text-left">
+                          <h3 className="font-semibold text-sm leading-tight">{item.name}</h3>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* Appetizers Section */}
+              <div className="flex-1 border-b-4 border-gray-200 flex flex-col">
+                <div className="px-4 py-3 border-b-2 border-gray-200 flex-shrink-0">
+                  <h2 className="text-xl font-bold text-[#C8102E] tracking-wide">APPETIZERS</h2>
+                  <p className="text-base text-gray-600">$2.10</p>
+                </div>
+                <ScrollArea className="flex-1">
+                  <div className="p-4 space-y-3">
+                    {displayAppetizers.map((item) => (
+                      <div
+                        key={item.id}
+                        className="w-full bg-white rounded-lg border-2 border-gray-200 overflow-hidden p-3 flex items-center gap-3"
+                      >
+                        <div className="w-20 h-20 flex-shrink-0 bg-white rounded-md flex items-center justify-center">
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = getMenuItemImage(item.name, item.category);
+                            }}
+                          />
+                        </div>
+                        <div className="flex-1 text-left">
+                          <h3 className="font-semibold text-sm leading-tight">{item.name}</h3>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* Drinks Section */}
+              <div className="flex-1 flex flex-col">
+                <div className="px-4 py-3 border-b-2 border-gray-200 flex-shrink-0">
+                  <h2 className="text-xl font-bold text-[#C8102E] tracking-wide">DRINKS</h2>
+                </div>
+                <ScrollArea className="flex-1">
+                  <div className="p-4 space-y-3">
+                    {displayDrinks.map((item) => (
+                      <div
+                        key={item.id}
+                        className="w-full bg-white rounded-lg border-2 border-gray-200 overflow-hidden p-3 flex items-center gap-3"
+                      >
+                        <div className="w-20 h-20 flex-shrink-0 bg-white rounded-md flex items-center justify-center">
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = getMenuItemImage(item.name, item.category);
+                            }}
+                          />
+                        </div>
+                        <div className="flex-1 text-left">
+                          <h3 className="font-semibold text-sm leading-tight">{item.name}</h3>
+                          <p className="text-sm text-gray-600 mt-1">${item.price.toFixed(2)}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </SheetContent>
     </Sheet>
   );

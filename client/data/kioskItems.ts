@@ -105,7 +105,8 @@ function menuItemToProduct(item: MenuItem): Product {
 
   // Validate price to prevent NaN propagation
   // Support numeric strings coming from API and guard against NaN
-  const parsedPrice = typeof item.price === "string" ? parseFloat(item.price) : item.price;
+  const parsedPrice =
+    typeof item.price === "string" ? parseFloat(item.price) : item.price;
   const validPrice = Number.isFinite(parsedPrice) ? parsedPrice : 0;
 
   const parsedPremiumCharge =
