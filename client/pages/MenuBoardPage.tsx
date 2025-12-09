@@ -22,36 +22,48 @@ export function MenuBoardPage() {
             <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm flex-[3] flex flex-col min-h-0">
               <h2 className="text-[#D12030] font-bold text-xl mb-1 uppercase tracking-wide border-b pb-1 shrink-0">Pick Your Meal</h2>
               <div className="flex-1 flex flex-col justify-around">
-                <div className="flex items-center gap-2">
-                  <div className="shrink-0">
-                    <img src={bowlIcon} alt="Bowl" className="w-12 h-12 object-contain" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="shrink-0">
+                      <img src={bowlIcon} alt="Bowl" className="w-12 h-12 object-contain" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-[#D12030] text-xl leading-none">BOWL</h3>
+                      <p className="text-sm text-gray-600 mt-0.5">1 Entree & 1 Side</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-[#D12030] text-xl leading-none">BOWL</h3>
-                    <p className="text-sm text-gray-600 mt-0.5">1 Entree & 1 Side</p>
-                  </div>
+                  <p className="font-bold text-lg text-gray-800 shrink-0">$8.50</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="shrink-0">
-                    <img src={plateIcon} alt="Plate" className="w-12 h-12 object-contain" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="shrink-0">
+                      <img src={plateIcon} alt="Plate" className="w-12 h-12 object-contain" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-[#D12030] text-xl leading-none">PLATE</h3>
+                      <p className="text-sm text-gray-600 mt-0.5">2 Entrees & 1 Side</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-[#D12030] text-xl leading-none">PLATE</h3>
-                    <p className="text-sm text-gray-600 mt-0.5">2 Entrees & 1 Side</p>
-                  </div>
+                  <p className="font-bold text-lg text-gray-800 shrink-0">$10.10</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="shrink-0">
-                    <img src={biggerPlateIcon} alt="Bigger Plate" className="w-12 h-12 object-contain" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="shrink-0">
+                      <img src={biggerPlateIcon} alt="Bigger Plate" className="w-12 h-12 object-contain" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-[#D12030] text-xl leading-none">BIGGER PLATE</h3>
+                      <p className="text-sm text-gray-600 mt-0.5">3 Entrees & 1 Side</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-[#D12030] text-xl leading-none">BIGGER PLATE</h3>
-                    <p className="text-sm text-gray-600 mt-0.5">3 Entrees & 1 Side</p>
-                  </div>
+                  <p className="font-bold text-lg text-gray-800 shrink-0">$11.70</p>
                 </div>
-                <div className="border-t pt-1 mt-1">
-                  <h3 className="font-bold text-[#D12030] text-xl">FAMILY MEAL</h3>
-                  <p className="text-sm text-gray-600">3 LG Entrees & 2 Sides</p>
+                <div className="border-t pt-1 mt-1 flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold text-[#D12030] text-xl">FAMILY MEAL</h3>
+                    <p className="text-sm text-gray-600">3 LG Entrees & 2 Sides</p>
+                  </div>
+                  <p className="font-bold text-lg text-gray-800 shrink-0">$44.00</p>
                 </div>
               </div>
             </div>
