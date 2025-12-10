@@ -53,6 +53,7 @@ interface ManagerDashboardProps {
   onResetDailySales?: () => void;
   onLogout?: () => void;
   currentUser?: User | null;
+  onEditOrder?: (orderId: string) => void;
 }
 
 export function ManagerDashboard({
@@ -62,6 +63,7 @@ export function ManagerDashboard({
   onResetDailySales,
   onLogout,
   currentUser,
+  onEditOrder,
 }: ManagerDashboardProps) {
   // to make item table/lists reactive and update after every dialog
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -848,6 +850,7 @@ export function ManagerDashboard({
               isLoading={isLoading}
               onFetchRecentOrders={fetchRecentOrders}
               userRole={currentUser?.role && ["admin", "manager", "cashier"].includes(currentUser.role) ? currentUser.role as "admin" | "manager" | "cashier" : undefined}
+              onEditOrder={onEditOrder}
             />
           </TabsContent>
 

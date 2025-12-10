@@ -19,9 +19,11 @@ interface ManagerPageProps {
   onResetDailySales: () => void;
   /** Logs the manager out of the application. */
   onLogout: () => void;
+  /** Handler to edit an order (navigates to cashier). */
+  onEditOrder?: (orderId: string) => void;
 }
 
-export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout }: ManagerPageProps) {
+export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout, onEditOrder }: ManagerPageProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout
       onResetDailySales={onResetDailySales}
       onLogout={onLogout}
       currentUser={user}
+      onEditOrder={onEditOrder}
     />
   );
 }

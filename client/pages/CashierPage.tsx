@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { POSMenuButton } from "@/components/POSMenuButton";
@@ -16,6 +17,19 @@ import pandaLogo from "../assets/panda-logo.svg";
 import { calculateComboPrice, countPremiumItems, getPremiumCharge } from "@/utils/premiumCalculations";
 
 const PREMIUM_CHARGE = 1.30;
+
+type UnfinishedOrder = {
+  id: number;
+  order_timestamp: string;
+  customer_name?: string;
+  combos?: {
+    combo_id: number;
+    combo_type_id: number;
+    combo_name: string;
+    items: { name: string; type: string; quantity: number }[];
+  }[];
+  items?: { name: string; type: string; quantity: number }[];
+};
 
 // Helper function to determine if an entree is premium based on price
 const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
@@ -47,6 +61,9 @@ interface CashierPageProps {
 }
 
 export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  
   const [cart, setCart] = useState<CartItem[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
@@ -180,6 +197,91 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
 
     fetchMenuItems();
   }, []);
+
+  // Check for editOrder parameter and load the order
+  useEffect(() => {
+    const editOrderId = searchParams.get('editOrder');
+    if (editOrderId && products.length > 0) {
+      loadOrderForEditing(editOrderId);
+      // Clear the URL parameter after loading
+      setSearchParams({});
+    }
+  }, [searchParams, products]);
+
+  const loadOrderForEditing = async (orderId: string) => {
+    try {
+      // Fetch the order details from the unfinished orders endpoint
+      const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+      if (!response.ok) {
+        throw new Error("Failed to fetch order details");
+      }
+
+      const unfinishedOrders = await response.json();
+      const orderIdNum = parseInt(orderId);
+      const orderToEdit = unfinishedOrders.find((o: UnfinishedOrder) => {
+        return o.id === orderIdNum || String(o.id) === String(orderId);
+      });
+
+      if (!orderToEdit) {
+        alert("Order not found or is not in 'In Progress' status");
+        return;
+      }
+
+      // Build cart from order
+      const newCart: CartItem[] = [];
+
+      // Helper function to map name to product
+      const mapNameToProduct = (name: string): Product | undefined => {
+        return products.find(p => p.name.toLowerCase() === name.toLowerCase());
+      };
+
+      // Combos
+      orderToEdit.combos?.forEach((combo: any) => {
+        const comboProduct = products.find(p => p.id === `combo${combo.combo_type_id}`);
+        if (!comboProduct) {
+          console.warn("Combo product not found for combo_type_id", combo.combo_type_id);
+          return;
+        }
+
+        const sides: Product[] = [];
+        const entrees: Product[] = [];
+
+        combo.items.forEach((item: any) => {
+          const target =
+            item.type?.toLowerCase().includes("side") ? sides : entrees;
+          const prod = mapNameToProduct(item.name);
+          if (!prod) return;
+          const qty = item.quantity || 1;
+          for (let i = 0; i < qty; i++) {
+            target.push(prod);
+          }
+        });
+
+        const premiumCount = entrees.filter(e => isPremiumEntree(e, products.filter(p => p.category === "entrees"))).length;
+        const actualPrice = comboProduct.price + premiumCount * PREMIUM_CHARGE;
+
+        newCart.push({
+          product: { ...comboProduct, price: actualPrice },
+          quantity: 1,
+          comboSelections: { side: sides[0], sides, entrees }
+        });
+      });
+
+      // Standalone items
+      orderToEdit.items?.forEach((item: any) => {
+        const prod = mapNameToProduct(item.name);
+        if (!prod) return;
+        const qty = item.quantity || 1;
+        newCart.push({ product: prod, quantity: qty });
+      });
+
+      setCart(newCart);
+      setEditingOrderId(orderToEdit.id);
+    } catch (err) {
+      console.error("Error loading order for editing:", err);
+      alert(`Failed to load order: ${err instanceof Error ? err.message : "Please try again."}`);
+    }
+  };
 
   const displayName =
     user.full_name?.trim() ?? user.email ?? String(user.employee_id ?? "");

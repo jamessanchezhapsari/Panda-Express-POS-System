@@ -130,6 +130,12 @@ function ManagerRoute() {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+  
+  const handleEditOrder = (orderId: string) => {
+    // Navigate to cashier page with editOrder parameter
+    navigate(`/cashier?editOrder=${orderId}`);
+  };
+  
   return (
     <ManagerPage
       user={user}
@@ -137,6 +143,7 @@ function ManagerRoute() {
       onClose={() => navigate("/cashier")}
       onResetDailySales={resetOrders}
       onLogout={logout}
+      onEditOrder={handleEditOrder}
     />
   );
 }
