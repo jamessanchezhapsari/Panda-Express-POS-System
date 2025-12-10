@@ -541,7 +541,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       onOrderComplete(newOrder);
       setCart([]);
       setEditingOrderId(null);
-      
+
       // Refresh order history if it's open
       if (showOrderHistory) {
         fetchRecentOrders();
@@ -709,19 +709,21 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           </div>
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{displayName}</span>
-            <Button
-              variant={showOrderHistory ? "default" : "outline"}
-              className="h-11 min-w-[44px]"
-              onClick={() => {
-                if (!showOrderHistory) {
-                  fetchRecentOrders();
-                }
-                setShowOrderHistory(!showOrderHistory);
-              }}
-            >
-              <History className="w-4 h-4 mr-2" />
-              {showOrderHistory ? "Back to POS" : "Orders"}
-            </Button>
+            {user.role === "cashier" && (
+              <Button
+                variant={showOrderHistory ? "default" : "outline"}
+                className="h-11 min-w-[44px]"
+                onClick={() => {
+                  if (!showOrderHistory) {
+                    fetchRecentOrders();
+                  }
+                  setShowOrderHistory(!showOrderHistory);
+                }}
+              >
+                <History className="w-4 h-4 mr-2" />
+                {showOrderHistory ? "Back to POS" : "Orders"}
+              </Button>
+            )}
             {(user.role === "admin" || user.role === "manager") && (
               <Button variant="outline" className="h-11 min-w-[44px]" onClick={onOpenManager}>
                 Manager
