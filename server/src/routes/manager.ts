@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Manager dashboard routes.
+ * Provides reporting, employee management, and administrative functions.
+ * All routes require manager or admin role.
+ * @module routes/manager
+ */
+
 import express from "express";
 import pool from "../db.js";
 import {
@@ -11,12 +18,26 @@ import {
   SalesByItem,
   ProductUse,
 } from "../types.js";
+import { requireAuth } from "../middleware/auth.js";
+import { broadcastEmployeeUpdate, broadcastInventoryUpdate } from "../ws.js";
+import bcrypt from "bcrypt";
 
 const router = express.Router();
 
-// HELPER FUNCTIONS:
+// All manager routes require manager or admin role
+router.use(requireAuth(["manager", "admin"]));
 
-// Helper method to check if ID already exists
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+/**
+ * Checks if a record with the given ID exists in the specified table.
+ * @async
+ * @param {string} table - Database table name.
+ * @param {number} id - Record ID to check.
+ * @returns {Promise<boolean>} True if record exists, false otherwise.
+ */
 async function idExists(table: string, id: number): Promise<boolean> {
   try {
     const result = await pool.query(
@@ -60,7 +81,17 @@ function nextId(table: string){
     return id;
 } */
 
-// Get Product Usage
+/**
+ * GET /api/manager/productuse/:startTime/:endTime
+ * Retrieves product usage report for the specified date range.
+ * Shows inventory consumption and restock needs.
+ *
+ * @route GET /productuse/:startTime/:endTime
+ * @param {string} req.params.startTime - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endTime - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of product usage records.
+ * @returns {Object} 500 - Failed to fetch product usage.
+ */
 router.get("/productuse/:startTime/:endTime/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Product Usage`);
@@ -81,8 +112,8 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
                 JOIN combo_item ci  ON ci.combo_id = oc.id
                 JOIN menu_item_ingredient mii ON mii.menu_item_id = ci.menu_item_id
                 JOIN inventory inv ON inv.id = mii.inventory_id AND mii.unit = inv.unit
-                WHERE p.timestamp >= $1::timestamp
-                AND p.timestamp <  $2::timestamp
+                WHERE DATE(p.timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY mii.inventory_id, inv.name, inv.category, inv.unit, inv.quantity, inv.reorder_threshold
                 ORDER BY category, name, unit`,
       [req.params.startTime, req.params.endTime]
@@ -98,7 +129,17 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
   }
 });
 
-// Get Top Items
+/**
+ * GET /api/manager/topitems/:startTime/:endTime
+ * Retrieves top-selling items for the specified date range.
+ * Limited to 50 items, sorted by quantity sold.
+ *
+ * @route GET /topitems/:startTime/:endTime
+ * @param {string} req.params.startTime - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endTime - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of top items with name and quantity.
+ * @returns {Object} 500 - Failed to fetch top items.
+ */
 router.get("/topitems/:startTime/:endTime/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Top Items`);
@@ -111,8 +152,8 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
                 JOIN "order" o ON o.id = oc.order_id
                 JOIN combo_item ci ON ci.combo_id = oc.id
                 JOIN menu_item mi ON mi.id = ci.menu_item_id
-                WHERE o.order_timestamp >= $1::date
-                  AND o.order_timestamp < ($2::date + INTERVAL '1 day')
+                WHERE DATE(o.order_timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                  AND DATE(o.order_timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY mi.name
                 ORDER BY quantity DESC, mi.name
                 LIMIT 50`,
@@ -129,7 +170,15 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
   }
 });
 
-// Get X-Report
+/**
+ * GET /api/manager/xreport
+ * Generates an X-Report showing hourly sales summary for the current day.
+ * Does NOT archive orders (use Z-Report for end-of-day).
+ *
+ * @route GET /xreport
+ * @returns {Array} 200 - Array of hourly summaries with hour, orders, revenue.
+ * @returns {Object} 500 - Failed to fetch X-Report.
+ */
 router.get("/xreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get X-Report`);
@@ -159,9 +208,19 @@ router.get("/xreport/", async (req, res) => {
   }
 });
 
+/** @type {boolean} Flag to enable/disable Z-Report order archival */
 var ENABLE_Z_REPORT_RESET = true;
 
-// Get Z-Report
+/**
+ * GET /api/manager/zreport
+ * Generates a Z-Report showing complete daily sales summary.
+ * Archives today's orders by moving timestamps back by 1 day.
+ * Hour 999 represents the daily total.
+ *
+ * @route GET /zreport
+ * @returns {Array} 200 - Array of hourly summaries plus daily total.
+ * @returns {Object} 500 - Failed to fetch Z-Report.
+ */
 router.get("/zreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Z-Report`);
@@ -222,7 +281,55 @@ router.get("/zreport/", async (req, res) => {
   }
 });
 
+
+// List Cash Order Total per employee for their shift
+router.get("/cashtotals/", async (req, res) => {
+
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get Cash Totals`);
+
+  try {
+    console.log(`  Querying hourly sales for current day...`);
+    const result = await pool.query<XReport>(
+      `SELECT 
+          e.id AS id,
+          e.name AS name,
+          SUM(p.amount) AS total_cash_received
+      FROM payment p
+      INNER JOIN "order" o 
+          ON p.order_id = o.id
+      INNER JOIN employee e
+          ON o.employee_id = e.id
+      WHERE p.payment_type = 'cash'
+        AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
+        AND e.id IS NOT NULL
+      GROUP BY e.id
+      ORDER BY e.id ASC;`
+    );
+
+    console.log(`  [OK] Query successful`);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching cash totals:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to cash totals" });
+  }
+
+
+});
+
+
+
 // List Restock History
+/**
+ * GET /api/manager/restockhistory
+ * Retrieves complete restock history with item names.
+ *
+ * @route GET /restockhistory
+ * @returns {Array} 200 - Array of restock records.
+ * @returns {Object} 500 - Failed to fetch history.
+ */
 router.get("/restockhistory/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get restock history`);
@@ -245,7 +352,14 @@ router.get("/restockhistory/", async (req, res) => {
   }
 });
 
-// Get Restock Report
+/**
+ * GET /api/manager/restockreport
+ * Retrieves items that need restocking (quantity <= reorder_threshold).
+ *
+ * @route GET /restockreport
+ * @returns {Array} 200 - Array of items needing restock.
+ * @returns {Object} 500 - Failed to fetch report.
+ */
 router.get("/restockreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get restock report`);
@@ -268,7 +382,14 @@ router.get("/restockreport/", async (req, res) => {
   }
 });
 
-// List Employees
+/**
+ * GET /api/manager/employees
+ * Retrieves all active employees.
+ *
+ * @route GET /employees
+ * @returns {Array} 200 - Array of employee objects with id, name, role.
+ * @returns {Object} 500 - Failed to fetch employees.
+ */
 router.get("/employees/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get employees`);
@@ -290,7 +411,139 @@ router.get("/employees/", async (req, res) => {
   }
 });
 
-// Get sales by day
+/**
+ * GET /api/manager/employees/:id
+ * Retrieves a single active employee by ID.
+ *
+ * @route GET /employees/:id
+ * @param {string} req.params.id - Employee ID.
+ * @returns {Object} 200 - Employee object.
+ * @returns {Object} 404 - Employee not found.
+ * @returns {Object} 500 - Failed to fetch employee.
+ */
+router.get("/employees/:id", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get employee by ID`);
+
+  try {
+    const { id } = req.params;
+    console.log(`  Employee ID: ${id}`);
+
+    const result = await pool.query<Employee>(
+      `SELECT e.id, e.name, e.role FROM employee e
+       WHERE e.id = $1 AND e.active = TRUE`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Employee not found`);
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    console.log(`  [OK] Employee found: ${result.rows[0].name}`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching employee:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch employee" });
+  }
+});
+
+/**
+ * PUT /api/manager/employee/:id
+ * Updates an employee's information. Password is optional.
+ *
+ * @route PUT /employee/:id
+ * @param {string} req.params.id - Employee ID.
+ * @param {Object} req.body - Update data.
+ * @param {string} req.body.name - Employee name.
+ * @param {string} req.body.role - Employee role.
+ * @param {string} [req.body.password] - New password (optional).
+ * @returns {Object} 200 - Updated employee.
+ * @returns {Object} 400 - Missing name or role.
+ * @returns {Object} 404 - Employee not found.
+ * @returns {Object} 500 - Failed to update.
+ */
+router.put("/employee/:id", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Full update employee`);
+
+  try {
+    const { id } = req.params;
+    const { name, role, password } = req.body;
+
+    // Check if employee exists
+    const existing = await pool.query(
+      `SELECT * FROM employee WHERE id = $1 AND active = TRUE`,
+      [id]
+    );
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    if (!name || !role) {
+      return res.status(400).json({ error: "Name and role are required" });
+    }
+
+    console.log(`  Updating employee ${id}`);
+    console.log(`  New name: ${name}`);
+    console.log(`  New role: ${role}`);
+    console.log(`  New password? ${password ? "Yes" : "No"}`);
+
+    // If password was provided, hash it. Otherwise keep old password.
+    let hashedPassword: string | null = null;
+
+    if (password && password.trim() !== "") {
+      hashedPassword = await bcrypt.hash(password, 12);
+    }
+
+    let query;
+    let params;
+
+    if (hashedPassword) {
+      // update name, role, *and* password
+      query = `
+        UPDATE employee
+        SET name = $1, role = $2, password = $3
+        WHERE id = $4
+        RETURNING *;
+      `;
+      params = [name, role, hashedPassword, id];
+    } else {
+      // update name + role only bc no new password provided
+      query = `
+        UPDATE employee
+        SET name = $1, role = $2
+        WHERE id = $3
+        RETURNING *;
+      `;
+      params = [name, role, id];
+    }
+
+    const result = await pool.query(query, params);
+
+    broadcastEmployeeUpdate();
+
+    console.log(`  [SUCCESS] Employee updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating employee:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update employee" });
+  }
+});
+
+/**
+ * GET /api/manager/sales/day/:startDate/:endDate
+ * Retrieves daily sales summary for the specified date range.
+ *
+ * @route GET /sales/day/:startDate/:endDate
+ * @param {string} req.params.startDate - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endDate - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of daily summaries with day, revenue, orders.
+ * @returns {Object} 500 - Failed to fetch sales.
+ */
 router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
   try {
     const result = await pool.query<SalesByDay>(
@@ -300,8 +553,8 @@ router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
                     SUM(total_price) AS revenue,
                     COUNT(*) AS orders
                 FROM "order"
-                WHERE order_timestamp AT TIME ZONE 'America/Chicago' >= $1::date
-                    AND order_timestamp AT TIME ZONE 'America/Chicago' < ($2::date + INTERVAL '1 day')
+                WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                    AND DATE(order_timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY DATE(order_timestamp AT TIME ZONE 'America/Chicago')
                 ORDER BY day
             `,
@@ -314,7 +567,16 @@ router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
   }
 });
 
-// Get sales by item
+/**
+ * GET /api/manager/sales/item/:startTime/:endTime
+ * Retrieves sales breakdown by menu item for the specified date range.
+ *
+ * @route GET /sales/item/:startTime/:endTime
+ * @param {string} req.params.startTime - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endTime - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of item sales with item_id, item_name, category, qty_sold.
+ * @returns {Object} 500 - Failed to fetch sales.
+ */
 router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
   try {
     const result = await pool.query<SalesByItem>(
@@ -328,8 +590,8 @@ router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
                 JOIN order_combo   oc  ON oc.order_id  = p.order_id
                 JOIN combo_item    ci  ON ci.combo_id  = oc.id
                 JOIN menu_item     mi  ON mi.id        = ci.menu_item_id
-                WHERE p.timestamp AT TIME ZONE 'America/Chicago' >= $1::timestamp
-                AND p.timestamp AT TIME ZONE 'America/Chicago' <  ($2::timestamp)
+                WHERE DATE(p.timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY mi.id, mi.name, mi.category
                 ORDER BY qty_sold DESC, item_name ASC
             `,
@@ -629,6 +891,9 @@ router.patch("/inventory/:id/availability", async (req, res) => {
       return res.status(404).json({ error: "Inventory item not found" });
     }
 
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
+
     console.log(`  [SUCCESS] Inventory availability updated successfully`);
     res.json(result.rows[0]);
   } catch (err) {
@@ -638,18 +903,36 @@ router.patch("/inventory/:id/availability", async (req, res) => {
   }
 });
 
+/**
+ * POST /api/manager/employee/insert
+ * Creates a new employee with hashed password.
+ *
+ * @route POST /employee/insert
+ * @param {Object} req.body - Employee data.
+ * @param {string} req.body.name - Employee name.
+ * @param {string} req.body.role - Employee role.
+ * @param {string} req.body.password - Employee password (will be hashed).
+ * @returns {Object} 200 - Created employee.
+ * @returns {Object} 500 - Failed to create employee.
+ */
 router.post("/employee/insert", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
 
   try {
-    const { name, role } = req.body;
+    const { name, role, password } = req.body;
+
+    console.log(`  Hashing password...`);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     console.log(`  Updating database...`);
     const result = await pool.query<Employee>(
-      "INSERT INTO employee (name, role) VALUES ($1, $2) RETURNING *",
-      [name, role]
+      "INSERT INTO employee (name, role, password) VALUES ($1, $2, $3) RETURNING *",
+      [name, role, hashedPassword]
     );
+
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee created successfully`);
     res.json(result.rows[0]);
@@ -660,44 +943,20 @@ router.post("/employee/insert", async (req, res) => {
   }
 });
 
-// Update employee role
-router.patch("/employee/:id/role", async (req, res) => {
-  const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [MANAGER] Update employee role`);
-
-  try {
-    const { id } = req.params;
-    const { role } = req.body;
-
-    console.log(`  Employee ID: ${id}`);
-    console.log(`  New role: ${role}`);
-
-    if (typeof role !== "string") {
-      console.log(`  [FAIL] Invalid role value`);
-      return res.status(400).json({ error: "Role must be a string" });
-    }
-
-    console.log(`  Updating database...`);
-    const result = await pool.query<Employee>(
-      "UPDATE app_user SET role = $1 WHERE employee_id = $2 RETURNING *",
-      [role, id]
-    );
-
-    if (result.rows.length === 0) {
-      console.log(`  [FAIL] Employee not found`);
-      return res.status(404).json({ error: "Employee not found" });
-    }
-
-    console.log(`  [SUCCESS] Employee role updated successfully`);
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(`  [ERROR] Error updating employee role:`, err);
-    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to update employee role" });
-  }
-});
-
-// delete employee
+/**
+ * DELETE /api/manager/employee/:id/delete
+ * Soft-deletes an employee by setting active=false.
+ * Prevents self-deletion.
+ *
+ * @route DELETE /employee/:id/delete
+ * @param {string} req.params.id - Employee ID to delete.
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.currId - Current user's ID (to prevent self-deletion).
+ * @returns {Object} 200 - Success confirmation.
+ * @returns {Object} 400 - Cannot delete yourself.
+ * @returns {Object} 404 - Employee not found.
+ * @returns {Object} 500 - Failed to delete.
+ */
 router.delete("/employee/:id/delete", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Delete employee`);
@@ -717,20 +976,19 @@ router.delete("/employee/:id/delete", async (req, res) => {
     }
 
     console.log(`  Updating database...`);
-    const res1 = await pool.query<Employee>(
+    const result = await pool.query<Employee>(
       "UPDATE employee SET active = FALSE WHERE id = $1",
       [id]
     );
 
-    const res2 = await pool.query<Employee>(
-      "DELETE FROM app_user WHERE employee_id = $1",
-      [id]
-    );
+    // No rows updated → ID does not exist
+    if (result.rowCount === 0) {
+      console.log(`  [FAIL] Employee with ID ${id} does not exist`);
+      return res.status(404).json({ error: "Employee not found" });
+    }
 
-    const res3 = await pool.query<Employee>(
-      "DELETE FROM current_employee WHERE id  = $1",
-      [id]
-    );
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee deleted successfully`);
     res.json({ success: true, message: "Employee deleted successfully" });

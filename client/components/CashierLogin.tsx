@@ -1,8 +1,16 @@
+/**
+ * @fileoverview Cashier login form component.
+ * Provides employee ID and password authentication.
+ * @module components/CashierLogin
+ */
+
 import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { User } from "../types";
 import {
   InputOTP,
@@ -10,10 +18,22 @@ import {
   InputOTPSlot,
 } from "./ui/input-otp";
 
+/**
+ * Props for the CashierLogin component.
+ * @interface CashierLoginProps
+ */
 interface CashierLoginProps {
-  onLogin: (user: User) => void;
+  /** Handler called on successful login. */
+  onLogin: (user: User, token?: string) => void;
 }
 
+/**
+ * Login form for employee authentication.
+ * Validates employee ID and password against the API.
+ *
+ * @param {CashierLoginProps} props - Component props.
+ * @returns {JSX.Element} The login form.
+ */
 export function CashierLogin({ onLogin }: CashierLoginProps) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
@@ -37,7 +57,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
 
     setLoading(true);
     try {
-      const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
+      const res = await authFetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -47,7 +67,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
       if (res.status === 401) { setError("Invalid PIN."); return; }
       if (res.status === 400) { setError(body.error || "Please enter your PIN."); return; }
       if (!res.ok)      { setError(body.error || "Server error"); return; }
-      onLogin(body.user as User);
+      onLogin(body.user as User, body.token);
     } catch {
       setError("Network error. Try again.");
     } finally {

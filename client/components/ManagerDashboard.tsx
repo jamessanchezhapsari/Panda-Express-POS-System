@@ -1,23 +1,21 @@
-import { useState, useEffect, useRef } from "react";
+/**
+ * @fileoverview Manager dashboard component with tabs for all management functions.
+ * Provides reports, inventory, menu, employee, and device management.
+ * @module components/ManagerDashboard
+ */
+
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
+import { Switch } from "./ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { SmallCheckbox } from "./SmallCheckbox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "./ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -25,30 +23,44 @@ import {
   DialogTitle,
   DialogDescription
 } from "./ui/dialog";
-import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw } from "lucide-react";
+import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Eye, Edit } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems, CashTotals } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
-import { CartItem, Order } from "./manager/types";
+import { Order } from "./manager/types";
 import { ZReportDialog } from "./manager/ZReportDialog";
 import { ProductUseDialog } from "./manager/ProductUseDialog";
 import { TopItemsDialog } from "./manager/TopItemsDialog";
 import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
-import { InventoryTab } from "./manager/InventoryTab";
+import { DeviceManagement } from "./manager/DeviceManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
+import { useManagerWebSocket } from "../hooks/useManagerWebSocket";
+import { authFetch } from "../utils/authFetch";
 
+/**
+ * Props for the ManagerDashboard component.
+ * @interface ManagerDashboardProps
+ */
 interface ManagerDashboardProps {
+  /** Recent orders for display. */
   orders: Order[];
+  /** Menu products for management. */
   products: Product[];
+  /** Handler to close the dashboard. */
   onClose: () => void;
+  /** Handler to reset daily sales data. */
   onResetDailySales?: () => void;
+  /** Handler to logout the user. */
   onLogout?: () => void;
+  /** Currently logged in user. */
   currentUser?: User | null;
+  /** Handler to edit an order. */
+  onEditOrder?: (orderId: string) => void;
 }
 
 export function ManagerDashboard({
@@ -58,6 +70,7 @@ export function ManagerDashboard({
   onResetDailySales,
   onLogout,
   currentUser,
+  onEditOrder,
 }: ManagerDashboardProps) {
   // to make item table/lists reactive and update after every dialog
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -71,7 +84,7 @@ export function ManagerDashboard({
   const [dateTo, setDateTo] = useState(formatDate(today));
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'topitems' | 'restockreport' | 'restockhistory'>('orders');
+  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'cash' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'topitems' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
   const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
@@ -83,6 +96,7 @@ export function ManagerDashboard({
   const [zReportData, setZReportData] = useState<XReport[]>([]);
   const [productUseData, setProductUseData] = useState<ProductUse[]>([]);
   const [topItemsData, setTopItemsData] = useState<TopItems[]>([]);
+  const [cashTotalsData, setCashTotalsData] = useState<CashTotals[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [restockReport, setRestockReport] = useState<Inventory[]>([]);
@@ -94,14 +108,84 @@ export function ManagerDashboard({
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Transform raw order data from API/WebSocket to Order interface
+  const transformOrderData = useCallback((data: any[]): Order[] => {
+    return data.map((order: any) => {
+      let displayName = 'Guest';
+      if (order.customer_name) {
+        displayName = order.customer_name;
+      } else if (order.employee_id != null) {
+        displayName = `Employee #${order.employee_id}`;
+      }
+
+      return {
+        id: order.id,
+        items: [],
+        orderDetails: {
+          name: displayName,
+          email: '',
+          phone: '',
+          address: '',
+          deliveryMethod: order.order_type === 1 ? 'dine-in' : 'to-go',
+          notes: order.order_status || '',
+        },
+        timestamp: new Date(order.order_timestamp),
+        total: parseFloat(order.total_price) || 0,
+      };
+    });
+  }, []);
+
+  // WebSocket hook for real-time updates
+  useManagerWebSocket({
+    onRecentOrders: (data) => {
+      console.log('[ManagerDashboard] Received recent_orders via WebSocket:', data.length, 'orders');
+      setRecentOrders(transformOrderData(data));
+    },
+    onInventory: (data) => {
+      console.log('[ManagerDashboard] Received inventory via WebSocket:', data.length, 'items');
+      setInventory(data);
+      // Update availability state
+      const availabilityState = data.reduce(
+        (acc: { [key: string]: boolean }, item: Inventory) => ({ ...acc, [item.id]: item.availability }),
+        {}
+      );
+      setInventoryAvailability(availabilityState);
+    },
+    onEmployees: (data) => {
+      console.log('[ManagerDashboard] Received employees via WebSocket:', data.length, 'employees');
+      setEmployees(data);
+    },
+    onKiosks: (data) => {
+      console.log('[ManagerDashboard] Received kiosks via WebSocket:', data.length, 'kiosks');
+      // KioskManagement component handles its own state, but we could pass this down if needed
+    },
+  });
+
   //////// Menu Item buttons API integration ////////
   // Menu Item dialog management
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showPriceDialog, setShowPriceDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showDeleteDialog, setShowDeleteDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
   const [showIngredientsDialog, setShowIngredientsDialog] = useState<{ open: boolean; id: number | null }>({ open: false, id: null });
+  const [showEditMenuItemDialog, setShowEditMenuItemDialog] = useState(false);
+  const [selectedMenuItem, setSelectedMenuItem] = useState<Product | null>(null);
+  const [menuItemFormData, setMenuItemFormData] = useState<{
+    name: string;
+    category: string;
+    price: string;
+    is_seasonal: boolean;
+    is_premium?: boolean;
+    premium_charge?: string;
+  }>({
+    name: "",
+    category: "",
+    price: "",
+    is_seasonal: false,
+    is_premium: false,
+    premium_charge: "1.50"
+  });
   // Form fields
-  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true});
+  const [newItem, setNewItem] = useState({name:"", category:"", price:"", availability:true, is_seasonal: false, is_premium: false, premium_charge: "1.50", image_url: ""});
   const [newPrice, setNewPrice] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([
   { name: "", quantity: 0, unit: "", category: "", reorder_threshold: 0 },
@@ -178,7 +262,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.XREPORT, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.XREPORT, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch X-Report');
@@ -199,7 +283,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.INVENTORY.ALL, {
+      const response = await authFetch(API_ENDPOINTS.INVENTORY.ALL, {
         credentials: 'include',
       });
 
@@ -238,7 +322,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.INVENTORY.RESTOCK_HISTORY(100), {
+      const response = await authFetch(API_ENDPOINTS.INVENTORY.RESTOCK_HISTORY(100), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch restock history');
@@ -259,7 +343,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.EMPLOYEES, {
         credentials: 'include',
       });
 
@@ -292,7 +376,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_DAY(dateFrom, dateTo), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.SALES_BY_DAY(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch sales by day');
@@ -313,11 +397,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      // Convert date strings to timestamps for the API
-      const startTime = `${dateFrom}T00:00:00`;
-      const endTime = `${dateTo}T23:59:59`;
-
-      const response = await fetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(startTime, endTime), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.SALES_BY_ITEM(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch sales by item');
@@ -338,11 +418,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      // Convert date strings to timestamps for the API
-      const startTime = `${dateFrom}T00:00:00`;
-      const endTime = `${dateTo}T23:59:59`;
-
-      const response = await fetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(startTime, endTime), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.PRODUCT_USE(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch product usage');
@@ -363,7 +439,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch top items');
@@ -384,7 +460,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.ZREPORT, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.ZREPORT, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch Z-Report');
@@ -400,12 +476,35 @@ export function ManagerDashboard({
     }
   };
 
+  const fetchCashTotals = async () => {
+
+    console.log('[ManagerDashboard] Fetching Cash Totals...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.CASH_TOTALS, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch Cash Totals');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Cash Totals data:', data);
+      setCashTotalsData(data);
+      setActiveReport('cash');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch Cash Totals');
+      console.error('[ManagerDashboard] Error fetching Cash Totals:', err);
+    } finally {
+      setIsLoading(false);
+    }
+
+  }
+
   const fetchRestockReport = async () => {
     console.log('[ManagerDashboard] Fetching restock report...');
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.RESTOCK_REPORT, {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.RESTOCK_REPORT, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch restock report');
@@ -426,7 +525,7 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.RECENT(100), {
+      const response = await authFetch(API_ENDPOINTS.ORDER.RECENT(100), {
         credentials: 'include',
       });
 
@@ -439,39 +538,10 @@ export function ManagerDashboard({
       }
 
       const data = await response.json();
-      console.log('[ManagerDashboard] Recent orders data:', data);
-      console.log('[ManagerDashboard] Number of orders:', data.length);
+      console.log('[ManagerDashboard] Recent orders data:', data.length, 'orders');
 
-      // Transform the data to match the Order interface
-      const transformedOrders = data.map((order: any) => {
-        console.log('[ManagerDashboard] Processing order:', order);
-
-        // Determine name to display
-        let displayName = 'Guest';
-        if (order.customer_name) {
-          displayName = order.customer_name;
-        } else if (order.employee_id) {
-          displayName = `Employee #${order.employee_id}`;
-        }
-
-        return {
-          id: order.id,
-          items: [], // Items are in separate table, we'll just show summary
-          orderDetails: {
-            name: displayName,
-            email: '',
-            phone: '',
-            address: '',
-            deliveryMethod: order.order_type === 1 ? 'dine-in' : order.order_type === 2 ? 'to-go' : 'online',
-            notes: order.order_status || '',
-          },
-          timestamp: new Date(order.order_timestamp),
-          total: parseFloat(order.total_price) || 0,
-        };
-      });
-
-      console.log('[ManagerDashboard] Transformed orders:', transformedOrders);
-      setRecentOrders(transformedOrders);
+      // Use shared transform function
+      setRecentOrders(transformOrderData(data));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch recent orders';
       setError(errorMessage);
@@ -487,7 +557,9 @@ export function ManagerDashboard({
       if (!showIngredientsDialog.id) return;
 
       try {
-        const res = await fetch(`/api/menu-items/${showIngredientsDialog.id}/ingredients`);
+        const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.INGREDIENTS(showIngredientsDialog.id), {
+          credentials: "include",
+        });
         if (!res.ok) throw new Error("Failed to fetch ingredients");
         const data = await res.json();
         setIngredients(
@@ -509,7 +581,7 @@ export function ManagerDashboard({
   // fetch all inventory items when Edit Ingredient dialog opens
   useEffect(() => {
     if (showIngredientsDialog.open) {
-      fetch("/api/inventory") // adjust endpoint if needed
+      authFetch(API_ENDPOINTS.INVENTORY.ALL, { credentials: "include" })
         .then((res) => res.json())
         .then((data) => setInventoryItems(data))
         .catch((err) => console.error("Failed to fetch inventory items:", err));
@@ -519,7 +591,7 @@ export function ManagerDashboard({
 
   const fetchMenuItems = async () => {
     try {
-      const res = await fetch("/api/menu-items");
+      const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.ALL, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch menu items");
       const data = await res.json();
       setProducts(data);
@@ -542,7 +614,7 @@ export function ManagerDashboard({
     setInventoryAvailability((prev) => ({ ...prev, [id]: newAvailability }));
 
     try {
-      const response = await fetch(API_ENDPOINTS.MANAGER.UPDATE_INVENTORY_AVAILABILITY(id), {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.UPDATE_INVENTORY_AVAILABILITY(id), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -626,6 +698,8 @@ export function ManagerDashboard({
     }
   };
 
+
+
   const getTodayOrders = () => {
     const today = getTodayString();
     return orders.filter((o) => o.timestamp.toISOString().split("T")[0] === today);
@@ -673,7 +747,7 @@ export function ManagerDashboard({
   const handleZReportRequest = async () => {
     // Check for unfinished orders before allowing Z-report
     try {
-      const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+      const response = await authFetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
       if (!response.ok) {
         throw new Error("Failed to check order status");
       }
@@ -703,6 +777,14 @@ export function ManagerDashboard({
 
   const handleXReportOpen = async () => {
     await fetchXReport();
+  };
+
+  // helper/wrapper function for date input
+  const formatDateInput = (value: string | undefined) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "";
+    return formatDate(d); // existing func
   };
 
   return (
@@ -777,13 +859,18 @@ export function ManagerDashboard({
                 <Users className="w-4 h-4" />
                 Employees
               </TabsTrigger>
+              <TabsTrigger value="devices" className="gap-2 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                <Monitor className="w-4 h-4" />
+                Devices
+              </TabsTrigger>
             </TabsList>
           </div>
         </div>
 
         <div className="container mx-auto px-4 py-6">
           {/* Global notification messages */}
-          {error && (
+          {/* Redundant error message */}
+          {/* {error && (
             <div className="mb-4 bg-destructive/15 text-destructive px-4 py-3 rounded-md flex items-center justify-between">
               <span>{error}</span>
               <Button
@@ -795,7 +882,7 @@ export function ManagerDashboard({
                 ×
               </Button>
             </div>
-          )}
+          )} */}
           {successMessage && (
             <div className="mb-4 bg-green-50 dark:bg-green-950 text-green-800 dark:text-green-200 px-4 py-3 rounded-md flex items-center justify-between border border-green-200 dark:border-green-800">
               <span>{successMessage}</span>
@@ -815,6 +902,8 @@ export function ManagerDashboard({
               recentOrders={recentOrders}
               isLoading={isLoading}
               onFetchRecentOrders={fetchRecentOrders}
+              userRole={currentUser?.role && ["admin", "manager", "cashier"].includes(currentUser.role) ? currentUser.role as "admin" | "manager" | "cashier" : undefined}
+              onEditOrder={onEditOrder}
             />
           </TabsContent>
 
@@ -876,6 +965,9 @@ export function ManagerDashboard({
                   X-Report
                 </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>Z-Report</Button>
+
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={fetchCashTotals}>Cash Totals</Button>
+
               </div>
 
               <Separator />
@@ -977,7 +1069,15 @@ export function ManagerDashboard({
                               <>
                                 {salesByDay.map((data) => (
                                   <TableRow key={data.day}>
-                                    <TableCell>{new Date(data.day).toLocaleDateString()}</TableCell>
+                                    {/* original: {new Date(data.day).toLocaleDateString()}, might be causing bug on render due to timezone conversion */}
+
+                                    <TableCell>{new Date(data.day).toLocaleDateString("en-US", {
+                                      timeZone: "UTC",
+                                      month: "numeric",
+                                      day: "numeric",
+                                      year: "numeric",
+                                    })}
+                                    </TableCell>
                                     <TableCell className="text-right">{data.orders}</TableCell>
                                     <TableCell className="text-right">${Number(data.revenue).toFixed(2)}</TableCell>
                                   </TableRow>
@@ -1175,6 +1275,66 @@ export function ManagerDashboard({
                   </>
                 )}
 
+
+                {activeReport === 'cash' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3> Cash Totals Per Employee (Today)</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Close Report
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Cash totals for the current day grouped by employee up to {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Employee ID</TableHead>
+                              <TableHead>Name</TableHead>
+                              <TableHead className="text-right">Cash Tendered</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {cashTotalsData.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={3} className="text-center text-muted-foreground">
+                                  No cash orders tendered.
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              <>
+                                {cashTotalsData.map((data) => (
+                                  <TableRow key={data.id}>
+                                    <TableCell>{data.id}</TableCell>
+                                    <TableCell>{data.name}</TableCell>
+                                    <TableCell className="text-right">${Number(data.total_cash_received).toFixed(2)}</TableCell>
+                                  </TableRow>
+                                ))}
+                                <TableRow className="border-t-2 font-semibold">
+                                  <TableCell>Total Cash</TableCell>
+                                  <TableCell>
+                                    {}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    ${cashTotalsData.reduce((sum, h) => sum + Number(h.total_cash_received), 0).toFixed(2)}
+                                  </TableCell>
+                                </TableRow>
+                              </>
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
                 <ProductUseDialog
                   isActive={activeReport === 'productuse'}
                   productUseData={productUseData}
@@ -1201,9 +1361,20 @@ export function ManagerDashboard({
               products={products}
               menuAvailability={menuAvailability}
               onAddItem={() => setShowAddDialog(true)}
-              onUpdatePrice={() => setShowPriceDialog({open: true, id: null})}
               onDeleteItem={() => setShowDeleteDialog({open: true, id: null})}
-              onEditIngredients={() => setShowIngredientsDialog({open: true, id: null})}
+              onEditItem={(item) => {
+                setSelectedMenuItem(item);
+                setMenuItemFormData({
+                  name: item.name,
+                  category: item.category,
+                  price: String(item.price),
+                  is_seasonal: item.is_seasonal || false,
+                  is_premium: item.is_premium || false,
+                  premium_charge: String(item.premium_charge || 1.50)
+                });
+                setShowEditMenuItemDialog(true);
+              }}
+              onEditIngredients={(itemId) => setShowIngredientsDialog({open: true, id: Number(itemId)})}
               onToggleMenuAvailability={toggleMenuAvailability}
             />
           </TabsContent>
@@ -1271,7 +1442,7 @@ export function ManagerDashboard({
                 </>
               ) : !showRestockHistoryInInventory ? (
                 <>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 items-center">
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
@@ -1300,28 +1471,14 @@ export function ManagerDashboard({
                     <Button
                       variant="outline"
                       className="h-9 px-3 text-sm"
-                      onClick={() => setShowUpdateQtyDialog({ open: true, id: null })}
-                    >
-                      Update Quantity
-                    </Button>
-
-                    <Button
-                      variant="outline"
-                      className="h-9 px-3 text-sm"
                       onClick={() => setShowDeleteInventoryDialog({ open: true, id: null })}
                     >
                       Delete Item
                     </Button>
 
-                    <Button
-                      variant="outline"
-                      className="h-9 px-3 text-sm"
-                      onClick={fetchInventory}
-                      disabled={isLoading}
-                    >
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Refresh
-                    </Button>
+                    <span className="text-sm text-muted-foreground ml-auto">
+                      {inventory.length} items
+                    </span>
                   </div>
 
                   <InventoryManagement
@@ -1354,12 +1511,13 @@ export function ManagerDashboard({
                           <TableHead>Unit</TableHead>
                           <TableHead>Reorder Threshold</TableHead>
                           <TableHead>Availability</TableHead>
+                          <TableHead>Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {inventory.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={6} className="text-center text-muted-foreground">
+                            <TableCell colSpan={7} className="text-center text-muted-foreground">
                               {isLoading ? "Loading..." : "No inventory data"}
                             </TableCell>
                           </TableRow>
@@ -1379,6 +1537,26 @@ export function ManagerDashboard({
                                     checked={inventoryAvailability[item.id]}
                                     onCheckedChange={() => toggleInventoryAvailability(String(item.id))}
                                   />
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => inventoryManagementRef.current?.viewItem(item.id)}
+                                    >
+                                      <Eye className="w-4 h-4 mr-1" />
+                                      View
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => inventoryManagementRef.current?.editItem(item as InventoryItem)}
+                                    >
+                                      <Edit className="w-4 h-4 mr-1" />
+                                      Edit
+                                    </Button>
+                                  </div>
                                 </TableCell>
                               </TableRow>
                             ))
@@ -1459,6 +1637,13 @@ export function ManagerDashboard({
               onSetSuccessMessage={setSuccessMessage}
             />
           </TabsContent>
+
+          <TabsContent value="devices" className="mt-0">
+            <DeviceManagement
+              onError={setError}
+              onSuccess={setSuccessMessage}
+            />
+          </TabsContent>
         </div>
       </Tabs>
 
@@ -1487,10 +1672,20 @@ export function ManagerDashboard({
             />
 
             <Label>Category</Label>
-            <Input
+            <Select
               value={newItem.category}
-              onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-            />
+              onValueChange={(value) => setNewItem({ ...newItem, category: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="entree">Entree</SelectItem>
+                <SelectItem value="side">Side</SelectItem>
+                <SelectItem value="appetizer">Appetizer</SelectItem>
+                <SelectItem value="drink">Drink</SelectItem>
+              </SelectContent>
+            </Select>
 
             <Label>Price</Label>
             <Input
@@ -1498,6 +1693,37 @@ export function ManagerDashboard({
               value={newItem.price}
               onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
             />
+
+            <Label>Image URL (optional)</Label>
+            <Input
+              type="url"
+              placeholder="https://example.com/image.jpg"
+              value={newItem.image_url}
+              onChange={(e) => setNewItem({ ...newItem, image_url: e.target.value })}
+            />
+            {newItem.image_url && (
+              <div className="mt-2">
+                <p className="text-sm text-muted-foreground mb-1">Preview:</p>
+                <img
+                  src={newItem.image_url}
+                  alt="Preview"
+                  className="w-32 h-32 object-cover rounded border"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <SmallCheckbox
+                checked={newItem.is_seasonal}
+                onCheckedChange={() =>
+                  setNewItem({ ...newItem, is_seasonal: !newItem.is_seasonal })
+                }
+              />
+              <Label>Seasonal Item</Label>
+            </div>
 
             <div className="flex items-center gap-2">
               <SmallCheckbox
@@ -1509,13 +1735,47 @@ export function ManagerDashboard({
               <Label>Available</Label>
             </div>
 
+            {newItem.category === 'entree' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <Label>Premium Item</Label>
+                  <Switch
+                    checked={newItem.is_premium}
+                    onCheckedChange={(checked) => setNewItem({ ...newItem, is_premium: checked })}
+                  />
+                </div>
+                {newItem.is_premium && (
+                  <div>
+                    <Label>Premium Charge ($)</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      value={newItem.premium_charge}
+                      onChange={(e) => setNewItem({ ...newItem, premium_charge: e.target.value })}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+
             <Button
               onClick={async () => {
                 try {
-                  const res = await fetch("/api/menu-items/", {
+                  const payload = {
+                    ...newItem,
+                    is_seasonal: newItem.is_seasonal,
+                    is_premium: newItem.category === 'entree' ? newItem.is_premium : false,
+                    premium_charge: newItem.category === 'entree' && newItem.is_premium ? parseFloat(newItem.premium_charge) : null,
+                    image_url: newItem.image_url || undefined,
+                  };
+
+                  const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(newItem),
+                    credentials: "include",
+                    body: JSON.stringify(payload),
                   });
                   if (!res.ok) throw new Error("Failed to add item");
                   const data = await res.json();
@@ -1571,10 +1831,11 @@ export function ManagerDashboard({
               onClick={async () => {
                 try {
                   const res = await fetch(
-                    `/api/menu-items/${showPriceDialog.id}/price`,
+                    API_ENDPOINTS.MENU_ITEMS.UPDATE_PRICE(showPriceDialog.id!),
                     {
                       method: "PATCH",
                       headers: { "Content-Type": "application/json" },
+                      credentials: "include",
                       body: JSON.stringify({ price: parseFloat(newPrice) }),
                     }
                   );
@@ -1626,8 +1887,9 @@ export function ManagerDashboard({
                 variant="destructive"
                 onClick={async () => {
                   try {
-                    const res = await fetch(`/api/menu-items/${showDeleteDialog.id}`, {
+                    const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.DELETE(showDeleteDialog.id!), {
                       method: "DELETE",
+                      credentials: "include",
                     });
                     if (!res.ok) throw new Error("Failed to delete");
                     alert("Item deleted successfully");
@@ -1660,26 +1922,28 @@ export function ManagerDashboard({
         }}
 
       >
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-[98vw] sm:w-[95vw] max-w-none sm:max-w-[1900px] max-h-[90vh]">
           <DialogHeader>
-            <DialogTitle>Edit Ingredients</DialogTitle>
+            <DialogTitle className="text-2xl">Edit Ingredients</DialogTitle>
           </DialogHeader>
 
           {/* Menu Item ID Input */}
           {!showIngredientsDialog.id && (
-            <div className="space-y-3">
-              <Label>Menu Item ID</Label>
+            <div className="space-y-4 py-2">
+              <Label className="text-base font-medium">Menu Item ID</Label>
               <Input
                 type="number"
                 placeholder="Enter menu item ID"
                 value={tempId || ""}
                 onChange={(e) => setTempId(Number(e.target.value))}
+                className="text-base py-5"
               />
               <Button
                 onClick={() =>
                   setShowIngredientsDialog({ ...showIngredientsDialog, id: tempId })
                 }
                 disabled={!tempId}
+                className="text-base py-5"
               >
                 Load Ingredients
               </Button>
@@ -1688,15 +1952,15 @@ export function ManagerDashboard({
 
           {/* Ingredient List */}
           {showIngredientsDialog.id && (
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto mt-3 pr-2">
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto mt-4 pr-2">
               {ingredients.map((ing, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-5 gap-2 items-center border p-2 rounded-lg"
+                  className="grid grid-cols-12 gap-8 items-start border p-4 rounded-lg bg-gray-50"
                 >
                   {/* Name */}
-                  <div className="flex flex-col">
-                    <Label>Name</Label>
+                  <div className="flex flex-col gap-2 col-span-4">
+                    <Label className="text-sm font-semibold">Name</Label>
 
                     {/* If in New Item mode, show regular input */}
                     {customNameIndices.includes(index) ? (
@@ -1705,7 +1969,7 @@ export function ManagerDashboard({
                           placeholder="Enter new item name"
                           value={ing.name}
                           onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
-                          className="pr-8" // add space for the button
+                          className="pr-8 text-base py-2" // add space for the button
                         />
                         <button
                           type="button"
@@ -1720,7 +1984,7 @@ export function ManagerDashboard({
                       </div>
                     ) : (
                       <select
-                        className="border rounded-md p-2"
+                        className="border rounded-md p-2 text-base"
                         value={ing.name || ""}
                         onChange={(e) => {
                           const value = e.target.value;
@@ -1757,50 +2021,53 @@ export function ManagerDashboard({
 
 
                   {/* Quantity */}
-                  <div className="flex flex-col">
-                    <Label>Quantity</Label>
+                  <div className="flex flex-col gap-2 col-span-2">
+                    <Label className="text-sm font-semibold">Quantity</Label>
                     <Input
-                      placeholder="Quantity"
+                      placeholder="0"
                       type="number"
                       value={ing.quantity}
                       onChange={(e) =>
                         handleIngredientChange(index, "quantity", Number(e.target.value))
                       }
+                      className="text-base py-2"
                     />
                   </div>
 
                   {/* Unit */}
-                  <div className="flex flex-col">
-                    <Label>Unit</Label>
+                  <div className="flex flex-col gap-2 col-span-2">
+                    <Label className="text-sm font-semibold">Unit</Label>
                     <Input
-                      placeholder="e.g. lbs, pcs"
+                      placeholder="e.g. lbs"
                       value={ing.unit || ""}
                       onChange={(e) =>
                         handleIngredientChange(index, "unit", e.target.value)
                       }
+                      className="text-base py-2"
                     />
                   </div>
 
                   {/* Category */}
-                  <div className="flex flex-col">
-                    <Label>Category</Label>
+                  <div className="flex flex-col gap-2 col-span-2">
+                    <Label className="text-sm font-semibold">Category</Label>
                     <Input
                       placeholder="e.g. protein"
                       value={ing.category || ""}
                       onChange={(e) =>
                         handleIngredientChange(index, "category", e.target.value)
                       }
+                      className="text-base py-2"
                     />
                   </div>
 
                   {/* Reorder Threshold + Remove */}
-                  <div className="flex flex-col">
-                    <Label>Reorder Thresh.</Label>
+                  <div className="flex flex-col gap-2 col-span-2">
+                    <Label className="text-sm font-semibold">Reorder Thresh.</Label>
                     <div className="flex gap-2 items-center">
                       <Input
-                        className="flex-1 min-w-[80px]"
+                        className="flex-1 min-w-[80px] text-base py-2"
                         type="number"
-                        placeholder="Threshold"
+                        placeholder="0"
                         value={ing.reorder_threshold || ""}
                         onChange={(e) =>
                           handleIngredientChange(
@@ -1814,6 +2081,7 @@ export function ManagerDashboard({
                         variant="ghost"
                         size="icon"
                         onClick={() => removeIngredient(index)}
+                        className="h-10 w-10"
                       >
                         ✕
                       </Button>
@@ -1837,6 +2105,7 @@ export function ManagerDashboard({
                     },
                   ])
                 }
+                className="text-base py-5 w-full"
               >
                 + Add Ingredient
               </Button>
@@ -1845,14 +2114,16 @@ export function ManagerDashboard({
 
           {/* Save / Cancel */}
           {showIngredientsDialog.id && (
-            <div className="flex justify-end gap-2 mt-4">
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
               <Button
                 variant="outline"
                 onClick={() => setShowIngredientsDialog({ open: false, id: null })}
+                className="text-base py-5 px-8"
               >
                 Cancel
               </Button>
               <Button
+                className="text-base py-5 px-8"
                 onClick={async () => {
                   try {
                     // Combine existing and deleted ingredients (deleted ones set to quantity 0)
@@ -1862,10 +2133,11 @@ export function ManagerDashboard({
                     ];
 
                     const res = await fetch(
-                      `/api/menu-items/${showIngredientsDialog.id}/ingredients`,
+                      API_ENDPOINTS.MENU_ITEMS.UPDATE_INGREDIENTS(showIngredientsDialog.id!),
                       {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
+                        credentials: "include",
                         body: JSON.stringify({ ingredients: finalIngredients }),
                       }
                     );
@@ -2002,8 +2274,9 @@ export function ManagerDashboard({
                       return;
                     }
 
-                    const res = await fetch(`/api/inventory/${showDeleteInventoryDialog.id}`, {
+                    const res = await authFetch(API_ENDPOINTS.INVENTORY.DELETE(showDeleteInventoryDialog.id), {
                       method: "DELETE",
+                      credentials: "include",
                     });
 
                     if (!res.ok) throw new Error("Failed to delete item");
@@ -2021,6 +2294,138 @@ export function ManagerDashboard({
                 Delete
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Menu Item Dialog - Full Modification */}
+      <Dialog open={showEditMenuItemDialog} onOpenChange={setShowEditMenuItemDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Menu Item</DialogTitle>
+            <DialogDescription>
+              Update details for {selectedMenuItem?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-menu-name">Name</Label>
+              <Input
+                id="edit-menu-name"
+                value={menuItemFormData.name}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-menu-category">Category</Label>
+              <Select
+                value={menuItemFormData.category}
+                onValueChange={(value) => setMenuItemFormData({ ...menuItemFormData, category: value })}
+              >
+                <SelectTrigger id="edit-menu-category">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="entree">Entree</SelectItem>
+                  <SelectItem value="side">Side</SelectItem>
+                  <SelectItem value="appetizer">Appetizer</SelectItem>
+                  <SelectItem value="drink">Drink</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="edit-menu-price">Price</Label>
+              <Input
+                id="edit-menu-price"
+                type="number"
+                step="0.01"
+                value={menuItemFormData.price}
+                onChange={(e) => setMenuItemFormData({ ...menuItemFormData, price: e.target.value })}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="edit-menu-seasonal">Seasonal Item</Label>
+              <Switch
+                id="edit-menu-seasonal"
+                checked={menuItemFormData.is_seasonal}
+                onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, is_seasonal: checked })}
+              />
+            </div>
+            {menuItemFormData.category === 'entree' && (
+              <>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="edit-menu-premium">Premium Item</Label>
+                  <Switch
+                    id="edit-menu-premium"
+                    checked={menuItemFormData.is_premium || false}
+                    onCheckedChange={(checked) => setMenuItemFormData({ ...menuItemFormData, is_premium: checked })}
+                  />
+                </div>
+                {menuItemFormData.is_premium && (
+                  <div>
+                    <Label htmlFor="edit-menu-premium-charge">Premium Charge ($)</Label>
+                    <Input
+                      id="edit-menu-premium-charge"
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      value={menuItemFormData.premium_charge}
+                      onChange={(e) => setMenuItemFormData({ ...menuItemFormData, premium_charge: e.target.value })}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowEditMenuItemDialog(false);
+                setSelectedMenuItem(null);
+                setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.50" });
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                try {
+                  if (!selectedMenuItem) return;
+
+                  const res = await authFetch(API_ENDPOINTS.MENU_ITEMS.UPDATE(selectedMenuItem.id), {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                      name: menuItemFormData.name,
+                      category: menuItemFormData.category,
+                      price: parseFloat(menuItemFormData.price),
+                      is_seasonal: menuItemFormData.is_seasonal,
+                      is_premium: menuItemFormData.category === 'entree' ? (menuItemFormData.is_premium || false) : false,
+                      premium_charge: menuItemFormData.category === 'entree' && menuItemFormData.is_premium ? parseFloat(menuItemFormData.premium_charge || "1.50") : null,
+                    }),
+                  });
+
+                  if (!res.ok) {
+                    const error = await res.json();
+                    throw new Error(error.error || "Failed to update menu item");
+                  }
+
+                  setSuccessMessage("Menu item updated successfully!");
+                  await fetchMenuItems();
+                  setShowEditMenuItemDialog(false);
+                  setSelectedMenuItem(null);
+                  setMenuItemFormData({ name: "", category: "", price: "", is_seasonal: false, is_premium: false, premium_charge: "1.50" });
+                } catch (err) {
+                  console.error(err);
+                  setError(err instanceof Error ? err.message : "Error updating menu item");
+                }
+              }}
+            >
+              Update
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu item management routes.
+ * Handles CRUD operations for menu items and their ingredients.
+ * @module routes/menu-items
+ */
+
 import express from "express";
 import pool from "../db.js";
 import { MenuItem } from "../types.js";
@@ -5,7 +11,14 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Get all menu items (public - no auth required)
+/**
+ * GET /api/menu-items
+ * Retrieves all menu items. Public endpoint (no auth required).
+ *
+ * @route GET /
+ * @returns {Array} 200 - Array of all menu items.
+ * @returns {Object} 500 - Failed to fetch menu items.
+ */
 router.get("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Get all menu items`);
@@ -24,7 +37,16 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Get menu item by ID (public - no auth required)
+/**
+ * GET /api/menu-items/:id
+ * Retrieves a single menu item by ID. Public endpoint.
+ *
+ * @route GET /:id
+ * @param {string} req.params.id - Menu item ID.
+ * @returns {Object} 200 - Menu item object.
+ * @returns {Object} 404 - Menu item not found.
+ * @returns {Object} 500 - Failed to fetch menu item.
+ */
 router.get("/:id", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Get menu item by ID`);
@@ -56,18 +78,59 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-////// MANAGER/ADMIN FUNCTIONS
+// ============================================================================
+// MANAGER/ADMIN FUNCTIONS
+// ============================================================================
 
-// Add item
+/**
+ * POST /api/menu-items
+ * Creates a new menu item. Requires manager or admin role.
+ *
+ * @route POST /
+ * @param {Object} req.body - Menu item data.
+ * @param {string} req.body.name - Item name.
+ * @param {string} req.body.category - Item category (e.g., 'entree', 'side').
+ * @param {number} req.body.price - Item price.
+ * @param {boolean} [req.body.availability=true] - Whether item is available.
+ * @param {boolean} [req.body.is_seasonal=false] - Whether item is seasonal.
+ * @param {boolean} [req.body.is_premium=false] - Whether item has premium charge.
+ * @param {number} [req.body.premium_charge] - Premium charge amount.
+ * @param {string} [req.body.image_url] - URL for item image.
+ * @returns {Object} 200 - Created menu item.
+ * @returns {Object} 500 - Failed to add menu item.
+ */
 router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
-    const { name, category, price, availability } = req.body;
+    const {
+      name,
+      category,
+      price,
+      availability,
+      is_seasonal,
+      is_premium,
+      premium_charge,
+      image_url,
+    } = req.body;
 
-    const result = await pool.query<MenuItem>(
-      `INSERT INTO menu_item (name, category, price, availability)
-             VALUES ($1, $2, $3, $4)
-             RETURNING *`,
-      [name, category, price, availability ?? true]
+    let result;
+
+    // Use provided values
+    result = await pool.query(
+      `INSERT INTO menu_item (
+          name, category, price, availability, is_seasonal, is_premium, premium_charge, image_url
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING *`,
+      [
+        name,
+        category,
+        price,
+        availability ?? true,
+        is_seasonal ?? false,
+        is_premium ?? false,
+        premium_charge,
+        image_url,
+      ]
     );
 
     res.json(result.rows[0]);
@@ -77,7 +140,18 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Update price,  (notice PATCH bc we're updating)
+/**
+ * PATCH /api/menu-items/:id/price
+ * Updates the price of a menu item. Requires manager or admin role.
+ *
+ * @route PATCH /:id/price
+ * @param {string} req.params.id - Menu item ID.
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.price - New price.
+ * @returns {Object} 200 - Updated menu item.
+ * @returns {Object} 404 - Item not found.
+ * @returns {Object} 500 - Failed to update price.
+ */
 router.patch(
   "/:id/price",
   requireAuth(["manager", "admin"]),
@@ -102,27 +176,180 @@ router.patch(
   }
 );
 
-// Delete item
+/**
+ * PUT /api/menu-items/:id
+ * Performs a full update of a menu item. Requires manager or admin role.
+ * Only updates fields that are provided in the request body.
+ *
+ * @route PUT /:id
+ * @param {string} req.params.id - Menu item ID.
+ * @param {Object} req.body - Fields to update.
+ * @param {string} [req.body.name] - Item name.
+ * @param {number} [req.body.price] - Item price.
+ * @param {string} [req.body.category] - Item category.
+ * @param {boolean} [req.body.is_seasonal] - Seasonal flag.
+ * @param {boolean} [req.body.is_premium] - Premium flag.
+ * @param {number} [req.body.premium_charge] - Premium charge amount.
+ * @param {string} [req.body.image_url] - Image URL.
+ * @returns {Object} 200 - Updated menu item.
+ * @returns {Object} 400 - No fields provided.
+ * @returns {Object} 404 - Item not found.
+ * @returns {Object} 500 - Failed to update.
+ */
+router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MENU] Full update menu item`);
+
+  try {
+    const { id } = req.params;
+    const {
+      name,
+      price,
+      category,
+      is_seasonal,
+      is_premium,
+      premium_charge,
+      image_url,
+    } = req.body;
+
+    console.log(`  Menu Item ID: ${id}`);
+    console.log(`  Update data:`, {
+      name,
+      price,
+      category,
+      is_seasonal,
+      is_premium,
+      premium_charge,
+      image_url,
+    });
+
+    // Check if item exists
+    const existing = await pool.query(`SELECT * FROM menu_item WHERE id = $1`, [
+      id,
+    ]);
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ error: "Menu item not found" });
+    }
+
+    // Build dynamic update query based on provided fields
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (name !== undefined) {
+      updates.push(`name = $${paramIndex++}`);
+      values.push(name);
+    }
+    if (price !== undefined) {
+      updates.push(`price = $${paramIndex++}`);
+      values.push(price);
+    }
+    if (category !== undefined) {
+      updates.push(`category = $${paramIndex++}`);
+      values.push(category);
+    }
+    if (is_seasonal !== undefined) {
+      updates.push(`is_seasonal = $${paramIndex++}`);
+      values.push(is_seasonal);
+    }
+    if (is_premium !== undefined) {
+      updates.push(`is_premium = $${paramIndex++}`);
+      values.push(is_premium);
+    }
+    if (premium_charge !== undefined) {
+      updates.push(`premium_charge = $${paramIndex++}`);
+      values.push(premium_charge);
+    }
+    if (image_url !== undefined) {
+      updates.push(`image_url = $${paramIndex++}`);
+      values.push(image_url);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: "No fields provided for update" });
+    }
+
+    values.push(id);
+
+    const result = await pool.query<MenuItem>(
+      `UPDATE menu_item SET ${updates.join(
+        ", "
+      )} WHERE id = $${paramIndex} RETURNING *`,
+      values
+    );
+
+    console.log(`  [OK] Menu item updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating menu item:`, err);
+    res.status(500).json({ error: "Failed to update menu item" });
+  }
+});
+
+/**
+ * DELETE /api/menu-items/:id
+ * Deletes a menu item and its ingredient associations.
+ * Requires manager or admin role.
+ *
+ * @route DELETE /:id
+ * @param {string} req.params.id - Menu item ID.
+ * @returns {Object} 200 - Success with deleted item.
+ * @returns {Object} 404 - Item not found.
+ * @returns {Object} 500 - Failed to delete.
+ */
 router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
     const { id } = req.params;
 
+    await pool.query("BEGIN");
+
+    // Delete menu_item references in other tables first (menu_item_ingredient, combo_item)
+    await pool.query(
+      `DELETE FROM menu_item_ingredient WHERE menu_item_id = $1`,
+      [id]
+    );
+
+    await pool.query(`DELETE FROM combo_item WHERE menu_item_id = $1`, [id]);
+
+    // Then delete the menu item itself
     const result = await pool.query(
       `DELETE FROM menu_item WHERE id = $1 RETURNING *`,
       [id]
     );
+
+    await pool.query("COMMIT");
 
     if (!result.rows.length)
       return res.status(404).json({ error: "Item not found" });
 
     res.json({ success: true, deleted: result.rows[0] });
   } catch (err) {
+    await pool.query("ROLLBACK");
     console.error("Error deleting item:", err);
     res.status(500).json({ error: "Failed to delete item" });
   }
 });
 
-// Edit ingredients
+/**
+ * PATCH /api/menu-items/:id/ingredients
+ * Updates the ingredients linked to a menu item.
+ * Can add, update, or remove (quantity=0) ingredient associations.
+ * Requires manager or admin role.
+ *
+ * @route PATCH /:id/ingredients
+ * @param {string} req.params.id - Menu item ID.
+ * @param {Object} req.body - Request body.
+ * @param {Array} req.body.ingredients - Array of ingredient objects.
+ * @param {string} req.body.ingredients[].name - Ingredient name.
+ * @param {number} req.body.ingredients[].quantity - Quantity needed (0 to remove).
+ * @param {string} [req.body.ingredients[].unit] - Unit of measurement.
+ * @param {string} [req.body.ingredients[].category] - Ingredient category.
+ * @param {number} [req.body.ingredients[].reorder_threshold] - Restock threshold.
+ * @returns {Object} 200 - Success confirmation.
+ * @returns {Object} 400 - Invalid format.
+ * @returns {Object} 500 - Failed to update.
+ */
 router.patch(
   "/:id/ingredients",
   requireAuth(["manager", "admin"]),
@@ -217,14 +444,23 @@ router.patch(
   }
 );
 
-// Get ingredients for a specific menu item
+/**
+ * GET /api/menu-items/:id/ingredients
+ * Retrieves all ingredients linked to a menu item.
+ * Public endpoint (no auth required).
+ *
+ * @route GET /:id/ingredients
+ * @param {string} req.params.id - Menu item ID.
+ * @returns {Array} 200 - Array of ingredient objects with name, category, unit, threshold, quantity.
+ * @returns {Object} 500 - Failed to fetch ingredients.
+ */
 router.get("/:id/ingredients", async (req, res) => {
   const menuItemId = req.params.id;
 
   try {
     const result = await pool.query(
       `
-      SELECT 
+      SELECT
         i.name,
         i.category,
         i.unit,

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Top selling items report dialog component.
+ * Displays best-selling menu items for a date range.
+ * @module components/manager/TopItemsDialog
+ */
+
 import { RefreshCw } from "lucide-react";
 import { Button } from "../ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -5,15 +11,32 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Badge } from "../ui/badge";
 import { TopItems } from "../../types";
 
+/**
+ * Props for the TopItemsDialog component.
+ * @interface TopItemsDialogProps
+ */
 interface TopItemsDialogProps {
+  /** Whether the report is currently displayed. */
   isActive: boolean;
+  /** Top selling items data. */
   topItemsData: TopItems[];
+  /** Start date of the report period. */
   dateFrom: string;
+  /** End date of the report period. */
   dateTo: string;
+  /** Whether data is being loaded. */
   isLoading: boolean;
+  /** Handler to close the report. */
   onClose: () => void;
 }
 
+/**
+ * Top selling items report showing best performers.
+ * Displays item names and quantities sold with ranking.
+ *
+ * @param {TopItemsDialogProps} props - Component props.
+ * @returns {JSX.Element|null} The top items report or null if inactive.
+ */
 export function TopItemsDialog({
   isActive,
   topItemsData,

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Main Express server entry point.
+ * Configures middleware, routes, and starts the HTTP server with WebSocket support.
+ * @module index
+ */
+
 import "dotenv/config";
 import express from "express";
 import http from "http";
@@ -11,9 +17,14 @@ import comboTypes from "./routes/combo-types.js";
 import manager from "./routes/manager.js";
 import inventory from "./routes/inventory.js";
 import kiosk from "./routes/kiosk.js";
+import kioskManagement from "./routes/kiosk-management.js";
+import kitchen from "./routes/kitchen.js";
+import kitchenStatus from "./routes/kitchen-status.js";
 import customer from "./routes/customer.js";
 import translate from "./routes/translate.js";
 import weather from "./routes/weather.js";
+import systemSettings from "./routes/system-settings.js";
+import premiumSettings from "./routes/premiumSettings.js";
 
 const app = express();
 
@@ -66,8 +77,13 @@ console.log("  /api/combo-types");
 console.log("  /api/manager");
 console.log("  /api/inventory");
 console.log("  /api/kiosk");
+console.log("  /api/kiosk-management");
+console.log("  /api/kitchen");
+console.log("  /api/kitchen-status");
 console.log("  /api/customer");
 console.log("  /api/weather");
+console.log("  /api/system-settings");
+console.log("  /api/premium-settings");
 
 app.use("/api/auth", auth);
 app.use("/api/menu-items", menu);
@@ -76,9 +92,14 @@ app.use("/api/combo-types", comboTypes);
 app.use("/api/manager", manager);
 app.use("/api/inventory", inventory);
 app.use("/api/kiosk", kiosk);
+app.use("/api/kiosk-management", kioskManagement);
+app.use("/api/kitchen", kitchen);
+app.use("/api/kitchen-status", kitchenStatus);
 app.use("/api/customer", customer);
 app.use("/api/translate", translate);
 app.use("/api/weather", weather);
+app.use("/api/system-settings", systemSettings);
+app.use("/api/premium-settings", premiumSettings);
 
 // Health check endpoint for UptimeRobot and other monitoring services
 app.head("/", (req, res) => {
