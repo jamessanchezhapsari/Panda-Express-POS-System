@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -7,8 +7,10 @@ import { Textarea } from "./ui/textarea";
 import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Product } from "./ProductCard";
-import { CreditCard, Banknote, Smartphone, Check, Loader2 } from "lucide-react";
+import { CreditCard, Banknote, Smartphone, Check, Loader2, UtensilsCrossed, ShoppingBag } from "lucide-react";
 import { ComboSelection } from "./ComboBuilder";
+import { useLanguage } from "../contexts/LanguageContext";
+import { translatePage } from "../utils/translate";
 
 /**
  * Item included in the checkout form summary.
@@ -58,9 +60,11 @@ export interface OrderDetails {
   paymentMethod?: string;
   /** Amount tendered when paying with cash. */
   amountTendered?: number;
+  orderType?: "dine-in" | "to-go";
 }
 
 export function CheckoutForm({ open, onClose, items, onConfirm, processing = false }: CheckoutFormProps) {
+  const [orderType, setOrderType] = useState<"dine-in" | "to-go" | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [amountTendered, setAmountTendered] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
@@ -70,6 +74,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
   const changeDue = tenderedAmount - totalPrice;
 
   const handleClose = () => {
+    setOrderType(null);
     setPaymentMethod("");
     setAmountTendered("");
     setNotes("");
@@ -94,13 +99,26 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
       deliveryMethod: "in-store",
       notes: notes,
       paymentMethod: paymentMethod,
-      amountTendered: paymentMethod === "cash" ? tenderedAmount : totalPrice
+      amountTendered: paymentMethod === "cash" ? tenderedAmount : totalPrice,
+      orderType: orderType!
     });
 
     // Don't close the dialog here - let the parent handle it after processing
   };
 
-  const canComplete = paymentMethod !== "" && (paymentMethod !== "cash" || tenderedAmount >= totalPrice);
+  const canComplete = orderType !== null && paymentMethod !== "" && (paymentMethod !== "cash" || tenderedAmount >= totalPrice);
+
+  const { currentLang } = useLanguage();
+
+  useEffect(() => {
+    if (open) {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        // ignore
+      }
+    }
+  }, [open, currentLang]);
 
   const getItemDescription = (item: CartItem) => {
     if (!item.comboSelections) {
@@ -130,8 +148,8 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-[95vw] sm:max-w-[95vw] w-full max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Payment</DialogTitle>
-          <DialogDescription className="text-base">
+          <DialogTitle className="text-2xl" data-i18n>Payment</DialogTitle>
+          <DialogDescription className="text-base" data-i18n>
             Select payment method and complete transaction
           </DialogDescription>
         </DialogHeader>
@@ -140,7 +158,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4 pr-4">
             {/* Left Column - Order Summary */}
             <div className="space-y-4">
-              <h3 className="text-lg">Order Summary</h3>
+              <h3 className="text-lg" data-i18n>Order Summary</h3>
               <div className="border rounded-lg p-4 max-h-[300px] overflow-y-auto">
                 <div className="space-y-3">
                   {items.map((item, index) => {
@@ -168,25 +186,69 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
 
               <div className="space-y-2 bg-muted p-4 rounded-lg">
                 <div className="flex justify-between text-lg">
-                  <span>Subtotal</span>
+                  <span data-i18n>Subtotal</span>
                   <span>${totalPrice.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-lg">
-                  <span>Tax (8.25%)</span>
+                  <span data-i18n>Tax (8.25%)</span>
                   <span>${(totalPrice * 0.0825).toFixed(2)}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-2xl">
-                  <span>Total</span>
+                  <span data-i18n>Total</span>
                   <span>${(totalPrice * 1.0825).toFixed(2)}</span>
                 </div>
               </div>
             </div>
 
-            {/* Right Column - Payment */}
+            {/* Right Column - Order Type & Payment */}
             <div className="space-y-6">
+            {/* Order Type Selection */}
             <div>
-              <h3 className="text-lg mb-4">Payment Method</h3>
+              <h3 className="text-lg mb-4" data-i18n>Order Type</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setOrderType("dine-in")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    orderType === "dine-in" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {orderType === "dine-in" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <UtensilsCrossed className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg" data-i18n>Dine In</p>
+                    <p className="text-sm text-muted-foreground" data-i18n>Eat in restaurant</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOrderType("to-go")}
+                  className={`relative border-2 rounded-lg p-6 transition-all min-h-[80px] flex items-center gap-4 ${
+                    orderType === "to-go" ? 'border-primary bg-primary/10' : 'border-border'
+                  }`}
+                >
+                  {orderType === "to-go" && (
+                    <div className="absolute top-3 right-3 bg-primary text-primary-foreground rounded-full p-1.5">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  )}
+                  <ShoppingBag className="w-8 h-8" />
+                  <div className="text-left">
+                    <p className="text-lg" data-i18n>To Go</p>
+                    <p className="text-sm text-muted-foreground" data-i18n>Take out</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-lg mb-4" data-i18n>Payment Method</h3>
               <div className="grid grid-cols-1 gap-3">
                 <button
                   type="button"
@@ -202,8 +264,8 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
                   )}
                   <Banknote className="w-8 h-8" />
                   <div className="text-left">
-                    <p className="text-lg">Cash</p>
-                    <p className="text-sm text-muted-foreground">Cash payment</p>
+                    <p className="text-lg" data-i18n>Cash</p>
+                    <p className="text-sm text-muted-foreground" data-i18n>Cash payment</p>
                   </div>
                 </button>
 
@@ -221,8 +283,8 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
                   )}
                   <CreditCard className="w-8 h-8" />
                   <div className="text-left">
-                    <p className="text-lg">Card</p>
-                    <p className="text-sm text-muted-foreground">Credit or Debit</p>
+                    <p className="text-lg" data-i18n>Card</p>
+                    <p className="text-sm text-muted-foreground" data-i18n>Credit or Debit</p>
                   </div>
                 </button>
 
@@ -240,8 +302,8 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
                   )}
                   <Smartphone className="w-8 h-8" />
                   <div className="text-left">
-                    <p className="text-lg">Mobile Payment</p>
-                    <p className="text-sm text-muted-foreground">Apple Pay, Google Pay</p>
+                    <p className="text-lg" data-i18n>Mobile Payment</p>
+                    <p className="text-sm text-muted-foreground" data-i18n>Apple Pay, Google Pay</p>
                   </div>
                 </button>
               </div>
@@ -250,7 +312,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
             {paymentMethod === "cash" && (
               <div className="space-y-4 border rounded-lg p-4 bg-muted/50">
                 <div>
-                  <Label htmlFor="amountTendered" className="text-base">Amount Tendered</Label>
+                  <Label htmlFor="amountTendered" className="text-base" data-i18n>Amount Tendered</Label>
                   <Input
                     id="amountTendered"
                     type="number"
@@ -265,12 +327,12 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
                 </div>
                 {amountTendered && (
                   <div className={`p-4 rounded-lg ${changeDue >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
-                    <p className="text-sm text-muted-foreground">Change Due</p>
+                    <p className="text-sm text-muted-foreground" data-i18n>Change Due</p>
                     <p className={`text-2xl ${changeDue >= 0 ? 'text-green-700' : 'text-red-700'}`}>
                       ${Math.max(0, changeDue).toFixed(2)}
                     </p>
                     {changeDue < 0 && (
-                      <p className="text-sm text-red-600 mt-1">
+                        <p className="text-sm text-red-600 mt-1" data-i18n>
                         Insufficient amount (need ${Math.abs(changeDue).toFixed(2)} more)
                       </p>
                     )}
@@ -280,7 +342,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
             )}
 
               <div>
-                <Label htmlFor="notes" className="text-base">Order Notes (Optional)</Label>
+                <Label htmlFor="notes" className="text-base" data-i18n>Order Notes (Optional)</Label>
                 <Textarea
                   id="notes"
                   placeholder="Special requests, allergies, etc."
@@ -296,7 +358,7 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
         <DialogFooter className="border-t pt-4">
           <div className="flex gap-3 w-full">
             <Button variant="outline" onClick={handleClose} className="h-14 px-8 text-base flex-1">
-              Cancel
+              <span data-i18n>Cancel</span>
             </Button>
             <Button
               onClick={handleSubmit}
@@ -306,10 +368,10 @@ export function CheckoutForm({ open, onClose, items, onConfirm, processing = fal
               {processing ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Processing Order...
+                  <span data-i18n>Processing Order...</span>
                 </>
               ) : (
-                "Complete Payment"
+                <span data-i18n>Complete Payment</span>
               )}
             </Button>
           </div>

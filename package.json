@@ -11,7 +11,8 @@
     "build:server": "npm run build --prefix server",
     "start:server": "npm run start --prefix server",
     "dev": "concurrently -n client,server -c green,magenta \"npm run dev:client\" \"npm run dev:server\"",
-    "build": "npm run build:client && npm run build:server"
+    "build": "npm run build:client && npm run build:server",
+    "docs": "node scripts/generate-docs.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.1.2",

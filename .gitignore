@@ -68,3 +68,8 @@ __pycache__/
 
 # Personal Docs
 docs/
+.github/
+
+# Keep published documentation served at /docs
+!client/public/docs/
+!client/public/docs/**

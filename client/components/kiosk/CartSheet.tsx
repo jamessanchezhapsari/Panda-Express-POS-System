@@ -5,10 +5,11 @@ import { ScrollArea } from "../ui/scroll-area";
 import { QuantityStepper } from "./QuantityStepper";
 import { Separator } from "../ui/separator";
 import { Trash2, Plus } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { translatePage } from "@/utils/translate";
 
 // const productNameTranslations: Record<string, Record<string, string>> = {
@@ -59,6 +60,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Total": { es: "Total", fr: "Total", zh: "总计" },
   "Add More Items": { es: "Agregar Más Artículos", fr: "Ajouter Plus d'Articles", zh: "添加更多商品" },
   "Checkout": { es: "Pagar", fr: "Passer la Commande", zh: "结账" },
+  "Half & Half": { es: "Mitad y Mitad", fr: "Moitié-Moitié", zh: "各半" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -85,6 +87,11 @@ export function CartSheet({
 }: CartSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -94,6 +101,30 @@ export function CartSheet({
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
+
+  const handleCheckoutWithTTS = () => {
+    if (!textToSpeechEnabled) {
+      onCheckout();
+      return;
+    }
+    const itemKey = 'checkout-button';
+    const count = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = count + 1;
+
+    if (count === 0) {
+      const checkoutText = `${translateDynamicString("Checkout", currentLang)}. ${translateDynamicString("Total", currentLang)}: $${total.toFixed(2)}`;
+      speak(checkoutText, true, currentLang);
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (count === 1) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onCheckout();
+    }
+  };
 
   const aggregateSelections = (items: any[]) => {
     const counts: Record<string, { name: string; count: number }> = {};
@@ -107,11 +138,15 @@ export function CartSheet({
 
   useEffect(() => {
     if (!open) return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in CartSheet:", err);
-    }
+    // Use setTimeout to ensure DOM is fully rendered before translating
+    const timer = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in CartSheet:", err);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
   }, [open, currentLang]);
 
   useEffect(() => {
@@ -196,17 +231,41 @@ export function CartSheet({
                           <div className="mt-2 text-sm">
                             <p className="text-muted-foreground">
                               {translateDynamicString("Sides", currentLang)}:{' '}
-                              {aggregateSelections(item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : [])).map((s, i, arr) => (
-                                <span key={`${s.name}-${i}`} data-i18n>
-                                  {s.name}{s.count > 1 ? ` x${s.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
-                                </span>
-                              ))}
+                              {(() => {
+                                const sides = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
+                                const aggregatedSides = aggregateSelections(sides);
+                                // Check for Half & Half: Bowl/Plate/Bigger Plate with 2 different sides
+                                const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) &&
+                                  sides.length === 2 && aggregatedSides.length === 2;
+                                return (
+                                  <>
+                                    {isHalfAndHalf && (
+                                      <span className="inline-flex items-center bg-[#C8102E] text-white text-xs px-1.5 py-0.5 rounded mr-1">
+                                        {translateDynamicString("Half & Half", currentLang)}
+                                      </span>
+                                    )}
+                                    {aggregatedSides.map((s, i, arr) => (
+                                      <span key={`${s.name}-${i}`} data-i18n>
+                                        {s.name}{s.count > 1 ? ` x${s.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
+                                      </span>
+                                    ))}
+                                  </>
+                                );
+                              })()}
                             </p>
                             <p className="text-muted-foreground">
                               {translateDynamicString("Entrees", currentLang)}:{' '}
                               {aggregateSelections(item.comboSelections.entrees).map((e, i, arr) => (
-                                <span key={`${e.name}-${i}`} data-i18n>
-                                  {e.name}{e.count > 1 ? ` x${e.count}` : ''}{i < arr.length - 1 ? ', ' : ''}
+                                <span key={`${e.name}-${i}`} className="inline-flex items-center gap-1">
+                                  <span data-i18n>
+                                    {e.name}{e.count > 1 ? ` x${e.count}` : ''}
+                                  </span>
+                                  {e.is_premium && (
+                                    <Badge variant="outline" className="text-xs px-1.5 py-0">
+                                      +${(e.premium_charge || 1.3).toFixed(2)}
+                                    </Badge>
+                                  )}
+                                  {i < arr.length - 1 && <span>, </span>}
                                 </span>
                               ))}
                             </p>
@@ -273,7 +332,7 @@ export function CartSheet({
               <Button
                 size="lg"
                 className="h-14 flex-1 text-lg"
-                onClick={onCheckout}
+                onClick={handleCheckoutWithTTS}
               >
                 {translateDynamicString("Checkout", currentLang)} • ${total.toFixed(2)}
               </Button>

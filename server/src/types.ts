@@ -12,10 +12,10 @@ export interface MenuItem {
   price: number;
   /** Whether the item can be ordered right now. */
   availability: boolean;
-  /** Start date when the item becomes available. */
-  start_date: Date;
-  /** End date after which the item is unavailable. */
-  end_date: Date;
+  is_seasonal: boolean;
+  is_premium?: boolean;
+  premium_charge?: number;
+  image_url?: string;
 }
 
 /**
@@ -183,4 +183,3 @@ export interface SalesByDay {
   /** Number of orders completed on the day. */
   orders: number;
 }
-

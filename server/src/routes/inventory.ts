@@ -1,10 +1,12 @@
 import express from "express";
 import pool from "../db.js";
 import { InventoryItem, InventoryRestock } from "../types.js";
+import { requireAuth } from "../middleware/auth.js";
+import { broadcastInventoryUpdate } from "../ws.js";
 
 const router = express.Router();
 
-// Get all inventory items
+// Get all inventory items (public for menu display)
 router.get("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [INVENTORY] Get all inventory items`);
@@ -42,8 +44,8 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// add item
-router.post("/", async (req, res) => {
+// add item (manager/admin only)
+router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   const { name, quantity, category, unit, reorder_threshold, availability } =
     req.body;
 
@@ -65,6 +67,9 @@ router.post("/", async (req, res) => {
       [name, quantity, category, unit, reorder_threshold, availability ?? true]
     );
 
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
+
     res.status(201).json(result.rows[0] as InventoryItem);
   } catch (err) {
     console.error("Error inserting inventory:", err);
@@ -72,59 +77,149 @@ router.post("/", async (req, res) => {
   }
 });
 
-// update quantity. This also updates the inventory_restock table
-router.patch("/:id/quantity", async (req, res) => {
-  const id = req.params.id;
-  const { quantity } = req.body;
+// update quantity. This also updates the inventory_restock table (manager/admin only)
+router.patch(
+  "/:id/quantity",
+  requireAuth(["manager", "admin"]),
+  async (req, res) => {
+    const id = req.params.id;
+    const { quantity } = req.body;
 
-  if (quantity === undefined) {
-    return res.status(400).json({ error: "Quantity is required" });
+    if (quantity === undefined) {
+      return res.status(400).json({ error: "Quantity is required" });
+    }
+
+    try {
+      // Get current ingredient quantity
+      const existing = await pool.query(
+        `SELECT quantity FROM inventory WHERE id = $1`,
+        [id]
+      );
+
+      if (existing.rowCount === 0) {
+        return res.status(404).json({ error: "Inventory item not found" });
+      }
+
+      // We're only updating inventory_restock if we're INCREASING quantity
+      const oldQty = Number(existing.rows[0].quantity);
+      const newQty = Number(quantity);
+      const diff = newQty - oldQty;
+
+      // Update inventory quantity
+      const result = await pool.query(
+        `UPDATE inventory SET quantity = $1 WHERE id = $2 RETURNING *`,
+        [newQty, id]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({ error: "Inventory item not found" });
+      }
+
+      // Possibly update inventory_restock
+      if (diff > 0) {
+        await pool.query(
+          `INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp)
+                 VALUES ($1, $2, CURRENT_TIMESTAMP(0))`,
+          [id, diff]
+        );
+      }
+
+      // Broadcast inventory update to all connected clients
+      broadcastInventoryUpdate();
+
+      res.json(result.rows[0] as InventoryItem);
+    } catch (err) {
+      console.error("Error updating quantity and restock history:", err);
+      res.status(500).json({ error: "Failed to update quantity" });
+    }
   }
+);
+
+// Full update of inventory item (manager/admin only)
+router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [INVENTORY] Full update inventory item`);
+
+  const { id } = req.params;
+  const { name, quantity, category, unit, reorder_threshold, availability } =
+    req.body;
+
+  console.log(`  Inventory ID: ${id}`);
+  console.log(`  Update data:`, {
+    name,
+    quantity,
+    category,
+    unit,
+    reorder_threshold,
+    availability,
+  });
 
   try {
-    // Get current ingredient quantity
-    const existing = await pool.query(
-      `SELECT quantity FROM inventory WHERE id = $1`,
-      [id]
-    );
+    // Check if item exists
+    const existing = await pool.query(`SELECT * FROM inventory WHERE id = $1`, [
+      id,
+    ]);
 
     if (existing.rowCount === 0) {
       return res.status(404).json({ error: "Inventory item not found" });
     }
 
-    // We're only updating inventory_restock if we're INCREASING quantity
-    const oldQty = Number(existing.rows[0].quantity);
-    const newQty = Number(quantity);
-    const diff = newQty - oldQty;
+    // Build dynamic update query based on provided fields
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
 
-    // Update inventory quantity
+    if (name !== undefined) {
+      updates.push(`name = $${paramIndex++}`);
+      values.push(name);
+    }
+    if (quantity !== undefined) {
+      updates.push(`quantity = $${paramIndex++}`);
+      values.push(quantity);
+    }
+    if (category !== undefined) {
+      updates.push(`category = $${paramIndex++}`);
+      values.push(category);
+    }
+    if (unit !== undefined) {
+      updates.push(`unit = $${paramIndex++}`);
+      values.push(unit);
+    }
+    if (reorder_threshold !== undefined) {
+      updates.push(`reorder_threshold = $${paramIndex++}`);
+      values.push(reorder_threshold);
+    }
+    if (availability !== undefined) {
+      updates.push(`availability = $${paramIndex++}`);
+      values.push(availability);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: "No fields provided for update" });
+    }
+
+    values.push(id);
+
     const result = await pool.query(
-      `UPDATE inventory SET quantity = $1 WHERE id = $2 RETURNING *`,
-      [newQty, id]
+      `UPDATE inventory SET ${updates.join(
+        ", "
+      )} WHERE id = $${paramIndex} RETURNING *`,
+      values
     );
 
-    if (result.rowCount === 0) {
-      return res.status(404).json({ error: "Inventory item not found" });
-    }
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
 
-    // Possibly update inventory_restock
-    if (diff > 0) {
-      await pool.query(
-        `INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp)
-                 VALUES ($1, $2, CURRENT_TIMESTAMP(0))`,
-        [id, diff]
-      );
-    }
-
+    console.log(`  [OK] Inventory item updated successfully`);
     res.json(result.rows[0] as InventoryItem);
   } catch (err) {
-    console.error("Error updating quantity and restock history:", err);
-    res.status(500).json({ error: "Failed to update quantity" });
+    console.error(`  [ERROR] Error updating inventory item:`, err);
+    res.status(500).json({ error: "Failed to update inventory item" });
   }
 });
 
-// delete item
-router.delete("/:id", async (req, res) => {
+// delete item (manager/admin only)
+router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const id = req.params.id;
 
   try {
@@ -136,6 +231,9 @@ router.delete("/:id", async (req, res) => {
     if (result.rowCount === 0) {
       return res.status(404).json({ error: "Inventory item not found" });
     }
+
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
 
     res.json({ success: true });
   } catch (err) {

@@ -18,32 +18,35 @@ END_DATE = datetime.date.today()
 # Panda Express Menu
 MENU_ITEM_PRICES = [
     # Entrees
-    ("Orange Chicken", 5.40, "entree"),
-    ("Beijing Beef", 5.40, "entree"),
-    ("Kung Pao Chicken", 5.40, "entree"),
-    ("Mushroom Chicken", 5.40, "entree"),
-    ("Broccoli Beef", 5.40, "entree"),
-    ("Honey Sesame Chicken Breast", 5.40, "entree"),
-    ("Grilled Teriyaki Chicken", 5.40, "entree"),
-    ("Honey Walnut Shrimp", 6.90, "entree"),
+    ("Orange Chicken", 5.40, "entree", False),
+    ("Beijing Beef", 5.40, "entree", False),
+    ("Kung Pao Chicken", 5.40, "entree", False),
+    ("Mushroom Chicken", 5.40, "entree", False),
+    ("Broccoli Beef", 5.40, "entree", False),
+    ("Honey Sesame Chicken Breast", 5.40, "entree", False),
+    ("Grilled Teriyaki Chicken", 5.40, "entree", False),
+    ("Honey Walnut Shrimp", 6.90, "entree", True),  # Premium item
 
     # Sides
-    ("Fried Rice", 4.60, "side"),
-    ("Chow Mein", 4.60, "side"),
-    ("White Steamed Rice", 4.60, "side"),
-    ("Super Greens", 4.60, "side"),
+    ("Fried Rice", 4.60, "side", False),
+    ("Chow Mein", 4.60, "side", False),
+    ("White Steamed Rice", 4.60, "side", False),
+    ("Super Greens", 4.60, "side", False),
 
     # Appetizers
-    ("Chicken Egg Roll", 2.10, "appetizer"),
-    ("Veggie Spring Roll", 2.10, "appetizer"),
-    ("Cream Cheese Rangoon", 2.10, "appetizer"),
+    ("Chicken Egg Roll", 2.10, "appetizer", False),
+    ("Veggie Spring Roll", 2.10, "appetizer", False),
+    ("Cream Cheese Rangoon", 2.10, "appetizer", False),
     # Seasonal item
-    ("Pumpkin Spice Spring Roll", 2.95, "appetizer", True),
+    ("Gingerbread Cream Cheese Rangoon", 2.95, "appetizer", False, True),
 
     # Drinks
-    ("Fountain Drink", 1.99, "drink"),
-    ("Bottled Water", 1.50, "drink"),
+    ("Fountain Drink", 1.99, "drink", False),
+    ("Bottled Water", 1.50, "drink", False),
 ]
+
+# Premium entree charge
+PREMIUM_CHARGE = 1.50
 
 
 # Combo definitions (similar to Panda Express)
@@ -59,8 +62,8 @@ PAYMENT_TYPES = ["cash", "card", "mobile"]
 # Portion of orders that should come from the kiosk (no cashier/employee)
 KIOSK_ORDER_SHARE = 0.35
 KIOSK_ORDER_TYPE = 2  # matches kiosk endpoint default
-# Cashier terminal order types (keep variety for dine-in/to-go/online)
-CASHIER_ORDER_TYPES = [1, 2, 3]
+# Cashier terminal order types (dine-in or to-go only - no online orders)
+CASHIER_ORDER_TYPES = [1, 2]
 
 # -------------------------
 # PEAK MODELING
@@ -143,38 +146,70 @@ def generate_sql_files():
         'password': admin_password
     })
 
-    roles = ["cashier", "cook", "manager"]
-    for i in range(NUM_EMPLOYEES):
-        role = random.choice(roles)
-        name = fake.name().replace("'", "''")  # Escape quotes for SQL
-        password = f"pass{i+1}"  # Password based on sequential ID
+    # Add fixed demo employees with guaranteed roles (IDs 2, 3, 4)
+    demo_employees = [
+        (2, "Demo Manager", "manager", "pass2"),
+        (3, "Demo Cashier", "cashier", "pass3"),
+        (4, "Demo Cook", "cook", "pass4"),
+    ]
+    for emp_id, name, role, password in demo_employees:
         password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         employees.append(
             f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
         )
         employee_credentials.append({
-            'id': i + 2,  # ID starts at 2 (admin is 1)
+            'id': emp_id,
+            'name': name,
+            'role': role,
+            'password': password
+        })
+
+    # Generate random employees (IDs 5 through NUM_EMPLOYEES + 4)
+    roles = ["cashier", "cook", "manager"]
+    for i in range(NUM_EMPLOYEES):
+        role = random.choice(roles)
+        name = fake.name().replace("'", "''")  # Escape quotes for SQL
+        emp_id = i + 5  # IDs start at 5 (1=admin, 2-4=demo employees)
+        password = f"pass{emp_id}"  # Password matches employee ID
+        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        employees.append(
+            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
+        )
+        employee_credentials.append({
+            'id': emp_id,
             'name': name.replace("''", "'"),  # Unescape for display
             'role': role,
             'password': password
         })    # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
+    premium_items = set()  # Track which items are premium
 
     for i, item in enumerate(MENU_ITEM_PRICES, start=1):
-        # Check if this is the seasonal item (has 4 elements)
-        if len(item) == 4 and item[3] is True:
-            name, price, category, _ = item
-            start_date = "2025-10-01"
-            end_date = "2025-11-30"
+        # Parse item tuple - handle both regular and seasonal items
+        is_seasonal = False
+        if len(item) >= 5 and item[4] is True:
+            # Seasonal item with 5 elements
+            name, price, category, is_premium, _ = item
+            is_seasonal = True
+        elif len(item) == 4:
+            # Regular item with 4 elements (name, price, category, is_premium)
+            name, price, category, is_premium = item
         else:
+            # Fallback for unexpected format
             name, price, category = item[:3]
-            start_date = "2000-01-01"
-            end_date = "9999-12-31"
+            is_premium = False
 
         menu_item_ids[name] = i
+        if is_premium:
+            premium_items.add(i)
 
-        menu_items.append(f"INSERT INTO menu_item (name, category, price, availability, start_date, end_date) "
-                          f"VALUES ('{name}', '{category}', {price}, TRUE, '{start_date}', '{end_date}');")
+        # Set premium charge only for premium items (e.g., Honey Walnut Shrimp)
+        premium_charge_value = PREMIUM_CHARGE if is_premium else 0
+
+        menu_items.append(
+            f"INSERT INTO menu_item (name, category, price, availability, is_seasonal, is_premium, premium_charge) "
+            f"VALUES ('{name}', '{category}', {price}, TRUE, {str(is_seasonal).upper()}, {str(is_premium).upper()}, {premium_charge_value});"
+        )
 
     # Inventory
 
@@ -505,8 +540,8 @@ def generate_sql_files():
     scale = TARGET_REVENUE / est_revenue
 
     # Second pass: generate actual SQL
-    # Employee IDs: admin is 1, then 2 through NUM_EMPLOYEES+1 for other employees
-    all_employee_ids = list(range(1, NUM_EMPLOYEES + 2))  # Include all employees including admin (ID 1)
+    # Employee IDs: admin is 1, demo employees are 2-4, then 5 through NUM_EMPLOYEES+4 for random employees
+    all_employee_ids = list(range(1, NUM_EMPLOYEES + 5))  # Include all employees including admin (ID 1) and demo (2-4)
     for (day, base_orders) in days_data:
         scaled_orders = int(base_orders * scale)  # scaled to target $1M
         for _ in range(scaled_orders):
@@ -528,6 +563,7 @@ def generate_sql_files():
             combo_id = random.choice(list(COMBO_TYPES.keys()))
             combo = COMBO_TYPES[combo_id]
             total_price = combo["base_price"]
+            combo_price = combo["base_price"]  # Store the combo price before add-ons
 
             # Fill Combo with items - use our random menu item IDs
             entree_items = [(menu_item_ids[item[0]], item[0], item[1], item[2]) for item in MENU_ITEM_PRICES if item[2] == "entree"]
@@ -536,38 +572,73 @@ def generate_sql_files():
             entrees = random.sample([mid for mid, _, _, _ in entree_items], combo["entrees"])
             sides = random.sample([mid for mid, _, _, _ in side_items], combo["sides"])
 
-            for mid in entrees:
-                combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ocid}, {mid}, 'entree');")
-                ciid += 1
-            for mid in sides:
-                combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                   f"VALUES ({ocid}, {mid}, 'side');")
-                ciid += 1
-            # add ons have random chance to be in combo
+            # Calculate premium charges for entrees
+            premium_count = sum(1 for mid in entrees if mid in premium_items)
+            premium_charge_total = premium_count * PREMIUM_CHARGE
+            combo_price += premium_charge_total
+            total_price += premium_charge_total
+
+            # For A La Carte (combo_id 5), ensure at least one item is added
+            if combo_id == 5:
+                # A La Carte must have at least one item - pick a random category and add one
+                addon_categories = ["appetizer", "drink", "dessert", "entree", "side"]
+                chosen_category = random.choice(addon_categories)
+                category_items = [(menu_item_ids[item[0]], item[0], item[1], item[2]) for item in MENU_ITEM_PRICES if item[2] == chosen_category]
+                if category_items:
+                    mid_choice, name, price, _ = random.choice(category_items)
+                    total_price += price
+                    combo_price = price  # For A La Carte, combo price is the item price
+
+                    # Check if the A La Carte item is premium
+                    is_premium_applied = mid_choice in premium_items
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                       f"VALUES ({ocid}, {mid_choice}, '{chosen_category}', {str(is_premium_applied).upper()});")
+                    ciid += 1
+            else:
+                # For regular combos (Bowl, Plate, Bigger Plate, Family Meal), add entrees and sides
+                for mid in entrees:
+                    is_premium_applied = mid in premium_items
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                       f"VALUES ({ocid}, {mid}, 'entree', {str(is_premium_applied).upper()});")
+                    ciid += 1
+                for mid in sides:
+                    combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                       f"VALUES ({ocid}, {mid}, 'side', FALSE);")
+                    ciid += 1
+
+            # Insert the main combo FIRST with its base price (not the total price with add-ons)
+            # This must happen before add-ons so combo_id references are correct
+            order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
+                                f"VALUES ({oid}, {combo_id}, {round(combo_price, 2)});")
+            ocid += 1
+
+            # Add-ons (appetizer, drink, dessert) are created as SEPARATE A La Carte combos
+            # This keeps meal combos clean and add-ons properly tracked
             for category in ["appetizer", "drink", "dessert"]:
                 if random.random() < 0.3:
                     category_items = [(menu_item_ids[item[0]], item[0], item[1], item[2]) for item in MENU_ITEM_PRICES if item[2] == category]
                     if category_items:
-                        mid_choice, name, price, _ = random.choice(category_items)
-                        total_price += price
+                        mid_choice, name, addon_price, _ = random.choice(category_items)
+                        total_price += addon_price
 
-                        combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type) "
-                                       f"VALUES ({ocid}, {mid_choice}, '{category}');")
+                        # Create a new A La Carte order_combo for this add-on
+                        order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
+                                            f"VALUES ({oid}, 5, {round(addon_price, 2)});")
+                        combo_items.append(f"INSERT INTO combo_item (combo_id, menu_item_id, item_type, is_premium_applied) "
+                                           f"VALUES ({ocid}, {mid_choice}, '{category}', FALSE);")
                         ciid += 1
+                        ocid += 1
 
-            orders.append(f"INSERT INTO \"order\" (employee_id, order_type, total_price, order_status, order_timestamp) "
-                          f"VALUES ({employee_id_value}, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
-
-            order_combos.append(f"INSERT INTO order_combo (order_id, combo_type_id, price) "
-                                f"VALUES ({oid}, {combo_id}, {round(total_price,2)});")
+            # customer_id is NULL for all generated historical orders (both kiosk and cashier)
+            # Real kiosk orders with logged-in customers will have customer_id populated at runtime
+            orders.append(f"INSERT INTO \"order\" (employee_id, customer_id, order_type, total_price, order_status, order_timestamp) "
+                          f"VALUES ({employee_id_value}, NULL, {order_type_value}, {round(total_price,2)}, 'completed', '{ts}');")
 
             payments.append(f"INSERT INTO payment (order_id, payment_type, amount, timestamp) "
                             f"VALUES ({oid}, '{random.choice(PAYMENT_TYPES)}', {round(total_price,2)}, '{ts}');")
 
             total_revenue += total_price
             oid += 1
-            ocid += 1
 
     # -------------------------
     # SAVE FILES
@@ -589,8 +660,10 @@ CREATE TABLE IF NOT EXISTS menu_item (
     category VARCHAR(50),
     price DECIMAL(10,2),
     availability BOOLEAN DEFAULT TRUE,
-    start_date DATE DEFAULT '2000-01-01',
-    end_date DATE DEFAULT '9999-12-31'
+    is_seasonal BOOLEAN DEFAULT FALSE,
+    is_premium BOOLEAN DEFAULT FALSE,
+    premium_charge DECIMAL(10,2) DEFAULT 1.50,
+    image_url VARCHAR(500)
 );
 """,
         "inventory.sql": """DROP TABLE IF EXISTS inventory CASCADE;
@@ -646,7 +719,17 @@ CREATE TABLE IF NOT EXISTS combo_item (
     id BIGSERIAL PRIMARY KEY,
     combo_id BIGINT REFERENCES order_combo(id),
     menu_item_id BIGINT REFERENCES menu_item(id),
-    item_type VARCHAR(20)
+    item_type VARCHAR(20),
+    is_premium_applied BOOLEAN DEFAULT FALSE
+);
+
+DROP TABLE IF EXISTS order_item CASCADE;
+CREATE TABLE IF NOT EXISTS order_item (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT REFERENCES "order"(id),
+    menu_item_id BIGINT REFERENCES menu_item(id),
+    qty INT NOT NULL DEFAULT 1,
+    unit_price DECIMAL(10,2)
 );
 """,
         "payments.sql": """DROP TABLE IF EXISTS payment CASCADE;
@@ -665,6 +748,26 @@ CREATE TABLE menu_item_ingredient (
     inventory_id INT NOT NULL REFERENCES inventory(id),
     quantity NUMERIC(10,2) NOT NULL,
     unit VARCHAR(50) NOT NULL
+);
+""",
+        "kiosks.sql": """DROP TABLE IF EXISTS kiosk CASCADE;
+CREATE TABLE IF NOT EXISTS kiosk (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    location VARCHAR(255),
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'locked', 'maintenance', 'offline')),
+    last_ping TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+""",
+        "kitchen_status.sql": """DROP TABLE IF EXISTS kitchen_status CASCADE;
+CREATE TABLE IF NOT EXISTS kitchen_status (
+    id SERIAL PRIMARY KEY,
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'locked', 'maintenance', 'offline')),
+    last_ping TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 """,
     }
@@ -695,6 +798,22 @@ CREATE TABLE menu_item_ingredient (
         f.write(create_table_statements["menu_item_ingredient.sql"] + "\n" + "\n".join(menu_item_ingredients))
     with open(os.path.join(output_dir, "menu_item_ingredient.sql"), "a") as f: # fixes issue when editing menu item ingredient thru Edit Ingredient button in Manager
         f.write("\nSELECT setval(pg_get_serial_sequence('menu_item_ingredient', 'id'), COALESCE(MAX(id), 1)) FROM menu_item_ingredient;\n")
+
+    # Generate kiosk seed data - 3 kiosks in the Lobby
+    kiosk_inserts = [
+        "INSERT INTO kiosk (name, location, status) VALUES ('Kiosk 1', 'Lobby', 'active');",
+        "INSERT INTO kiosk (name, location, status) VALUES ('Kiosk 2', 'Lobby', 'active');",
+        "INSERT INTO kiosk (name, location, status) VALUES ('Kiosk 3', 'Lobby', 'active');",
+    ]
+    with open(os.path.join(output_dir, "kiosks.sql"), "w") as f:
+        f.write(create_table_statements["kiosks.sql"] + "\n" + "\n".join(kiosk_inserts))
+
+    # Generate kitchen status seed data - single record for the one kitchen display
+    kitchen_status_inserts = [
+        "INSERT INTO kitchen_status (id, status) VALUES (1, 'active');",
+    ]
+    with open(os.path.join(output_dir, "kitchen_status.sql"), "w") as f:
+        f.write(create_table_statements["kitchen_status.sql"] + "\n" + "\n".join(kitchen_status_inserts))
 
     # Write employee credentials to a text file for demo purposes
     with open(os.path.join(output_dir, "CREDENTIALS.txt"), "w") as f:
@@ -728,6 +847,8 @@ def load_data_to_db():
     output_dir = "generated_sql"
     sql_files = [
         "employees.sql",
+        "kiosks.sql",
+        "kitchen_status.sql",
         "menu_items.sql",
         "inventory.sql",
         "inventory_restock.sql",

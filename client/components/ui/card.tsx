@@ -2,14 +2,28 @@ import * as React from "react";
 
 import { cn } from "./utils";
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+interface CardProps extends React.ComponentProps<"div"> {
+  /** Make the card focusable and interactive for keyboard navigation */
+  interactive?: boolean;
+}
+
+function Card({ className, interactive, ...props }: CardProps) {
   return (
     <div
       data-slot="card"
+      tabIndex={interactive ? 0 : undefined}
+      role={interactive ? "button" : undefined}
       className={cn(
         "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border",
+        interactive && "cursor-pointer focus:outline-none focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2",
         className,
       )}
+      onKeyDown={interactive ? (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          (e.target as HTMLElement).click();
+        }
+      } : undefined}
       {...props}
     />
   );

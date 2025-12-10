@@ -201,20 +201,29 @@
   opacity: 1 !important;
 }
 
-/* Images - grayscale with high contrast */
+/* Images - keep original colors with border */
 .kiosk.high-contrast img {
-  filter: grayscale(100%) contrast(150%) brightness(1.2) !important;
   border: 3px solid #fff !important;
 }
 
-/* Remove blur effects */
+/* Remove dark overlays on images */
+.kiosk.high-contrast .bg-gradient-to-t,
+.kiosk.high-contrast .bg-gradient-to-r,
+.kiosk.high-contrast .bg-gradient-to-l,
+.kiosk.high-contrast [class*="from-black"] {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Remove blur effects on background decorations only */
 .kiosk.high-contrast .blur-\[150px\],
 .kiosk.high-contrast .blur-\[100px\],
-.kiosk.high-contrast .blur-3xl,
+.kiosk.high-contrast .blur-3xl {
+  display: none !important;
+}
+
 .kiosk.high-contrast .backdrop-blur-sm {
-  filter: none !important;
   backdrop-filter: none !important;
-  opacity: 0 !important;
 }
 
 /* Focus indicators */
@@ -224,94 +233,97 @@
   outline-offset: 2px !important;
 }
 
-/* =============================================
-   Color Blind Mode - Comprehensive Accessibility
-   ============================================= 
-   Uses multiple strategies beyond color:
-   1. HIGH CONTRAST (4.5:1 minimum WCAG AA)
-   2. Patterns, textures, and shapes
-   3. Icons and visual symbols
-   4. Bold text labels
-   5. Underlines and borders
-   6. Tooltips and hover states
-   Based on Paul Tol's scientifically-proven color-blind safe palette
-*/
-
-/* Ensure kiosk class applies to all descendants */
-.kiosk.color-blind *,
-.kiosk.color-blind,
-.color-blind.kiosk *,
-.color-blind.kiosk {
-  /* Apply base color-blind settings to all elements */
+/* Selected items - high visibility with proper contrast */
+.kiosk.high-contrast .border-primary,
+.kiosk.high-contrast [class*="border-primary"] {
+  border-color: #0066ff !important;
+  border-width: 4px !important;
 }
 
-.kiosk.color-blind {
-  /* Primary red becomes bright blue #0077BB */
-  --cb-primary: #0077BB;
-  /* Secondary green becomes orange #EE7733 */
-  --cb-secondary: #EE7733;
-  /* Success indicators use cyan #33BBEE */
-  --cb-success: #33BBEE;
-  /* Warnings/alerts use magenta #EE3377 */
-  --cb-alert: #EE3377;
-  /* Neutral becomes yellow #CCBB44 */
-  --cb-neutral: #CCBB44;
+.kiosk.high-contrast .bg-primary\/10,
+.kiosk.high-contrast [class*="bg-primary"] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 4px solid #0066ff !important;
 }
 
-/* ============================================
-   HIGH CONTRAST TEXT - WCAG AA Compliant
-   ============================================ */
-
-.kiosk.color-blind {
-  /* Ensure all text has minimum 4.5:1 contrast */
-  color: #000 !important;
-}
-
-.kiosk.color-blind .text-white,
-.kiosk.color-blind button,
-.kiosk.color-blind .text-gray-600,
-.kiosk.color-blind .text-neutral-600 {
-  color: #fff !important;
-  font-weight: 700 !important; /* Bold for readability */
-  text-shadow: 2px 2px 4px rgba(0,0,0,0.9) !important; /* Strong shadow */
-  letter-spacing: 0.025em !important; /* Slight letter spacing */
-}
-
-.kiosk.color-blind .text-black,
-.kiosk.color-blind .text-neutral-900 {
-  color: #000 !important;
+.kiosk.high-contrast .text-primary,
+.kiosk.high-contrast [class*="text-primary"] {
+  color: #0066ff !important;
   font-weight: 700 !important;
 }
 
-/* ============================================
-   BUTTONS - HIGH CONTRAST WITHOUT LAYOUT SHIFT
-   ============================================ */
-
-.kiosk.color-blind button,
-.color-blind button {
-  border: 3px solid #000 !important;
-  font-weight: 700 !important;
-  text-transform: none !important;
-  letter-spacing: normal !important;
-  padding-right: initial !important;
+/* Ring colors for selected indicators */
+.kiosk.high-contrast .ring-white,
+.kiosk.high-contrast [class*="ring-white"] {
+  --tw-ring-color: #0066ff !important;
 }
 
+.kiosk.high-contrast .bg-primary {
+  background-color: #0066ff !important;
+  color: #ffffff !important;
+}
+
+.kiosk.high-contrast .text-primary-foreground {
+  color: #ffffff !important;
+}
+
+/* Ensure checkmarks and icons on selected items are visible */
+.kiosk.high-contrast .bg-primary svg,
+.kiosk.high-contrast [class*="bg-primary"] svg {
+  color: #ffffff !important;
+}
+
+/* Muted text should still be visible */
+.kiosk.high-contrast .text-muted-foreground {
+  color: #cccccc !important;
+}
+
+/* Color Blind Mode - Wong color-blind safe palette (nature.com/articles/nmeth.1618) */
+.kiosk.color-blind {
+  --cb-primary: #0072B2;
+  --cb-secondary: #E69F00;
+  --cb-success: #009E73;
+  --cb-alert: #D55E00;
+  --cb-highlight: #F0E442;
+  --cb-purple: #CC79A7;
+}
+
+/* Primary action buttons - Red becomes Blue */
 .kiosk.color-blind .bg-\[\#C8102E\],
-.kiosk.color-blind .from-\[\#C8102E\],
-.kiosk.color-blind .to-\[\#A00E25\],
-.kiosk.color-blind .bg-red-500,
+.kiosk.color-blind .hover\:bg-\[\#A00E25\]:hover {
+  background-color: var(--cb-primary) !important;
+}
+
 .kiosk.color-blind .bg-gradient-to-r.from-\[\#C8102E\],
 .kiosk.color-blind .bg-gradient-to-br.from-\[\#C8102E\],
-.kiosk.color-blind button[class*="from-[#C8102E]"],
-.kiosk.color-blind button[class*="bg-gradient-to-r"],
-.color-blind button[class*="from-[#C8102E]"],
-.color-blind button[class*="bg-gradient-to-r"] {
-  background-color: var(--cb-primary) !important;
+.kiosk.color-blind button[class*="from-[#C8102E]"] {
+  background: var(--cb-primary) !important;
   background-image: none !important;
-  color: #fff !important;
-  border-color: #000 !important;
 }
 
+/* Text colors */
+.kiosk.color-blind .text-\[\#C8102E\],
+.kiosk.color-blind .text-red-500,
+.kiosk.color-blind .text-red-600,
+.kiosk.color-blind .text-red-700 {
+  color: var(--cb-primary) !important;
+}
+
+/* Error text uses vermillion (distinct from blue) */
+.kiosk.color-blind .text-red-600.text-center,
+.kiosk.color-blind .bg-red-50 .text-red-600 {
+  color: var(--cb-alert) !important;
+}
+
+/* Border colors */
+.kiosk.color-blind .border-\[\#C8102E\],
+.kiosk.color-blind .border-red-300,
+.kiosk.color-blind .border-red-500 {
+  border-color: var(--cb-primary) !important;
+}
+
+/* Amber/yellow accent buttons use orange */
 .kiosk.color-blind .from-amber-500,
 .kiosk.color-blind .via-amber-600,
 .kiosk.color-blind .to-yellow-600,
@@ -319,196 +331,26 @@
 .kiosk.color-blind .bg-yellow-500 {
   background-color: var(--cb-secondary) !important;
   background-image: none !important;
-  color: #000 !important;
-  border-color: #000 !important;
 }
 
-.kiosk.color-blind .bg-neutral-900,
-.kiosk.color-blind .from-neutral-900,
-.kiosk.color-blind .to-black,
-.kiosk.color-blind .bg-black {
-  background-color: #1f1f1f !important;
-  color: #fff !important;
-  border-color: #fff !important;
-}
-
-/* Disabled state - keep readable without overlays */
-.kiosk.color-blind button:disabled,
-.kiosk.color-blind [disabled] {
-  opacity: 0.65 !important;
-  border-style: dashed !important;
-  cursor: not-allowed !important;
-}
-
-/* ============================================
-   IMAGES & MEDIA
-   ============================================ */
-
-/* Add borders to images for definition */
-.kiosk.color-blind img {
-  border: 4px solid #000 !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
-}
-
-/* ============================================
-  NESTED ELEMENTS - Cards, Sections, Headers
-  ============================================ */
-
-/* Ensure all cards have proper borders and contrast */
-.kiosk.color-blind [class*="card"],
-.kiosk.color-blind [data-slot*="card"],
-.kiosk.color-blind .border-2.border-\\[\\#C8102E\\] {
-  border: 3px solid #000 !important;
-  background: #fff !important;
-}
-
-/* Selected state cards should use primary color border */
-.kiosk.color-blind .border-\\[\\#C8102E\\],
-.kiosk.color-blind [class*="border-[#C8102E]"] {
-  border-color: var(--cb-primary) !important;
-  border-width: 4px !important;
-  box-shadow: 0 0 0 2px var(--cb-primary) !important;
-}
-
-/* Progress bars and indicators */
-.kiosk.color-blind [class*="progress"],
-.kiosk.color-blind [role="progressbar"] {
-  border: 2px solid #000 !important;
-  background: #e0e0e0 !important;
-}
-
-.kiosk.color-blind [class*="progress"] > div {
+/* Get Help button - use blue */
+.kiosk.color-blind .get-help-button {
   background: var(--cb-primary) !important;
 }
 
-/* Ensure section headers stand out */
-.kiosk.color-blind h1,
-.kiosk.color-blind h2,
-.kiosk.color-blind h3,
-.kiosk.color-blind h4 {
-  color: #000 !important;
-  font-weight: 900 !important;
-  text-decoration: underline !important;
-  text-decoration-thickness: 3px !important;
-  text-underline-offset: 6px !important;
-}
-
-/* Step indicators and badges */
-.kiosk.color-blind .bg-red-50,
-.kiosk.color-blind .text-\\[\\#C8102E\\],
-.kiosk.color-blind [class*="text-[#C8102E]"] {
-  background-color: rgba(0, 119, 187, 0.1) !important;
-  color: var(--cb-primary) !important;
+/* Selected/active states - add visual indicator beyond color */
+.kiosk.color-blind .border-\[\#C8102E\].border-2,
+.kiosk.color-blind [class*="border-[#C8102E]"][class*="border-2"] {
   border-color: var(--cb-primary) !important;
-}
-
-/* Input fields need clear borders */
-.kiosk.color-blind input,
-.kiosk.color-blind textarea,
-.kiosk.color-blind select {
-  border: 3px solid #000 !important;
-  background: #fff !important;
-  color: #000 !important;
-  font-weight: 600 !important;
-}
-
-/* Labels should be bold */
-.kiosk.color-blind label {
-  font-weight: 800 !important;
-  color: #000 !important;
-}
-
-/* ============================================
-   COLOR OVERRIDES
-   ============================================ */
-
-.kiosk.color-blind .text-\[\#C8102E\],
-.kiosk.color-blind .text-red-500,
-.kiosk.color-blind .text-red-700 {
-  color: var(--cb-primary) !important;
-  font-weight: 800 !important;
-  text-decoration: underline !important;
-  text-decoration-thickness: 2px !important;
-}
-
-.kiosk.color-blind .border-\[\#C8102E\],
-.kiosk.color-blind .border-red-300,
-.kiosk.color-blind .border-red-500 {
-  border-color: var(--cb-primary) !important;
-  border-width: 4px !important;
-}
-
-/* ============================================
-   KEYBOARD FOCUS INDICATORS
-   ============================================ */
-
-.kiosk.color-blind button:focus,
-.kiosk.color-blind a:focus,
-.kiosk.color-blind [role="button"]:focus,
-.kiosk.color-blind input:focus,
-.kiosk.color-blind select:focus {
-  outline: 5px solid #FFFF00 !important; /* Bright yellow outline */
-  outline-offset: 3px !important;
-  box-shadow: 0 0 0 3px #000, 0 0 0 8px #FFFF00, 0 0 20px rgba(255,255,0,0.5) !important;
-  z-index: 999 !important;
-}
-
-/* ============================================
-   TOOLTIPS - Always Visible
-   ============================================ */
-
-/* Add aria-label content as visible tooltip */
-.kiosk.color-blind [aria-label]::after {
-  content: attr(aria-label);
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%) translateY(-8px);
-  background: #000;
-  color: #fff;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease-in-out;
-  z-index: 1000;
-  border: 3px solid #fff;
-}
-
-.kiosk.color-blind [aria-label]:hover::after,
-.kiosk.color-blind [aria-label]:focus::after {
-  opacity: 1 !important;
-}
-
-/* Tooltip arrow */
-.kiosk.color-blind [aria-label]::before {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 8px solid transparent;
-  border-top-color: #fff;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease-in-out;
-  z-index: 999;
-}
-
-.kiosk.color-blind [aria-label]:hover::before,
-.kiosk.color-blind [aria-label]:focus::before {
-  opacity: 1 !important;
+  box-shadow: inset 0 0 0 2px var(--cb-primary) !important;
 }
 
 /* Text Size Adjustments - Override Tailwind classes */
-.kiosk.text-size-0 { 
+.kiosk.text-size-0 {
   --font-size: 16px;
 }
 
-.kiosk.text-size-1 { 
+.kiosk.text-size-1 {
   --font-size: 20px;
 }
 
@@ -529,7 +371,7 @@
 .kiosk.text-size-1 h3 { font-size: 1.625rem !important; line-height: 1.4 !important; }
 .kiosk.text-size-1 h4 { font-size: 1.375rem !important; line-height: 1.4 !important; }
 
-.kiosk.text-size-2 { 
+.kiosk.text-size-2 {
   --font-size: 24px;
 }
 
@@ -579,5 +421,230 @@
 @keyframes pulse {
   50% {
     opacity: .5;
+  }
+}
+
+/* Get Help Modal - Flashing Animation */
+
+@keyframes help-flash-bg {
+  0%, 100% {
+    background-color: rgba(200, 16, 46, 0.85);
+  }
+  50% {
+    background-color: rgba(200, 16, 46, 0.95);
+  }
+}
+
+@keyframes help-flash-text {
+  0%, 100% {
+    color: #C8102E;
+    transform: scale(1);
+  }
+  50% {
+    color: #A00E25;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes help-flash-border {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.3), 0 0 30px rgba(200, 16, 46, 0.2), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(200, 16, 46, 0.5), 0 0 60px rgba(200, 16, 46, 0.4), 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.help-flashing-bg {
+  animation: help-flash-bg 2s ease-in-out infinite;
+}
+
+.help-flashing-content {
+  animation: help-flash-border 2s ease-in-out infinite;
+}
+
+.help-text-flash {
+  animation: help-flash-text 2s ease-in-out infinite;
+}
+
+/* Get Help Button Styles */
+.get-help-button {
+  position: fixed;
+  /* Default position at bottom-left when cart is empty */
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  left: calc(1.25rem + env(safe-area-inset-left, 0px));
+  z-index: 50;
+  background: linear-gradient(135deg, #C8102E 0%, #A00E25 100%);
+  color: white;
+  border: none;
+  border-radius: 2rem;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(200, 16, 46, 0.4);
+  transition: all 0.3s ease;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+/* Position above cart button when cart has items
+   - Cart button height is ~14 (h-14 = 3.5rem) + padding (1rem top/bottom = 2rem) + border = ~5.5rem total
+   - Add extra spacing (1.25rem) for visual separation */
+.get-help-button.with-cart {
+  bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.get-help-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(200, 16, 46, 0.6);
+}
+
+.get-help-button:active {
+  transform: scale(0.95);
+}
+
+.get-help-button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+}
+
+/* Get Help Modal - High Contrast Mode */
+
+.kiosk.high-contrast .get-help-button {
+  background: #0066ff !important;
+  border: 3px solid #ffffff !important;
+  color: #ffffff !important;
+}
+
+.kiosk.high-contrast .help-flashing-bg {
+  background-color: #000000 !important;
+  animation: none !important;
+}
+
+.kiosk.high-contrast .help-flashing-content {
+  background-color: #000000 !important;
+  border: 4px solid #ffffff !important;
+  animation: help-flash-border-hc 2s ease-in-out infinite !important;
+}
+
+.kiosk.high-contrast .help-text-flash {
+  color: #ffffff !important;
+  animation: none !important;
+}
+
+@keyframes help-flash-border-hc {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.5), 0 0 30px rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.8), 0 0 60px rgba(255, 255, 255, 0.5);
+  }
+}
+
+/* Get Help Modal dialogs in high contrast */
+.kiosk.high-contrast .get-help-modal .bg-white {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 3px solid #ffffff !important;
+}
+
+.kiosk.high-contrast .get-help-modal .text-gray-900,
+.kiosk.high-contrast .get-help-modal .text-gray-600,
+.kiosk.high-contrast .get-help-modal h2,
+.kiosk.high-contrast .get-help-modal p {
+  color: #ffffff !important;
+}
+
+.kiosk.high-contrast .get-help-modal .text-\[\#C8102E\] {
+  color: #66b3ff !important;
+}
+
+.kiosk.high-contrast .get-help-modal button.bg-\[\#C8102E\] {
+  background-color: #0066ff !important;
+  color: #ffffff !important;
+  border: 3px solid #ffffff !important;
+}
+
+.kiosk.high-contrast .get-help-modal button[variant="outline"],
+.kiosk.high-contrast .get-help-modal .border-2 {
+  background-color: #333333 !important;
+  color: #ffffff !important;
+  border: 3px solid #ffffff !important;
+}
+
+.kiosk.high-contrast .get-help-modal input {
+  background-color: #333333 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+.kiosk.high-contrast .get-help-modal input::placeholder {
+  color: #aaaaaa !important;
+}
+
+.kiosk.high-contrast .get-help-modal label {
+  color: #ffffff !important;
+}
+
+.kiosk.high-contrast .get-help-modal .bg-red-50 {
+  background-color: #440000 !important;
+  color: #ff6666 !important;
+  border: 2px solid #ff6666 !important;
+}
+
+.kiosk.high-contrast .get-help-modal .text-red-600 {
+  color: #ff6666 !important;
+}
+
+/* Panda image - white background in high contrast for visibility */
+.kiosk.high-contrast .get-help-modal img[alt="Panda mascot"] {
+  border: none !important;
+  background-color: #ffffff !important;
+  border-radius: 1rem !important;
+  padding: 0.5rem !important;
+}
+
+.kiosk.color-blind .get-help-modal img[alt="Panda mascot"] {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Get Help Modal - Color Blind Mode */
+
+.kiosk.color-blind .get-help-modal .help-flashing-bg {
+  background-color: var(--cb-primary) !important;
+  animation: help-flash-bg-cb 2s ease-in-out infinite !important;
+}
+
+.kiosk.color-blind .get-help-modal .help-text-flash {
+  color: var(--cb-primary) !important;
+}
+
+.kiosk.color-blind .get-help-modal .text-\[\#C8102E\] {
+  color: var(--cb-primary) !important;
+}
+
+.kiosk.color-blind .get-help-modal button.bg-\[\#C8102E\] {
+  background-color: var(--cb-primary) !important;
+}
+
+/* Error messages use vermillion for visibility */
+.kiosk.color-blind .get-help-modal .text-red-600 {
+  color: var(--cb-alert) !important;
+}
+
+.kiosk.color-blind .get-help-modal .bg-red-50 {
+  background-color: rgba(213, 94, 0, 0.1) !important;
+}
+
+@keyframes help-flash-bg-cb {
+  0%, 100% {
+    background-color: rgba(0, 114, 178, 0.85);
+  }
+  50% {
+    background-color: rgba(0, 114, 178, 0.95);
   }
 }

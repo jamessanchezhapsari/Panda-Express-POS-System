@@ -43,7 +43,7 @@ export interface User {
   /** Full display name of the user. */
   full_name: string;
   /** Role assigned to the user for authorization checks. */
-  role: "admin" | "manager" | "cashier";
+  role: "admin" | "manager" | "cashier" | "cook";
 }
 
 /**
@@ -136,6 +136,17 @@ export interface Employee {
   name: string;
   /** Job title or role. */
   role: string;
+  password: string;
+}
+
+export interface Kiosk {
+  id: number;
+  name: string;
+  location: string | null;
+  status: "active" | "locked" | "maintenance" | "offline";
+  last_ping: string;
+  created_at: string;
+  updated_at: string;
 }
 
 /**

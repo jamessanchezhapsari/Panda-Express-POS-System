@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 import { Order } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { toast } from "sonner";
 
 /**
@@ -25,7 +26,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
     if (employeeId) {
       try {
-        const response = await fetch(API_ENDPOINTS.ORDER.CREATE, {
+        const response = await authFetch(API_ENDPOINTS.ORDER.CREATE, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
@@ -33,9 +34,9 @@ export function OrderProvider({ children }: { children: ReactNode }) {
             employee_id: employeeId,
             order: {
               items: order.items || [],
-              payment: { 
-                method: order.orderDetails?.paymentMethod || "cash", 
-                amount: order.total || 0 
+              payment: {
+                method: order.orderDetails?.paymentMethod || "cash",
+                amount: order.total || 0
               },
             },
           }),
@@ -62,7 +63,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     const today = new Date().toISOString().split("T")[0];
     setOrders((prev) =>
       prev.filter((o) => {
-        const orderDate = o.timestamp instanceof Date 
+        const orderDate = o.timestamp instanceof Date
           ? o.timestamp.toISOString().split("T")[0]
           : new Date(o.timestamp).toISOString().split("T")[0];
         return orderDate !== today;

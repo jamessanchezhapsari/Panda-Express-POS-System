@@ -31,11 +31,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   };
 
   // Initialize translation on mount if language is not English
+  // Initialize translation whenever currentLang changes (including mount)
   useEffect(() => {
     if (currentLang !== "en") {
       translatePage(currentLang);
     }
-  }, []);
+  }, [currentLang]);
 
   return (
     <LanguageContext.Provider value={{ currentLang, setLanguage }}>

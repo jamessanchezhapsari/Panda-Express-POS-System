@@ -11,8 +11,14 @@ import {
   SalesByItem,
   ProductUse,
 } from "../types.js";
+import { requireAuth } from "../middleware/auth.js";
+import { broadcastEmployeeUpdate, broadcastInventoryUpdate } from "../ws.js";
+import bcrypt from "bcrypt";
 
 const router = express.Router();
+
+// All manager routes require manager or admin role
+router.use(requireAuth(["manager", "admin"]));
 
 // HELPER FUNCTIONS:
 
@@ -81,8 +87,8 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
                 JOIN combo_item ci  ON ci.combo_id = oc.id
                 JOIN menu_item_ingredient mii ON mii.menu_item_id = ci.menu_item_id
                 JOIN inventory inv ON inv.id = mii.inventory_id AND mii.unit = inv.unit
-                WHERE p.timestamp >= $1::timestamp
-                AND p.timestamp <  $2::timestamp
+                WHERE DATE(p.timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY mii.inventory_id, inv.name, inv.category, inv.unit, inv.quantity, inv.reorder_threshold
                 ORDER BY category, name, unit`,
       [req.params.startTime, req.params.endTime]
@@ -111,8 +117,8 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
                 JOIN "order" o ON o.id = oc.order_id
                 JOIN combo_item ci ON ci.combo_id = oc.id
                 JOIN menu_item mi ON mi.id = ci.menu_item_id
-                WHERE o.order_timestamp >= $1::date
-                  AND o.order_timestamp < ($2::date + INTERVAL '1 day')
+                WHERE DATE(o.order_timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                  AND DATE(o.order_timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY mi.name
                 ORDER BY quantity DESC, mi.name
                 LIMIT 50`,
@@ -290,6 +296,106 @@ router.get("/employees/", async (req, res) => {
   }
 });
 
+// Get single employee by ID
+router.get("/employees/:id", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get employee by ID`);
+
+  try {
+    const { id } = req.params;
+    console.log(`  Employee ID: ${id}`);
+
+    const result = await pool.query<Employee>(
+      `SELECT e.id, e.name, e.role FROM employee e
+       WHERE e.id = $1 AND e.active = TRUE`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      console.log(`  [FAIL] Employee not found`);
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    console.log(`  [OK] Employee found: ${result.rows[0].name}`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching employee:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch employee" });
+  }
+});
+
+// Full update of employee (manager/admin only)
+router.put("/employee/:id", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Full update employee`);
+
+  try {
+    const { id } = req.params;
+    const { name, role, password } = req.body;
+
+    // Check if employee exists
+    const existing = await pool.query(
+      `SELECT * FROM employee WHERE id = $1 AND active = TRUE`,
+      [id]
+    );
+
+    if (existing.rowCount === 0) {
+      return res.status(404).json({ error: "Employee not found" });
+    }
+
+    if (!name || !role) {
+      return res.status(400).json({ error: "Name and role are required" });
+    }
+
+    console.log(`  Updating employee ${id}`);
+    console.log(`  New name: ${name}`);
+    console.log(`  New role: ${role}`);
+    console.log(`  New password? ${password ? "Yes" : "No"}`);
+
+    // If password was provided, hash it. Otherwise keep old password.
+    let hashedPassword: string | null = null;
+
+    if (password && password.trim() !== "") {
+      hashedPassword = await bcrypt.hash(password, 12);
+    }
+
+    let query;
+    let params;
+
+    if (hashedPassword) {
+      // update name, role, *and* password
+      query = `
+        UPDATE employee
+        SET name = $1, role = $2, password = $3
+        WHERE id = $4
+        RETURNING *;
+      `;
+      params = [name, role, hashedPassword, id];
+    } else {
+      // update name + role only bc no new password provided
+      query = `
+        UPDATE employee
+        SET name = $1, role = $2
+        WHERE id = $3
+        RETURNING *;
+      `;
+      params = [name, role, id];
+    }
+
+    const result = await pool.query(query, params);
+
+    broadcastEmployeeUpdate();
+
+    console.log(`  [SUCCESS] Employee updated successfully`);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(`  [ERROR] Error updating employee:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to update employee" });
+  }
+});
+
 // Get sales by day
 router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
   try {
@@ -300,8 +406,8 @@ router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
                     SUM(total_price) AS revenue,
                     COUNT(*) AS orders
                 FROM "order"
-                WHERE order_timestamp AT TIME ZONE 'America/Chicago' >= $1::date
-                    AND order_timestamp AT TIME ZONE 'America/Chicago' < ($2::date + INTERVAL '1 day')
+                WHERE DATE(order_timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                    AND DATE(order_timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY DATE(order_timestamp AT TIME ZONE 'America/Chicago')
                 ORDER BY day
             `,
@@ -328,8 +434,8 @@ router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
                 JOIN order_combo   oc  ON oc.order_id  = p.order_id
                 JOIN combo_item    ci  ON ci.combo_id  = oc.id
                 JOIN menu_item     mi  ON mi.id        = ci.menu_item_id
-                WHERE p.timestamp AT TIME ZONE 'America/Chicago' >= $1::timestamp
-                AND p.timestamp AT TIME ZONE 'America/Chicago' <  ($2::timestamp)
+                WHERE DATE(p.timestamp AT TIME ZONE 'America/Chicago') >= $1::date
+                AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') <= $2::date
                 GROUP BY mi.id, mi.name, mi.category
                 ORDER BY qty_sold DESC, item_name ASC
             `,
@@ -629,6 +735,9 @@ router.patch("/inventory/:id/availability", async (req, res) => {
       return res.status(404).json({ error: "Inventory item not found" });
     }
 
+    // Broadcast inventory update to all connected clients
+    broadcastInventoryUpdate();
+
     console.log(`  [SUCCESS] Inventory availability updated successfully`);
     res.json(result.rows[0]);
   } catch (err) {
@@ -643,13 +752,19 @@ router.post("/employee/insert", async (req, res) => {
   console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
 
   try {
-    const { name, role } = req.body;
+    const { name, role, password } = req.body;
+
+    console.log(`  Hashing password...`);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     console.log(`  Updating database...`);
     const result = await pool.query<Employee>(
-      "INSERT INTO employee (name, role) VALUES ($1, $2) RETURNING *",
-      [name, role]
+      "INSERT INTO employee (name, role, password) VALUES ($1, $2, $3) RETURNING *",
+      [name, role, hashedPassword]
     );
+
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee created successfully`);
     res.json(result.rows[0]);
@@ -657,43 +772,6 @@ router.post("/employee/insert", async (req, res) => {
     console.error(`  [ERROR] Error creating employee:`, err);
     console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
     res.status(500).json({ error: "Failed to create employee" });
-  }
-});
-
-// Update employee role
-router.patch("/employee/:id/role", async (req, res) => {
-  const timestamp = new Date().toISOString();
-  console.log(`\n[${timestamp}] [MANAGER] Update employee role`);
-
-  try {
-    const { id } = req.params;
-    const { role } = req.body;
-
-    console.log(`  Employee ID: ${id}`);
-    console.log(`  New role: ${role}`);
-
-    if (typeof role !== "string") {
-      console.log(`  [FAIL] Invalid role value`);
-      return res.status(400).json({ error: "Role must be a string" });
-    }
-
-    console.log(`  Updating database...`);
-    const result = await pool.query<Employee>(
-      "UPDATE app_user SET role = $1 WHERE employee_id = $2 RETURNING *",
-      [role, id]
-    );
-
-    if (result.rows.length === 0) {
-      console.log(`  [FAIL] Employee not found`);
-      return res.status(404).json({ error: "Employee not found" });
-    }
-
-    console.log(`  [SUCCESS] Employee role updated successfully`);
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(`  [ERROR] Error updating employee role:`, err);
-    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
-    res.status(500).json({ error: "Failed to update employee role" });
   }
 });
 
@@ -717,20 +795,19 @@ router.delete("/employee/:id/delete", async (req, res) => {
     }
 
     console.log(`  Updating database...`);
-    const res1 = await pool.query<Employee>(
+    const result = await pool.query<Employee>(
       "UPDATE employee SET active = FALSE WHERE id = $1",
       [id]
     );
 
-    const res2 = await pool.query<Employee>(
-      "DELETE FROM app_user WHERE employee_id = $1",
-      [id]
-    );
+    // No rows updated → ID does not exist
+    if (result.rowCount === 0) {
+      console.log(`  [FAIL] Employee with ID ${id} does not exist`);
+      return res.status(404).json({ error: "Employee not found" });
+    }
 
-    const res3 = await pool.query<Employee>(
-      "DELETE FROM current_employee WHERE id  = $1",
-      [id]
-    );
+    // Broadcast employee update to all connected clients
+    broadcastEmployeeUpdate();
 
     console.log(`  [SUCCESS] Employee deleted successfully`);
     res.json({ success: true, message: "Employee deleted successfully" });

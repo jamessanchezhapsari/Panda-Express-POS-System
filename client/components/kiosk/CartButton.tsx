@@ -2,6 +2,8 @@ import { Button } from "../ui/button";
 import { ShoppingCart } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
+import { useTTSButton } from "../../hooks/useTTSButton";
 
 interface CartButtonProps {
   itemCount: number;
@@ -20,7 +22,11 @@ function translateDynamicString(text: string, lang: string): string {
 
 export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
   const { currentLang } = useLanguage();
-  
+  const { textToSpeechEnabled } = useTextToSpeech();
+
+  const cartContent = `${itemCount} item${itemCount !== 1 ? 's' : ''} in cart. Total: ${total.toFixed(2)} dollars`;
+  const handleClick = useTTSButton(onClick, cartContent);
+
   if (itemCount === 0) {
     return null;
   }
@@ -29,13 +35,14 @@ export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
     <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
       <Button
         size="lg"
-        className="w-full h-14 text-base gap-3 relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
-        onClick={onClick}
+        className="w-full h-14 text-base gap-3 relative bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+        onClick={handleClick}
+        aria-label={`View cart. ${itemCount} item${itemCount !== 1 ? 's' : ''}, total $${total.toFixed(2)}`}
       >
-        <ShoppingCart className="w-5 h-5" />
+        <ShoppingCart className="w-5 h-5" aria-hidden="true" />
         {translateDynamicString("View Cart", currentLang)}
-        <Badge className="ml-auto bg-white text-[#C8102E]">{itemCount}</Badge>
-        <span className="ml-2 font-bold">${total.toFixed(2)}</span>
+        <Badge className="ml-auto bg-white text-[#C8102E]" aria-hidden="true">{itemCount}</Badge>
+        <span className="ml-2 font-bold" aria-hidden="true">${total.toFixed(2)}</span>
       </Button>
     </div>
   );

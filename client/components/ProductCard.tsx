@@ -23,6 +23,9 @@ export interface Product {
   popular?: boolean;
   /** Whether the product can currently be ordered. */
   availability?: boolean;
+  is_seasonal?: boolean;
+  is_premium?: boolean;
+  premium_charge?: number;
   /** Optional configuration defining how many entrees and sides a combo supports. */
   comboConfig?: {
     /** Number of entrees allowed in the combo. */

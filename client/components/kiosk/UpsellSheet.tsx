@@ -2,15 +2,19 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
-import { ImageWithFallback } from "../figma/ImageWithFallback";
+import { ImageWithFallback } from "../ui/image-with-fallback";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
+import { useEffect, useRef } from "react";
 import KitchenDisplay from "../kitchen/OrderQueue";
 
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Special Offer": { es: "Oferta Especial", fr: "Offre Spéciale", zh: "特别优惠" },
   "Add a drink and appetizer combo to complete your meal and save money": { es: "Agregue una bebida y un combo de aperitivo para completar su comida y ahorrar dinero", fr: "Ajoutez une boisson et un combo d'entrée pour compléter votre repas et économiser de l'argent", zh: "添加饮料和开胃菜组合来完成您的餐点并节省金钱" },
   "Complete Your Meal?": { es: "¿Completar Su Comida?", fr: "Compléter Votre Repas?", zh: "完成您的餐点？" },
+  "Upgrade Your Order?": { es: "¿Mejorar Su Pedido?", fr: "Améliorer Votre Commande?", zh: "升级您的订单？" },
+  "Want More Food?": { es: "¿Quiere Más Comida?", fr: "Voulez Plus de Nourriture?", zh: "想要更多食物？" },
   "Drink & Appetizer Combo": { es: "Combo de Bebida y Aperitivo", fr: "Combo Boisson et Entrée", zh: "饮料和开胃菜组合" },
   "1 Fountain Drink (any size)": { es: "1 Bebida de Fuente (cualquier tamaño)", fr: "1 Boisson Fontaine (n'importe quelle taille)", zh: "1杯喷泉饮料（任何尺寸）" },
   "2 Chicken Egg Rolls": { es: "2 Rollos de Huevo de Pollo", fr: "2 Rouleaux d'Œuf au Poulet", zh: "2个鸡蛋卷" },
@@ -20,6 +24,15 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Save": { es: "Ahorrar", fr: "Économiser", zh: "节省" },
   "Add to Order": { es: "Agregar al Pedido", fr: "Ajouter à la Commande", zh: "添加到订单" },
   "No Thanks": { es: "No Gracias", fr: "Non Merci", zh: "不用了" },
+  "Upgrade to": { es: "Actualizar a", fr: "Passer à", zh: "升级到" },
+  "for just": { es: "por solo", fr: "pour seulement", zh: "只需" },
+  "more": { es: "más", fr: "de plus", zh: "更多" },
+  "Get a combo meal!": { es: "¡Consigue una comida combinada!", fr: "Obtenez un repas combo!", zh: "获得套餐！" },
+  "Choose your combo": { es: "Elige tu combo", fr: "Choisissez votre combo", zh: "选择您的套餐" },
+  "Side": { es: "Acompañamiento", fr: "Accompagnement", zh: "配菜" },
+  "Sides": { es: "Acompañamientos", fr: "Accompagnements", zh: "配菜" },
+  "Entree": { es: "Plato Principal", fr: "Plat Principal", zh: "主菜" },
+  "Entrees": { es: "Platos Principales", fr: "Plats Principaux", zh: "主菜" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -27,117 +40,189 @@ function translateDynamicString(text: string, lang: string): string {
   return dynamicTranslations[text]?.[lang] || text;
 }
 
-interface UpsellSheetProps {
-  open: boolean;
-  onAddBundle: () => void;
-  onSkip: () => void;
+export interface UpgradeOption {
+  comboType: "bowl" | "plate" | "bigger-plate";
+  name: string;
+  description: string;
+  price: number;
+  image: string;
+  priceDifference: number;
 }
 
-export function UpsellSheet({ open, onAddBundle, onSkip }: UpsellSheetProps) {
+interface UpsellSheetProps {
+  open: boolean;
+  onUpgrade: (comboType: "bowl" | "plate" | "bigger-plate") => void;
+  onSkip: () => void;
+  upgradeOptions: UpgradeOption[];
+  isALaCarte?: boolean;
+}
+
+export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCarte = false }: UpsellSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
     colorBlindMode ? "color-blind" : "",
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
+
+  // Announce when sheet opens
+  useEffect(() => {
+    if (open && textToSpeechEnabled && upgradeOptions.length > 0) {
+      const firstOption = upgradeOptions[0];
+      const title = isALaCarte ? "Want More Food?" : "Upgrade Your Order?";
+      const announcement = `${translateDynamicString(title, currentLang)} ${translateDynamicString("Upgrade to", currentLang)} ${firstOption.name} ${translateDynamicString("for just", currentLang)} $${firstOption.priceDifference.toFixed(2)} ${translateDynamicString("more", currentLang)}`;
+      speak(announcement, true, currentLang);
+    }
+  }, [open, textToSpeechEnabled, speak, currentLang, upgradeOptions, isALaCarte]);
+
+  // TTS-aware wrapper for upgrade button
+  const handleUpgradeWithTTS = (comboType: "bowl" | "plate" | "bigger-plate", price: number) => {
+    if (!textToSpeechEnabled) {
+      onUpgrade(comboType);
+      return;
+    }
+
+    const itemKey = `upgrade-${comboType}`;
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      const announcement = `${translateDynamicString("Upgrade to", currentLang)} ${comboType}. +$${price.toFixed(2)}`;
+      speak(announcement, true, currentLang);
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onUpgrade(comboType);
+    }
+  };
+
+  // TTS-aware wrapper for No Thanks button
+  const handleSkipWithTTS = () => {
+    if (!textToSpeechEnabled) {
+      onSkip();
+      return;
+    }
+
+    const itemKey = 'skip-button';
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      const announcement = translateDynamicString("No Thanks", currentLang);
+      speak(announcement, true, currentLang);
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      onSkip();
+    }
+  };
+
+  const title = isALaCarte ? "Want More Food?" : "Upgrade Your Order?";
+  const subtitle = isALaCarte ? "Get a combo meal!" : "Upgrade to";
+
   return (
     <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onSkip()}>
       <SheetContent side="right" className={`${sheetClasses} w-full sm:max-w-3xl p-0 flex flex-col overflow-y-auto`} style={{ maxHeight: '100vh' }}>
         <SheetTitle className="sr-only">{translateDynamicString("Special Offer", currentLang)}</SheetTitle>
         <SheetDescription className="sr-only">
-          {translateDynamicString("Add a drink and appetizer combo to complete your meal and save money", currentLang)}
+          {translateDynamicString(subtitle, currentLang)}
         </SheetDescription>
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="max-w-2xl w-full">
-            <h2 className="text-center mb-8">{translateDynamicString("Complete Your Meal?", currentLang)}</h2>
-            
-            <Card className="overflow-hidden border-2">
-              <div className="grid md:grid-cols-2">
-                {/* Images */}
-                <div className="grid grid-cols-2 grid-rows-2 gap-2 p-4 bg-muted max-h-[780px]">
-                    <div className="rounded-lg flex items-center justify-center overflow-hidden">
+            <h2 className="text-center mb-4">{translateDynamicString(title, currentLang)}</h2>
+            {isALaCarte && (
+              <p className="text-center text-lg mb-8 text-muted-foreground">
+                {translateDynamicString("Choose your combo", currentLang)}
+              </p>
+            )}
+
+            <div className="space-y-4">
+              {upgradeOptions.map((option) => (
+                <Card key={option.comboType} className="overflow-hidden border-2 hover:border-primary transition-colors">
+                  <div className="grid md:grid-cols-[300px_1fr]">
+                    {/* Image */}
+                    <div className="bg-muted p-4 flex items-center justify-center">
                       <ImageWithFallback
-                        src="https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172"
-                        alt="Fountain Drink"
-                        className="w-full h-full object-contain"
+                        src={option.image}
+                        alt={option.name}
+                        className="w-full h-full object-contain max-h-[200px]"
                       />
                     </div>
-                    <div className="rounded-lg flex items-center justify-center overflow-hidden">
-                      <ImageWithFallback
-                        src="https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
-                        alt="Egg Roll"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                  <div className="col-span-2 flex items-center justify-center rounded-lg overflow-hidden">
-                    <ImageWithFallback
-                      src="https://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8"
-                      alt="Cream Cheese Rangoon"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                </div>
 
-                {/* Details */}
-                <div className="p-8 flex flex-col">
-                  <Badge className="w-fit mb-4 bg-destructive text-destructive-foreground">
-                    {translateDynamicString("Special Offer", currentLang)}
-                  </Badge>
-                  
-                  <h3 className="mb-4">{translateDynamicString("Drink & Appetizer Combo", currentLang)}</h3>
-                  
-                  <div className="space-y-3 mb-6 flex-1">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>{translateDynamicString("1 Fountain Drink (any size)", currentLang)}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>{translateDynamicString("2 Chicken Egg Rolls", currentLang)}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span>{translateDynamicString("3 Cream Cheese Rangoons", currentLang)}</span>
-                    </div>
-                  </div>
+                    {/* Details */}
+                    <div className="p-6 flex flex-col justify-between">
+                      <div>
+                        <Badge className="w-fit mb-2 bg-destructive text-destructive-foreground">
+                          {translateDynamicString("Special Offer", currentLang)}
+                        </Badge>
 
-                  <div className="space-y-2 mb-6">
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground line-through">{translateDynamicString("Regular Price: $8.50", currentLang)}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-3xl">
-                      <span>{translateDynamicString("Bundle Price", currentLang)}</span>
-                      <span className="text-destructive">$6.99</span>
-                    </div>
-                    <p className="text-green-600 text-center">{translateDynamicString("Save", currentLang)} $1.51!</p>
-                  </div>
+                        <h3 className="text-2xl mb-2">{option.name}</h3>
+                        <p className="text-muted-foreground mb-4">{option.description}</p>
+                      </div>
 
-                  <div className="space-y-3">
-                    <Button 
-                      size="lg"
-                      className="w-full h-14 text-lg"
-                      onClick={onAddBundle}
-                    >
-                      {translateDynamicString("Add to Order", currentLang)} • $6.99
-                    </Button>
-                    <Button 
-                      variant="ghost"
-                      size="lg"
-                      className="w-full h-14 text-lg"
-                      onClick={onSkip}
-                    >
-                      {translateDynamicString("No Thanks", currentLang)}
-                    </Button>
+                      <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex-1 min-w-[140px]">
+                          <div className="text-sm text-muted-foreground">
+                            {translateDynamicString("for just", currentLang)}
+                          </div>
+                          <div className="text-3xl font-bold text-primary">
+                            +${option.priceDifference.toFixed(2)}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {translateDynamicString("more", currentLang)}
+                          </div>
+                        </div>
+                        <Button
+                          size="lg"
+                          className="h-16 px-8 text-lg font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all"
+                          onClick={() => handleUpgradeWithTTS(option.comboType, option.priceDifference)}
+                        >
+                          {translateDynamicString("Upgrade to", currentLang)} {option.name}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </Card>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mt-8 border-t-2 pt-6">
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full h-16 text-xl font-semibold border-2 hover:bg-muted shadow-md hover:shadow-lg active:scale-95 transition-all"
+                onClick={handleSkipWithTTS}
+              >
+                {translateDynamicString("No Thanks", currentLang)}
+              </Button>
+            </div>
           </div>
         </div>
       </SheetContent>
     </Sheet>
   );
 }
-

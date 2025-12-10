@@ -1,19 +1,25 @@
 import { KioskHeader } from "@/components/kiosk/KioskHeader";
 import { CategoryTile } from "@/components/kiosk/CategoryTile";
 import { CartButton } from "@/components/kiosk/CartButton";
+import { GetHelpModal } from "@/components/kiosk/GetHelpModal";
 import { CartItem } from "../types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../contexts/TextToSpeechContext";
+import { useTTSButton } from "../hooks/useTTSButton";
+import { SkipLink } from "@/components/ui/SkipLink";
 import { API_ENDPOINTS } from "@/config";
-import { useEffect, useState } from "react";
+import { authFetch } from "@/utils/authFetch";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { translatePage } from "@/utils/translate";
+import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
+import { HelpCircle } from "lucide-react";
 
 /**
- * Props for the kiosk home page that lists categories and combos.
+ * Props for the kiosk menu page that lists categories and combos.
  */
-interface KioskHomePageProps {
+interface KioskMenuPageProps {
   /** Current cart contents for displaying the item count. */
   cart: CartItem[];
   /** Handler invoked when a menu category is chosen. */
@@ -29,14 +35,14 @@ const comboImageMap: Record<string, string> = {
   bowl: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
   plate: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",
   "bigger-plate": "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399",
-  "family-meal": "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160",
+  "family-meal": "https://olo-images-live.imgix.net/9e/9edbbda5f34b4658a72a72e47cbc5137.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=39bd15bddc7d4d03087e50b409c042ce",
 };
 
-export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
+export function KioskMenuPage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskMenuPageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
-    bowl: "$8.30+",
-    plate: "$11.00+",
-    "bigger-plate": "$13.40+",
+    bowl: "$8.50+",
+    plate: "$10.10+",
+    "bigger-plate": "$11.70+",
     "family-meal": "$38.00+",
     sides: "$4.40+",
     appetizers: "$2.00+",
@@ -54,7 +60,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
     const loadData = async () => {
       try {
         // Fetch all menu items to discover categories and min prices
-        const menuRes = await fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" });
+        const menuRes = await authFetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" });
         const menuItems: any[] = menuRes.ok ? await menuRes.json().catch(() => []) : [];
 
         // Group by category (menu item categories are singular: 'side', 'entree', etc.)
@@ -114,7 +120,7 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
         const categoryList = rawCategoryList.filter((category) => category.id !== "family-meal");
 
         // Fetch combo types and build combo cards
-        const comboRes = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+        const comboRes = await authFetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
         const comboTypes: any[] = comboRes.ok ? await comboRes.json().catch(() => []) : [];
 
         const combos = comboTypes
@@ -177,15 +183,85 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+
+  // Get Help modal state
+  const [showGetHelpModal, setShowGetHelpModal] = useState(false);
+
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+
+  // Speak welcome message when TTS is enabled
+  useEffect(() => {
+    if (textToSpeechEnabled && customer) {
+      const firstName = customer.full_name.split(" ")[0];
+      // Translate the entire welcome message dynamically
+      Promise.all([
+        getTranslatedText(`Welcome, ${firstName}!`, currentLang),
+        getTranslatedText(`You have ${customer.points} points earned.`, currentLang),
+        getTranslatedText("What would you like today?", currentLang)
+      ]).then(([welcome, points, question]) => {
+        speak(`${welcome} ${points} ${question}`, true, currentLang);
+      });
+    } else if (textToSpeechEnabled && !customer) {
+      const welcomeMessage = getCachedTranslation("What would you like today?", currentLang);
+      speak(welcomeMessage, true, currentLang);
+    }
+  }, [textToSpeechEnabled, customer, speak, currentLang]);
+
+  // Create stable handler callback with TTS double-click support
+  const handleCategoryClick = useCallback((id: string, name: string, description: string) => {
+    // If TTS is disabled, perform action immediately
+    if (!textToSpeechEnabled) {
+      onSelectCategory(id);
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const currentCount = clickCountRef.current[id] || 0;
+    clickCountRef.current[id] = currentCount + 1;
+
+    if (clickCountRef.current[id] === 1) {
+      // First click: read the content (translate first)
+      Promise.all([
+        getTranslatedText(name, currentLang),
+        getTranslatedText(description, currentLang)
+      ]).then(([translatedName, translatedDesc]) => {
+        speak(`${translatedName}. ${translatedDesc}`, true, currentLang);
+      });
+
+      // Clear any existing timeout for this item
+      if (clickTimeoutRef.current[id]) {
+        clearTimeout(clickTimeoutRef.current[id]);
+      }
+
+      // Set timeout to reset click count
+      clickTimeoutRef.current[id] = setTimeout(() => {
+        clickCountRef.current[id] = 0;
+      }, 500);
+    } else if (clickCountRef.current[id] === 2) {
+      // Second click: perform the action
+      if (clickTimeoutRef.current[id]) {
+        clearTimeout(clickTimeoutRef.current[id]);
+      }
+      clickCountRef.current[id] = 0;
+      onSelectCategory(id);
+    }
+  }, [onSelectCategory, textToSpeechEnabled, speak, currentLang]);
 
   return (
     <div className={`kiosk h-screen flex flex-col bg-background
       ${highContrast ? 'high-contrast' : ''}
       ${colorBlindMode ? 'color-blind' : ''}
       text-size-${textSize}`}>
+      {/* Skip link for keyboard users */}
+      <SkipLink targetId="main-menu-content">Skip to menu</SkipLink>
+
       <KioskHeader
         onHome={onBackToGateway}
         showHomeButton
+        hasCart={cart.length > 0}
       />
 
       {customer && (
@@ -203,39 +279,85 @@ export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGate
       )}
 
       <ScrollArea className="flex-1">
-        <div className="p-4 pb-24">
+        <main id="main-menu-content" className="p-4 pb-24" tabIndex={-1} aria-label="Menu categories">
           <div className="max-w-7xl mx-auto">
             <h1 className="text-center mb-6 text-2xl" data-i18n>What would you like today?</h1>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"
+              role="list"
+              aria-label="Available menu categories"
+            >
               {comboCards.map((c) => (
-                <CategoryTile
-                  key={`combo-${c.id}`}
-                  name={c.name}
-                  description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
-                  image={c.image}
-                  onClick={() => onSelectCategory(c.id)}
-                />
+                <div key={`combo-${c.id}`} role="listitem">
+                  <CategoryTile
+                    name={c.name}
+                    description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
+                    image={c.image}
+                    onClick={() => handleCategoryClick(c.id, c.name, c.description)}
+                  />
+                </div>
               ))}
 
               {categoryCards.map((category) => (
-                <CategoryTile
-                  key={`cat-${category.id}`}
-                  name={category.name}
-                  description={`${category.description}${category.price ? ` • ${prices[category.id] ?? category.price}` : ""}`}
-                  image={category.image}
-                  onClick={() => onSelectCategory(category.id)}
-                />
+                <div key={`cat-${category.id}`} role="listitem">
+                  <CategoryTile
+                    name={category.name}
+                    description={`${category.description}${category.price ? ` • ${prices[category.id] ?? category.price}` : ""}`}
+                    image={category.image}
+                    onClick={() => handleCategoryClick(category.id, category.name, category.description)}
+                  />
+                </div>
               ))}
             </div>
           </div>
-        </div>
+        </main>
       </ScrollArea>
 
       <CartButton
         itemCount={itemCount}
         total={total}
         onClick={onViewCart}
+      />
+
+      <button
+        className={`get-help-button ${itemCount > 0 ? 'with-cart' : ''}`}
+        onClick={() => {
+          if (!textToSpeechEnabled) {
+            setShowGetHelpModal(true);
+            return;
+          }
+          const id = "get-help-btn";
+          const currentCount = clickCountRef.current[id] || 0;
+          clickCountRef.current[id] = currentCount + 1;
+          if (clickCountRef.current[id] === 1) {
+            getTranslatedText("Need Help? Double tap to call for assistance.", currentLang).then((text) => {
+              speak(text, true, currentLang);
+            });
+            if (clickTimeoutRef.current[id]) {
+              clearTimeout(clickTimeoutRef.current[id]);
+            }
+            clickTimeoutRef.current[id] = setTimeout(() => {
+              clickCountRef.current[id] = 0;
+            }, 500);
+          } else if (clickCountRef.current[id] === 2) {
+            if (clickTimeoutRef.current[id]) {
+              clearTimeout(clickTimeoutRef.current[id]);
+            }
+            clickCountRef.current[id] = 0;
+            setShowGetHelpModal(true);
+          }
+        }}
+        aria-label="Need Help?"
+      >
+        <HelpCircle />
+        <span data-i18n>Need Help?</span>
+      </button>
+
+      <GetHelpModal
+        isOpen={showGetHelpModal}
+        onClose={() => setShowGetHelpModal(false)}
+        onResetToIdle={onBackToGateway}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { Card } from "../ui/card";
-import { ImageWithFallback } from "../figma/ImageWithFallback";
+import { ImageWithFallback } from "../ui/image-with-fallback";
 
 interface ItemCardProps {
   name: string;
@@ -7,22 +7,35 @@ interface ItemCardProps {
   image: string;
   calories?: number;
   premium?: boolean;
+  premium_charge?: number;
   selected?: boolean;
   price?: number;
   onClick: () => void;
 }
 
-const PREMIUM_LABEL = "+$1.30";
+export function ItemCard({ name, displayName, image, calories, premium, premium_charge, selected, price, onClick }: ItemCardProps) {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onClick();
+    }
+  };
 
-export function ItemCard({ name, displayName, image, calories, premium, selected, price, onClick }: ItemCardProps) {
+  const premiumLabel = premium ? `+$${(premium_charge || 1.3).toFixed(2)}` : '';
+
   return (
     <Card
-      className={`cursor-pointer transition-all active:scale-95 overflow-visible min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 ${
+      className={`cursor-pointer transition-all active:scale-95 overflow-visible min-h-[160px] p-4 rounded-lg relative flex flex-col gap-2 focus:outline-none focus-visible:ring-3 focus-visible:ring-[#C8102E] focus-visible:ring-offset-2 ${
         selected
           ? 'border-2 border-primary bg-primary/10 shadow-sm'
           : 'border-2 border-border hover:border-muted hover:shadow-lg'
       }`}
       onClick={onClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-pressed={selected}
+      aria-label={`${displayName || name}${premium ? `, premium item, ${premiumLabel}` : ''}${price ? `, $${price.toFixed(2)}` : ''}${calories ? `, ${calories} calories` : ''}${selected ? ', selected' : ''}`}
     >
       {/* small top-right selected indicator like cashier layout */}
       {selected && (
@@ -36,7 +49,7 @@ export function ItemCard({ name, displayName, image, calories, premium, selected
       {premium && (
         <div className="absolute left-1/2 -top-2 -translate-x-1/2 z-20 pointer-events-none">
           <div className="px-3 py-0.5 text-xs font-semibold text-white bg-gray-900 rounded-full shadow">
-            {PREMIUM_LABEL}
+            {premiumLabel}
           </div>
         </div>
       )}

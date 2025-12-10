@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 
 /**
  * Accessibility preferences tracked for kiosk experiences.
@@ -20,6 +20,10 @@ interface AccessibilityContextType {
   textSizeLabels: string[];
   /** Maximum allowed text size index. */
   maxTextSize: number;
+  keyboardNavigation: boolean;
+  setKeyboardNavigation: (value: boolean) => void;
+  focusVisible: boolean;
+  setFocusVisible: (value: boolean) => void;
   /** Restores all accessibility preferences to defaults. */
   resetToDefaults: () => void;
 }
@@ -42,17 +46,32 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     return saved ? parseInt(saved, 10) : 0;
   });
 
+  const [keyboardNavigation, setKeyboardNavigation] = useState(() => {
+    const saved = localStorage.getItem("accessibility-keyboard-nav");
+    return saved === "true";
+  });
+
+  const [focusVisible, setFocusVisible] = useState(() => {
+    const saved = localStorage.getItem("accessibility-focus-visible");
+    // Default to true for better accessibility
+    return saved !== "false";
+  });
+
   const textSizeLabels = ["Normal", "Large", "Extra Large"];
   const maxTextSize = textSizeLabels.length - 1;
 
-  const resetToDefaults = () => {
+  const resetToDefaults = useCallback(() => {
     setHighContrast(false);
     setColorBlindMode(false);
     setTextSize(0);
+    setKeyboardNavigation(false);
+    setFocusVisible(true);
     localStorage.setItem("accessibility-high-contrast", "false");
     localStorage.setItem("accessibility-color-blind", "false");
     localStorage.setItem("accessibility-text-size", "0");
-  };
+    localStorage.setItem("accessibility-keyboard-nav", "false");
+    localStorage.setItem("accessibility-focus-visible", "true");
+  }, []);
 
   // Persist to localStorage
   useEffect(() => {
@@ -67,6 +86,23 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("accessibility-text-size", String(textSize));
   }, [textSize]);
 
+  useEffect(() => {
+    localStorage.setItem("accessibility-keyboard-nav", String(keyboardNavigation));
+  }, [keyboardNavigation]);
+
+  useEffect(() => {
+    localStorage.setItem("accessibility-focus-visible", String(focusVisible));
+  }, [focusVisible]);
+
+  // Apply enhanced focus styles only when keyboard navigation is explicitly enabled
+  useEffect(() => {
+    if (keyboardNavigation) {
+      document.body.classList.add("keyboard-navigation");
+    } else {
+      document.body.classList.remove("keyboard-navigation");
+    }
+  }, [keyboardNavigation]);
+
   return (
     <AccessibilityContext.Provider
       value={{
@@ -78,6 +114,10 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
         setTextSize,
         textSizeLabels,
         maxTextSize,
+        keyboardNavigation,
+        setKeyboardNavigation,
+        focusVisible,
+        setFocusVisible,
         resetToDefaults,
       }}
     >

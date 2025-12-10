@@ -74,10 +74,10 @@ r.post("/login", async (req, res) => {
         role: u.role,
       },
       ENV.AUTH_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: "15m" } // 15-minute session timeout for security
     );
 
-    console.log(`  [OK] Token generated`);
+    console.log(`  [OK] Token generated (15-minute expiry)`);
     console.log(`  Setting cookie: ${ENV_COOKIE_NAME}`);
     console.log(`  Cookie secure: ${ENV.COOKIE_SECURE}`);
     console.log(`  Environment: ${process.env.NODE_ENV || "development"}`);
@@ -88,7 +88,7 @@ r.post("/login", async (req, res) => {
       httpOnly: true,
       sameSite: ENV.COOKIE_SECURE ? "none" : "lax", // "none" for cross-origin in production
       secure: ENV.COOKIE_SECURE,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 15 * 60 * 1000, // 15 minutes in milliseconds
     });
 
     console.log(`  [SUCCESS] Login successful for employee: ${u.name}`);
@@ -101,6 +101,7 @@ r.post("/login", async (req, res) => {
         full_name: u.name,
         role: u.role,
       },
+      token: token, // Return token for localStorage-based auth (cross-origin)
     });
   } catch (error) {
     console.error(`  [ERROR] Login error:`, error);
@@ -129,14 +130,23 @@ r.get("/me", (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [AUTH] Get current user request`);
 
-  const token = req.cookies?.[ENV_COOKIE_NAME];
+  // Check cookie first, then Authorization header
+  let token = req.cookies?.[ENV_COOKIE_NAME];
+
+  if (!token) {
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.slice(7);
+      console.log(`  [OK] Token found in Authorization header`);
+    }
+  } else {
+    console.log(`  [OK] Token found in cookie`);
+  }
 
   if (!token) {
     console.log(`  [FAIL] No token found`);
     return res.status(401).json({ error: "Unauthenticated" });
   }
-
-  console.log(`  [OK] Token found`);
 
   try {
     const p = jwt.verify(token, ENV.AUTH_SECRET) as any;
@@ -158,6 +168,66 @@ r.get("/me", (req, res) => {
     console.log(`  [FAIL] Token verification failed`);
     console.log(`  Error:`, error instanceof Error ? error.message : error);
     res.status(401).json({ error: "Unauthenticated" });
+  }
+});
+
+// Refresh token endpoint - extends session if user is still active
+r.post("/refresh", (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [AUTH] Token refresh request`);
+
+  // Check cookie first, then Authorization header
+  let token = req.cookies?.[ENV_COOKIE_NAME];
+
+  if (!token) {
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.slice(7);
+    }
+  }
+
+  if (!token) {
+    console.log(`  [FAIL] No token found`);
+    return res.status(401).json({ error: "Unauthenticated" });
+  }
+
+  try {
+    const p = jwt.verify(token, ENV.AUTH_SECRET) as any;
+    console.log(`  [OK] Token verified for user ${p.sub}`);
+
+    // Generate new token with fresh expiry
+    const newToken = jwt.sign(
+      {
+        sub: p.sub,
+        email: p.email,
+        name: p.name,
+        role: p.role,
+      },
+      ENV.AUTH_SECRET,
+      { expiresIn: "15m" }
+    );
+
+    res.cookie(ENV_COOKIE_NAME, newToken, {
+      httpOnly: true,
+      sameSite: ENV.COOKIE_SECURE ? "none" : "lax",
+      secure: ENV.COOKIE_SECURE,
+      maxAge: 15 * 60 * 1000,
+    });
+
+    console.log(`  [OK] Token refreshed for user ${p.sub}`);
+    res.json({ ok: true, expiresIn: 15 * 60, token: newToken });
+  } catch (error) {
+    console.log(`  [FAIL] Token refresh failed - token expired or invalid`);
+    console.log(`  Error:`, error instanceof Error ? error.message : error);
+
+    // Clear the expired cookie
+    res.clearCookie(ENV_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: ENV.COOKIE_SECURE ? "none" : "lax",
+      secure: ENV.COOKIE_SECURE,
+    });
+
+    res.status(401).json({ error: "Session expired" });
   }
 });
 

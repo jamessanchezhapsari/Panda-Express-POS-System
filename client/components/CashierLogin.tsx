@@ -5,10 +5,11 @@ import { Label } from "./ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { User } from "../types";
 
 interface CashierLoginProps {
-  onLogin: (user: User) => void;
+  onLogin: (user: User, token?: string) => void;
 }
 
 export function CashierLogin({ onLogin }: CashierLoginProps) {
@@ -22,7 +23,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
+      const res = await authFetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -32,7 +33,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
       if (res.status === 401) { setError("Invalid employee ID or password."); return; }
       if (res.status === 400) { setError("Please enter both fields."); return; }
       if (!res.ok)      { setError(body.error || "Server error"); return; }
-      onLogin(body.user as User);
+      onLogin(body.user as User, body.token);
     } catch {
       setError("Network error. Try again.");
     } finally {
@@ -83,21 +84,6 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
               {loading ? "Logging in..." : "Login"}
             </Button>
           </form>
-
-          {/* Demo Credentials */}
-          <div className="mt-6 pt-6 border-t">
-            <p className="text-sm font-medium text-muted-foreground mb-3">Demo Credentials:</p>
-            <div className="space-y-2 text-sm">
-              <div className="bg-muted/50 p-3 rounded-md">
-                <p className="font-medium text-foreground">Manager Account</p>
-                <p className="text-muted-foreground">ID: <span className="font-mono">3</span> | Password: <span className="font-mono">pass2</span></p>
-              </div>
-              <div className="bg-muted/50 p-3 rounded-md">
-                <p className="font-medium text-foreground">Cashier Account</p>
-                <p className="text-muted-foreground">ID: <span className="font-mono">4</span> | Password: <span className="font-mono">pass3</span></p>
-              </div>
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>

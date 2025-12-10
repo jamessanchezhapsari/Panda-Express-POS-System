@@ -1,15 +1,16 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
-import { CheckCircle, Printer } from "lucide-react";
+import { CheckCircle, Printer, UtensilsCrossed, ShoppingBag } from "lucide-react";
 
 interface OrderConfirmationDialogProps {
   open: boolean;
   onClose: () => void;
   orderNumber: string;
+  orderType?: "dine-in" | "to-go";
   onPrintReceipt?: () => void;
 }
 
-export function OrderConfirmationDialog({ open, onClose, orderNumber, onPrintReceipt }: OrderConfirmationDialogProps) {
+export function OrderConfirmationDialog({ open, onClose, orderNumber, orderType, onPrintReceipt }: OrderConfirmationDialogProps) {
   const handlePrint = () => {
     if (onPrintReceipt) {
       onPrintReceipt();
@@ -31,6 +32,22 @@ export function OrderConfirmationDialog({ open, onClose, orderNumber, onPrintRec
             Order {orderNumber} has been successfully processed.
           </DialogDescription>
         </DialogHeader>
+
+        {orderType && (
+          <div className="flex items-center justify-center gap-2 py-2">
+            {orderType === "dine-in" ? (
+              <>
+                <UtensilsCrossed className="w-5 h-5 text-blue-600" />
+                <span className="text-base font-medium text-blue-600">Dine In</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-5 h-5 text-orange-600" />
+                <span className="text-base font-medium text-orange-600">To Go</span>
+              </>
+            )}
+          </div>
+        )}
 
         <div className="py-4">
           <p className="text-center text-muted-foreground">

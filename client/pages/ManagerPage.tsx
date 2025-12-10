@@ -3,6 +3,7 @@ import { ManagerDashboard } from "@/components/ManagerDashboard";
 import { Order, User } from "../types";
 import { Product } from "@/components/ProductCard";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 
 /**
  * Props for the manager dashboard wrapper page.
@@ -29,7 +30,7 @@ export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout
     const fetchMenuItems = async () => {
       console.log('[ManagerPage] Fetching menu items...');
       try {
-        const response = await fetch(API_ENDPOINTS.MENU.ALL, {
+        const response = await authFetch(API_ENDPOINTS.MENU.ALL, {
           credentials: 'include',
         });
         console.log('[ManagerPage] Response status:', response.status);
@@ -46,6 +47,9 @@ export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout
           image: "",
           description: "",
           availability: item.availability,
+          is_seasonal: item.is_seasonal,
+          is_premium: item.is_premium,
+          premium_charge: item.premium_charge,
         }));
 
         console.log('[ManagerPage] Transformed products:', transformedProducts.length);

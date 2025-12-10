@@ -159,3 +159,69 @@ export async function translatePage(targetLang: string) {
     console.error("translatePage error:", err);
   }
 }
+
+/**
+ * Get translated text for TTS. If translation is not in cache, 
+ * requests translation from backend and caches it.
+ */
+export async function getTranslatedText(text: string, targetLang: string): Promise<string> {
+  // If target is English or empty text, return as-is
+  if (targetLang === "en" || !text || !text.trim()) {
+    return text;
+  }
+
+  // Check if we have it in cache
+  const cacheForLang = translationCache.get(targetLang);
+  if (cacheForLang && cacheForLang.has(text)) {
+    return cacheForLang.get(text)!;
+  }
+
+  // Not in cache, request translation from backend
+  try {
+    console.log(`[getTranslatedText] Translating "${text}" to ${targetLang}`);
+    const response = await fetch(TRANSLATE_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texts: [text], targetLang }),
+    });
+
+    if (!response.ok) {
+      console.error("Translation request failed:", response.statusText);
+      return text; // Return original text on error
+    }
+
+    const responseData = await response.json();
+    const translations: string[] = responseData.translations;
+    console.log(`[getTranslatedText] Received translation: "${translations[0]}"`);
+    
+    if (translations && translations.length > 0) {
+      const translated = translations[0];
+      
+      // Cache it for future use
+      const cache = translationCache.get(targetLang) ?? new Map<string, string>();
+      cache.set(text, translated);
+      translationCache.set(targetLang, cache);
+      
+      return translated;
+    }
+    
+    return text; // Return original if no translation
+  } catch (err) {
+    console.error("getTranslatedText error:", err);
+    return text; // Return original text on error
+  }
+}
+
+/**
+ * Get the current translated text from cache (synchronous).
+ * If not in cache, returns original text.
+ * Use this when you know the text has already been translated by translatePage.
+ */
+export function getCachedTranslation(text: string, targetLang: string): string {
+  if (targetLang === "en" || !text) {
+    return text;
+  }
+  
+  const cacheForLang = translationCache.get(targetLang);
+  return cacheForLang?.get(text) || text;
+}

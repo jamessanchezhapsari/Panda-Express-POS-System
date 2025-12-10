@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { KioskHomePage } from "./KioskHomePage";
+import { KioskMenuPage } from "./KioskMenuPage";
 import { BuildItemSheet, ComboSelection } from "@/components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "@/components/ComboBuilder";
 import { CartSheet } from "@/components/kiosk/CartSheet";
-import { UpsellSheet } from "@/components/kiosk/UpsellSheet";
+import { UpsellSheet, UpgradeOption } from "@/components/kiosk/UpsellSheet";
 import { CheckoutSheet } from "@/components/kiosk/CheckoutSheet";
 import { SuccessSheet } from "@/components/kiosk/SuccessSheet";
 import { InactivityModal } from "@/components/kiosk/InactivityModal";
@@ -13,13 +13,16 @@ import { toast } from "sonner";
 import { useCustomer } from "../contexts/CustomerContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAccessibility } from "../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../contexts/TextToSpeechContext";
 import { translatePage } from "../utils/translate";
 import {
   getMenuItemsByCategory,
   type QuickAddCategory,
   isPremiumMenuItem,
 } from "@/data/kioskItems";
+import { calculateComboPrice } from "@/utils/premiumCalculations";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
 
 const BASE = API_BASE_URL;
 
@@ -48,7 +51,7 @@ const defaultComboProducts: Record<string, Product> = {
     id: "combo1",
     name: "Bowl",
     description: "1 Side & 1 Entree",
-    price: 8.30,
+    price: 8.50,
     category: "combos",
     image: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4"
   },
@@ -56,7 +59,7 @@ const defaultComboProducts: Record<string, Product> = {
     id: "combo2",
     name: "Plate",
     description: "1 Side & 2 Entrees",
-    price: 11.00,
+    price: 10.10,
     category: "combos",
     image: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d"
   },
@@ -64,7 +67,7 @@ const defaultComboProducts: Record<string, Product> = {
     id: "combo3",
     name: "Bigger Plate",
     description: "1 Side & 3 Entrees",
-    price: 13.40,
+    price: 11.70,
     category: "combos",
     image: "https://olo-images-live.imgix.net/39/39cf53c131764ddbb70efaedaaf60201.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=c60acecc206a1ae26f7ce8c6cef07399"
   },
@@ -74,7 +77,7 @@ const defaultComboProducts: Record<string, Product> = {
     description: "2 Sides & 3 Large Entrees",
     price: 38.0,
     category: "combos",
-    image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
+    image: "https://olo-images-live.imgix.net/9e/9edbbda5f34b4658a72a72e47cbc5137.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=39bd15bddc7d4d03087e50b409c042ce"
   },
 };
 
@@ -106,6 +109,8 @@ const toastTranslations: Record<string, Record<string, string>> = {
   "Processing order...": { es: "Procesando pedido...", fr: "Commande en cours...", zh: "正在处理订单..." }
 };
 
+const LOGIN_IDLE_DURATION_MS = 90_000;
+
 function translateDynamicString(text: string, lang: string): string {
   if (lang === "en") return text;
   return toastTranslations[text]?.[lang] || text;
@@ -116,6 +121,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const { customer, updatePoints, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
+  const { textToSpeechEnabled, resetToDefaults: resetTTSToDefaults } = useTextToSpeech();
+
+  const customerRef = useRef(customer);
+  useEffect(() => {
+    customerRef.current = customer;
+  }, [customer]);
 
   // Menu items state
   const [sideItems, setSideItems] = useState<Product[]>([]);
@@ -141,7 +152,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         setDrinkItems(drinks);
         // Fetch combo types to populate combo base prices
         try {
-          const res = await fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
+          const res = await authFetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" });
           if (res.ok) {
             const comboTypes = await res.json();
             const updated: Record<string, Product> = { ...defaultComboProducts };
@@ -160,6 +171,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
                   category: "combos",
                   image: updated[key]?.image ?? "",
                 };
+              } else {
+                // Log error if base price is invalid
+                console.error(`Invalid base price for combo ${ct.name}: ${ct.base_price}`);
               }
             });
             setComboProductsState(updated);
@@ -197,11 +211,19 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
+  const [orderId, setOrderId] = useState<number | undefined>(undefined);
   const [showUpsell, setShowUpsell] = useState(true);
   const [pointsEarned, setPointsEarned] = useState(0);
   const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [processingOrder, setProcessingOrder] = useState(false);
+
+  // Upsell state tracking - track which upsell types have been shown
+  const [shownUpsells, setShownUpsells] = useState<Set<string>>(new Set());
+  const [currentUpgradeOptions, setCurrentUpgradeOptions] = useState<UpgradeOption[]>([]);
+  const [isALaCarteUpsell, setIsALaCarteUpsell] = useState(false);
+  const [itemToReplace, setItemToReplace] = useState<{ index: number; originalItem: CartItem } | null>(null);
+  const [prePopulateData, setPrePopulateData] = useState<{ sides?: Product[]; entrees?: Product[] } | null>(null);
 
   // Inactivity modal state
   const [showInactivityModal, setShowInactivityModal] = useState(false);
@@ -210,17 +232,95 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   // Store timeout IDs for cleanup
   const [redirectTimeoutId, setRedirectTimeoutId] = useState<NodeJS.Timeout | null>(null);
   const [statusTimeoutId, setStatusTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const loginIdleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [loginEngaged, setLoginEngaged] = useState(false);
 
   const resetAccessibilityAndLanguage = useCallback(() => {
     resetToDefaults();
+    resetTTSToDefaults();
     localStorage.setItem("kiosk-language", "en");
     setLanguage("en");
-  }, [resetToDefaults, setLanguage]);
+  }, [resetToDefaults, resetTTSToDefaults, setLanguage]);
 
   const navigateToGateway = useCallback(() => {
     resetAccessibilityAndLanguage();
     onBackToGateway();
   }, [resetAccessibilityAndLanguage, onBackToGateway]);
+
+  const clearLoginIdleTimeout = useCallback(() => {
+    if (loginIdleTimeoutRef.current) {
+      clearTimeout(loginIdleTimeoutRef.current);
+      loginIdleTimeoutRef.current = null;
+    }
+  }, []);
+
+  const clearRedirectTimeout = useCallback(() => {
+    if (redirectTimeoutId) {
+      clearTimeout(redirectTimeoutId);
+      setRedirectTimeoutId(null);
+    }
+  }, [redirectTimeoutId]);
+
+  const handleSuccessRedirect = useCallback(async () => {
+    clearRedirectTimeout();
+    clearLoginIdleTimeout();
+    setLoginEngaged(false);
+
+    setCart([]);
+    setShowUpsell(true);
+    setShownUpsells(new Set());
+    setSuccessOpen(false);
+
+    const currentCustomer = customerRef.current;
+    if (currentCustomer) {
+      await logout();
+    }
+
+    navigateToGateway();
+  }, [clearRedirectTimeout, clearLoginIdleTimeout, logout, navigateToGateway]);
+
+  const scheduleLoginIdleTimeout = useCallback(() => {
+    if (!successOpen) return;
+    clearLoginIdleTimeout();
+    const timeout = setTimeout(() => {
+      console.log(`[KioskFlowManager] ${LOGIN_IDLE_DURATION_MS/1000} second login idle timeout on success screen - redirecting to home and logging off`);
+      handleSuccessRedirect();
+    }, LOGIN_IDLE_DURATION_MS);
+    loginIdleTimeoutRef.current = timeout;
+  }, [successOpen, clearLoginIdleTimeout, handleSuccessRedirect]);
+
+  const startSuccessRedirectTimer = useCallback((durationMs: number) => {
+    clearRedirectTimeout();
+    const timeout = setTimeout(() => {
+      console.log(`[KioskFlowManager] ${durationMs/1000} second timeout on success screen - redirecting to home and logging off`);
+      handleSuccessRedirect();
+    }, durationMs);
+    setRedirectTimeoutId(timeout);
+  }, [clearRedirectTimeout, handleSuccessRedirect]);
+
+  const handleSuccessLoginActivity = useCallback(() => {
+    if (!successOpen) return;
+    if (!loginEngaged) {
+      setLoginEngaged(true);
+      clearRedirectTimeout();
+    }
+    scheduleLoginIdleTimeout();
+  }, [successOpen, loginEngaged, clearRedirectTimeout, scheduleLoginIdleTimeout]);
+
+  const handleLoginFlowComplete = useCallback(() => {
+    if (!successOpen) return;
+    setLoginEngaged(false);
+    clearLoginIdleTimeout();
+    const duration = customerRef.current ? 12000 : 25000;
+    startSuccessRedirectTimer(duration);
+  }, [successOpen, clearLoginIdleTimeout, startSuccessRedirectTimer]);
+
+  useEffect(() => {
+    if (successOpen && !loginEngaged && !redirectTimeoutId) {
+      const duration = customer ? 12000 : 25000;
+      startSuccessRedirectTimer(duration);
+    }
+  }, [successOpen, loginEngaged, redirectTimeoutId, startSuccessRedirectTimer, customer]);
 
   // Clear any pending timeouts when their ids change and on unmount
   useEffect(() => {
@@ -234,6 +334,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       if (inactivityTimeoutRefVar.current) {
         clearTimeout(inactivityTimeoutRefVar.current);
       }
+      if (loginIdleTimeoutRef.current) {
+        clearTimeout(loginIdleTimeoutRef.current);
+      }
     };
   }, [redirectTimeoutId, statusTimeoutId]);
 
@@ -241,6 +344,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   useEffect(() => {
     setCart([]);
     setShowUpsell(true);
+    setShownUpsells(new Set()); // Reset shown upsells on mount
     setBuildItemOpen(false);
     setCartOpen(false);
     setUpsellOpen(false);
@@ -274,10 +378,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         clearTimeout(inactivityTimeoutRefVar.current);
       }
 
-      // Set new timeout for 20 seconds
+      // Set new timeout for 60 seconds
       const timeout = setTimeout(() => {
         setShowInactivityModal(true);
-      }, 20000); // 20 seconds
+      }, 60000); // 60 seconds
 
       inactivityTimeoutRefVar.current = timeout;
     };
@@ -316,6 +420,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(statusTimeoutId);
       setStatusTimeoutId(null);
     }
+    clearLoginIdleTimeout();
+    setLoginEngaged(false);
 
     // Close modal
     setShowInactivityModal(false);
@@ -323,6 +429,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     // Clear the cart
     setCart([]);
     setShowUpsell(true);
+    setShownUpsells(new Set()); // Reset shown upsells on timeout
     setBuildItemOpen(false);
     setCartOpen(false);
     setUpsellOpen(false);
@@ -347,10 +454,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(inactivityTimeoutRefVar.current);
     }
 
-    // Set new timeout for 20 seconds
+    // Set new timeout for 60 seconds
     const timeout = setTimeout(() => {
       setShowInactivityModal(true);
-    }, 20000);
+    }, 60000);
 
     inactivityTimeoutRefVar.current = timeout;
   };
@@ -380,14 +487,119 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         }
 
         const newCart = [...prev, { ...item, quantity: incomingQty }];
-        if (prev.length === 0 && showUpsell && item.product.category === "combos") {
-          setTimeout(() => setUpsellOpen(true), 100);
+
+        // Determine if we should show an upsell
+        const shouldTriggerUpsell = prev.length === 0 || (prev.length > 0 && !isComboItem);
+
+        if (shouldTriggerUpsell) {
+          const upgradeOptions = determineUpgradeOptions(item);
+          if (upgradeOptions.length > 0) {
+            setTimeout(() => {
+              setCurrentUpgradeOptions(upgradeOptions);
+              setIsALaCarteUpsell(!isComboItem);
+              setItemToReplace({ index: newCart.length - 1, originalItem: item });
+              setUpsellOpen(true);
+            }, 100);
+          }
         }
+
         return newCart;
       });
     },
-    [showUpsell]
+    []
   );
+
+  // Function to determine upgrade options based on the item added
+  const determineUpgradeOptions = (item: CartItem): UpgradeOption[] => {
+    const category = item.product.category;
+    const productName = item.product.name.toLowerCase();
+
+    // Bowl → Plate or Bigger Plate
+    if (category === "combos" && productName.includes("bowl")) {
+      const upsellKey = "bowl-upgrade";
+      if (shownUpsells.has(upsellKey)) return [];
+
+      setShownUpsells(prev => new Set(prev).add(upsellKey));
+
+      const platePrice = comboProductsState["plate"]?.price || 10.10;
+      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 11.70;
+      const bowlPrice = item.product.price;
+
+      return [
+        {
+          comboType: "plate",
+          name: "Plate",
+          description: "1 Side & 2 Entrees",
+          price: platePrice,
+          image: comboProductsState["plate"]?.image || "",
+          priceDifference: platePrice - bowlPrice
+        },
+        {
+          comboType: "bigger-plate",
+          name: "Bigger Plate",
+          description: "1 Side & 3 Entrees",
+          price: biggerPlatePrice,
+          image: comboProductsState["bigger-plate"]?.image || "",
+          priceDifference: biggerPlatePrice - bowlPrice
+        }
+      ];
+    }
+
+    // Plate → Bigger Plate
+    if (category === "combos" && productName.includes("plate") && !productName.includes("bigger")) {
+      const upsellKey = "plate-upgrade";
+      if (shownUpsells.has(upsellKey)) return [];
+
+      setShownUpsells(prev => new Set(prev).add(upsellKey));
+
+      const biggerPlatePrice = comboProductsState["bigger-plate"]?.price || 11.70;
+      const platePrice = item.product.price;
+
+      return [
+        {
+          comboType: "bigger-plate",
+          name: "Bigger Plate",
+          description: "1 Side & 3 Entrees",
+          price: biggerPlatePrice,
+          image: comboProductsState["bigger-plate"]?.image || "",
+          priceDifference: biggerPlatePrice - platePrice
+        }
+      ];
+    }
+
+    // À la carte side or entree → Bowl or Plate
+    if (category === "side" || category === "entree") {
+      const upsellKey = "alacarte-upgrade";
+      if (shownUpsells.has(upsellKey)) return [];
+
+      setShownUpsells(prev => new Set(prev).add(upsellKey));
+
+      const bowlPrice = comboProductsState["bowl"]?.price || 8.50;
+      const platePrice = comboProductsState["plate"]?.price || 10.10;
+      const alaCartePrice = item.product.price;
+
+      return [
+        {
+          comboType: "bowl",
+          name: "Bowl",
+          description: "1 Side & 1 Entree",
+          price: bowlPrice,
+          image: comboProductsState["bowl"]?.image || "",
+          priceDifference: bowlPrice - alaCartePrice
+        },
+        {
+          comboType: "plate",
+          name: "Plate",
+          description: "1 Side & 2 Entrees",
+          price: platePrice,
+          image: comboProductsState["plate"]?.image || "",
+          priceDifference: platePrice - alaCartePrice
+        }
+      ];
+    }
+
+    return [];
+  };
 
   const isQuickAddCategory = (category: string): category is QuickAddCategory =>
     QUICK_ADD_CATEGORIES.includes(category as QuickAddCategory);
@@ -419,16 +631,19 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     }
 
     // Calculate price with premium charges
-    const premiumCount = selections.entrees.filter(isPremiumMenuItem).length;
-    const actualPrice = baseProduct.price + premiumCount * 1.3;
+    const actualPrice = calculateComboPrice(baseProduct.price, selections.entrees);
 
     const comboWithPrice = { ...baseProduct, price: actualPrice };
+
+    // Get sides
+    const sidesArray = selections.sides || (selections.side ? [selections.side] : []);
 
     const newItem: CartItem = {
       product: comboWithPrice,
       quantity: selections.quantity,
       comboSelections: {
-        side: selections.side || null,
+        side: sidesArray[0] || null, // Keep for backward compatibility
+        sides: sidesArray, // Include all sides for Half & Half support
         entrees: selections.entrees
       } as CashierComboSelection
     };
@@ -436,10 +651,11 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     addItemToCart(newItem);
     toast.success(translateDynamicString("Added to cart!", currentLang));
     setBuildItemOpen(false);
+    setPrePopulateData(null); // Clear pre-population data after adding to cart
   };
 
-  const handleQuickAddProduct = (product: Product) => {
-    addItemToCart({ product, quantity: 1 });
+  const handleQuickAddProduct = (product: Product, quantity: number) => {
+    addItemToCart({ product, quantity });
     toast.success(translateDynamicString("Added to cart!", currentLang));
   };
 
@@ -465,9 +681,58 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setUpsellOpen(false);
   };
 
+  const handleUpgradeCombo = (comboType: "bowl" | "plate" | "bigger-plate") => {
+    if (!itemToReplace) {
+      setUpsellOpen(false);
+      return;
+    }
+
+    const { index, originalItem } = itemToReplace;
+
+    // If upgrading from à la carte, we need to open the BuildItemSheet with pre-populated item
+    if (isALaCarteUpsell) {
+      // Remove the à la carte item from cart
+      setCart(prev => prev.filter((_, i) => i !== index));
+
+      // Pre-populate based on whether it's a side or entree
+      const category = originalItem.product.category;
+      if (category === "side") {
+        setPrePopulateData({ sides: [originalItem.product], entrees: [] });
+      } else if (category === "entree") {
+        setPrePopulateData({ sides: [], entrees: [originalItem.product] });
+      }
+
+      // Set the combo type and open builder with pre-population
+      setCurrentComboType(comboType);
+      setUpsellOpen(false);
+      setBuildItemOpen(true);
+    } else {
+      // Upgrading from one combo to another - replace the item
+      const baseProduct = comboProductsState[comboType];
+      if (!baseProduct) return;
+
+      // Keep the original selections if upgrading Bowl → Plate or Plate → Bigger Plate
+      const originalSelections = originalItem.comboSelections as any;
+      const originalSides = originalSelections?.sides || (originalSelections?.side ? [originalSelections.side] : []);
+      const originalEntrees = originalSelections?.entrees || [];
+
+      // Pre-populate with existing selections
+      setPrePopulateData({ sides: originalSides, entrees: originalEntrees });
+
+      // Remove the original combo and open BuildItemSheet for the upgraded one
+      setCart(prev => prev.filter((_, i) => i !== index));
+      setCurrentComboType(comboType);
+      setUpsellOpen(false);
+      setBuildItemOpen(true);
+    }
+
+    // Clear the item to replace
+    setItemToReplace(null);
+  };
+
   const handleSkipUpsell = () => {
-    setShowUpsell(false);
     setUpsellOpen(false);
+    setItemToReplace(null);
   };
 
   const handleViewCart = () => {
@@ -492,7 +757,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setCheckoutOpen(true);
   };
 
-  const handleCompleteCheckout = async (paymentMethod: string, email?: string) => {
+  const handleCompleteCheckout = async (paymentMethod: string, email?: string, orderType?: "dine-in" | "to-go") => {
     if (processingOrder) {
       toast.info(translateDynamicString("Processing order...", currentLang));
       return;
@@ -505,7 +770,14 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     try {
       // Calculate the total with tax (matching CheckoutSheet calculation)
       // IMPORTANT: Points should ONLY be calculated from subtotal, not including tip
-      const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+      const subtotal = cart.reduce((sum, item) => {
+        const itemPrice = item.product.price * item.quantity;
+        if (isNaN(itemPrice)) {
+          console.error('NaN price detected for item:', item.product.name, item.product.price);
+          return sum; // Skip this item to prevent NaN contamination
+        }
+        return sum + itemPrice;
+      }, 0);
       const tax = subtotal * 0.0825;
       const finalTotal = subtotal + tax;
 
@@ -516,25 +788,36 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
         if (isCombo && item.comboSelections) {
           const sides = (item.comboSelections as any).sides ?? ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
+          // Determine if this is a half-and-half order (2 different sides for a single-side combo)
+          const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
+          // Bowl, Plate, Bigger Plate have num_sides=1, so 2 sides means half-and-half
+          const isHalfAndHalf = sides.length === 2 && comboTypeId !== 4; // combo 4 is Family Meal with 2 full sides
           const comboItems = [
-            ...sides.map((s: any) => ({ menu_item_id: Number(String(s.id).replace(/\D/g, "")), quantity: 1 })),
+            ...sides.map((s: any) => ({
+              menu_item_id: Number(String(s.id).replace(/\D/g, "")),
+              quantity: 1,
+              is_half_portion: isHalfAndHalf
+            })),
             ...(item.comboSelections as any).entrees.map((e: any) => ({ menu_item_id: Number(String(e.id).replace(/\D/g, "")), quantity: 1 }))
           ];
-          const comboTypeId = Number((String(item.product.id).match(/\d+/)?.[0]) ?? 1);
 
           // Push once per combo quantity to keep pricing consistent with backend combo handling
           for (let i = 0; i < quantity; i++) {
             items.push({ combo_type_id: comboTypeId, combo_items: comboItems });
           }
-        } else {
+        } else if (!isCombo) {
+          // Only add standalone items for non-combo products
           items.push({
             menu_item_id: Number(String(item.product.id).replace(/\D/g, "")),
             qty: quantity
           });
+        } else {
+          // Skip combos without proper selections (shouldn't happen but prevents incorrect data)
+          console.warn('[KioskFlowManager] Skipping combo without selections:', item.product.name);
         }
       });
 
-      console.log(`[KioskFlowManager] Checkout - Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
+      console.log(`[KioskFlowManager] Checkout - Order Type: ${orderType}, Subtotal: $${subtotal.toFixed(2)}, Tax: $${tax.toFixed(2)}, Final Total: $${finalTotal.toFixed(2)}`);
       console.log(`[KioskFlowManager] Checkout - Cart items:`, JSON.stringify(cart, null, 2));
       console.log(`[KioskFlowManager] Checkout - Formatted items:`, JSON.stringify(items, null, 2));
       if (email) {
@@ -547,11 +830,13 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         credentials: "include",
         body: JSON.stringify({
           items,
+          order_type: orderType === "dine-in" ? 1 : 2,
           customer_id: customer?.id,
           total_price: finalTotal,
           tip_amount: tip,
           subtotal_for_points: subtotal,
-          receipt_email: email
+          receipt_email: email,
+          payment_method: paymentMethod
         })
       });
 
@@ -562,6 +847,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       const earned = data.points_earned || Math.round(subtotal * 100 || 0);
 
       setOrderNumber(newOrderNumber);
+      setOrderId(data.order_id);
       setPointsEarned(earned);
       setCheckoutOpen(false);
       setSuccessOpen(true);
@@ -575,21 +861,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }
 
       console.log(`[KioskFlowManager] Order success! Points earned: ${earned}`);
-      // Redirect to home after 7 seconds
-      const redirectTimeout = setTimeout(async () => {
-        console.log(`[KioskFlowManager] 7 second timeout on success screen - redirecting to home and logging off`);
-        setCart([]);
-        setShowUpsell(true);
-        setSuccessOpen(false);
-
-        // Logout customer and redirect to idle page
-        if (customer) {
-          await logout();
-        }
-        // Return kiosk to gateway with default accessibility/accessibility
-        navigateToGateway();
-      }, 7000); // 7 seconds
-      setRedirectTimeoutId(redirectTimeout);
+      // Redirect after timeout: 25 seconds for guests (to allow login), 12 seconds for logged-in users
+      const timeoutDuration = customer ? 12000 : 25000;
+      startSuccessRedirectTimer(timeoutDuration);
 
       if (orderId) {
         const statusTimeout = setTimeout(() => {
@@ -608,18 +882,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       setCheckoutOpen(false);
       setSuccessOpen(true);
 
-      const redirectTimeout = setTimeout(async () => {
-        setCart([]);
-        setShowUpsell(true);
-        setSuccessOpen(false);
-
-        // Logout customer and redirect to idle page
-        if (customer) {
-          await logout();
-        }
-        navigateToGateway();
-      }, 7000); // 7 seconds
-      setRedirectTimeoutId(redirectTimeout);
+      const timeoutDuration = textToSpeechEnabled ? 12000 : 7000;
+      startSuccessRedirectTimer(timeoutDuration);
     }
     finally {
       setProcessingOrder(false);
@@ -637,9 +901,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(statusTimeoutId);
       setStatusTimeoutId(null);
     }
+    clearLoginIdleTimeout();
+    setLoginEngaged(false);
 
     setCart([]);
     setShowUpsell(true);
+    setShownUpsells(new Set()); // Reset shown upsells for new order
     setSuccessOpen(false);
 
     // Logout customer after order completion (simulating real kiosk)
@@ -657,7 +924,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
   return (
     <div className={`kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
-      <KioskHomePage
+      <KioskMenuPage
         cart={cart}
         onSelectCategory={handleSelectCategory}
         onViewCart={handleViewCart}
@@ -669,9 +936,14 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         <BuildItemSheet
           key={`build-${currentLang}`}
           open={buildItemOpen}
-          onClose={() => setBuildItemOpen(false)}
+          onClose={() => {
+            setBuildItemOpen(false);
+            setPrePopulateData(null); // Clear pre-population when closing
+          }}
           comboType={currentComboType}
           onAddToCart={handleAddComboToCart}
+          prePopulatedSides={prePopulateData?.sides}
+          prePopulatedEntrees={prePopulateData?.entrees}
         />
       )}
 
@@ -701,8 +973,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       <UpsellSheet
         key={`upsell-${currentLang}`}
         open={upsellOpen}
-        onAddBundle={handleAddBundle}
+        onUpgrade={handleUpgradeCombo}
         onSkip={handleSkipUpsell}
+        upgradeOptions={currentUpgradeOptions}
+        isALaCarte={isALaCarteUpsell}
       />
 
       {/* Checkout Sheet */}
@@ -724,9 +998,13 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         open={successOpen}
         onClose={handleStartNewOrder}
         orderNumber={orderNumber}
+        orderId={orderId}
         estimatedTime={15}
         customerName={customer?.full_name.split(" ")[0]}
         pointsEarned={pointsEarned}
+        onLoginActivity={handleSuccessLoginActivity}
+        onLoginFlowComplete={handleLoginFlowComplete}
+        onFinish={handleSuccessRedirect}
       />
 
       {/* Inactivity Modal */}

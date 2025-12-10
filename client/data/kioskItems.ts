@@ -1,12 +1,10 @@
 import { Product } from "@/components/ProductCard";
 import { getMenuItemImage } from "../utils/menuImages";
 import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
+import { isPremiumItem } from "@/utils/premiumCalculations";
 
-export type QuickAddCategory =
-  | "sides"
-  | "appetizers"
-  | "drinks"
-  | "entrees";
+export type QuickAddCategory = "sides" | "appetizers" | "drinks" | "entrees";
 
 /**
  * Menu item as returned from the backend service.
@@ -22,18 +20,14 @@ interface MenuItem {
   price: number;
   /** Whether the item is available to order. */
   availability: boolean;
-  /** Start date when the item becomes available. */
-  start_date: string;
-  /** End date when the item should be retired. */
-  end_date: string;
+  is_seasonal: boolean;
+  is_premium?: boolean;
+  premium_charge?: number;
+  image_url?: string;
 }
 
-const PREMIUM_ENTREE_NAMES = new Set(["honey walnut shrimp"]);
-
-export function isPremiumMenuItem(item: { name?: string }) {
-  const name = item.name?.trim().toLowerCase();
-  return name ? PREMIUM_ENTREE_NAMES.has(name) : false;
-}
+// Re-export isPremiumItem from premiumCalculations for backwards compatibility
+export const isPremiumMenuItem = isPremiumItem;
 
 // Cache for menu items
 let menuItemsCache: MenuItem[] | null = null;
@@ -49,7 +43,7 @@ export async function fetchMenuItems(): Promise<MenuItem[]> {
   }
 
   try {
-    const response = await fetch(API_ENDPOINTS.MENU.ALL, {
+    const response = await authFetch(API_ENDPOINTS.MENU.ALL, {
       credentials: "include",
     });
     if (!response.ok) {
@@ -118,15 +112,31 @@ function menuItemToProduct(item: MenuItem): Product {
     "Bottled Water": "Purified 16.9oz bottled water",
   };
 
+  // Validate price to prevent NaN propagation
+  // Support numeric strings coming from API and guard against NaN
+  const parsedPrice =
+    typeof item.price === "string" ? parseFloat(item.price) : item.price;
+  const validPrice = Number.isFinite(parsedPrice) ? parsedPrice : 0;
+
+  const parsedPremiumCharge =
+    typeof item.premium_charge === "string"
+      ? parseFloat(item.premium_charge)
+      : item.premium_charge;
+  const validPremiumCharge = Number.isFinite(parsedPremiumCharge)
+    ? parsedPremiumCharge
+    : 1.5;
+
   return {
     id: item.id.toString(),
     name: item.name,
     description: descriptions[item.name] || `${item.category} item`,
-    price: item.price,
+    price: validPrice,
     category: categoryMap[item.category] || item.category,
-    image: getMenuItemImage(item.name),
+    image: item.image_url || getMenuItemImage(item.name, item.category),
     availability: item.availability,
-    premium: isPremiumMenuItem(item),
+    is_seasonal: item.is_seasonal,
+    is_premium: item.is_premium || false,
+    premium_charge: validPremiumCharge,
   };
 }
 
@@ -315,6 +325,6 @@ export const FAMILY_MEAL_ITEMS: Product[] = [
     price: 38.0,
     category: "family",
     image:
-      "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160",
+      "https://olo-images-live.imgix.net/9e/9edbbda5f34b4658a72a72e47cbc5137.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=39bd15bddc7d4d03087e50b409c042ce",
   },
 ];

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 
 /**
  * Customer profile persisted in context.
@@ -42,7 +43,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      await fetch(API_ENDPOINTS.CUSTOMER.LOGOUT, {
+      await authFetch(API_ENDPOINTS.CUSTOMER.LOGOUT, {
         method: "POST",
         credentials: "include",
       });

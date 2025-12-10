@@ -1,27 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { ItemCard } from "./ItemCard";
+import { QuantityStepper } from "./QuantityStepper";
 import { Product } from "@/components/ProductCard";
 import { isPremiumMenuItem } from "@/data/kioskItems";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAccessibility } from "@/contexts/AccessibilityContext";
-import { translatePage } from "@/utils/translate";
-
-const textMap: Record<string, Record<string, string>> = {
-  "Tap an item to add it to your cart": {
-    es: "Toca un artículo para agregarlo a tu carrito",
-    fr: "Touchez un article pour l'ajouter à votre panier",
-    zh: "点击商品加入购物车",
-  },
-  Close: { es: "Cerrar", fr: "Fermer", zh: "关闭" },
-  Cancel: { es: "Cancelar", fr: "Annuler", zh: "取消" },
-};
-
-function translate(text: string, lang: string) {
-  if (lang === "en") return text;
-  return textMap[text]?.[lang] || text;
-}
+import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
+import { translatePage, getTranslatedText } from "@/utils/translate";
 
 interface QuickAddSheetProps {
   open: boolean;
@@ -30,7 +17,7 @@ interface QuickAddSheetProps {
   products: Product[];
   loading?: boolean;
   onClose: () => void;
-  onSelectProduct: (product: Product) => void;
+  onSelectProduct: (product: Product, quantity: number) => void;
 }
 
 export function QuickAddSheet({
@@ -44,6 +31,16 @@ export function QuickAddSheet({
 }: QuickAddSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
+
+  // Track selected product and quantity
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [quantity, setQuantity] = useState(1);
+
+  // Track click state for TTS double-click behavior
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+
   const accessibilityClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -52,13 +49,102 @@ export function QuickAddSheet({
   ].filter(Boolean).join(" ");
 
   useEffect(() => {
-    if (!open || loading || currentLang === "en") return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in QuickAddSheet:", err);
+    if (open && textToSpeechEnabled) {
+      Promise.all([
+        getTranslatedText(title, currentLang),
+        subtitle ? getTranslatedText(subtitle, currentLang) : Promise.resolve("")
+      ]).then(([translatedTitle, translatedSubtitle]) => {
+        speak(`${translatedTitle}. ${translatedSubtitle || ""}`, true, currentLang);
+      });
     }
+  }, [open, textToSpeechEnabled, title, subtitle, speak, currentLang]);
+
+  // Handle product selection with TTS double-click support
+  const handleProductClick = (product: Product) => {
+    // If TTS is disabled, select item immediately
+    if (!textToSpeechEnabled) {
+      setSelectedProduct(product);
+      setQuantity(1); // Reset quantity when selecting a new item
+      return;
+    }
+
+    // TTS is enabled: implement double-click behavior
+    const itemKey = `product-${product.id}`;
+    const currentCount = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = currentCount + 1;
+
+    if (clickCountRef.current[itemKey] === 1) {
+      if (currentLang === "en") {
+        speak(product.name, true, currentLang);
+      } else {
+        getTranslatedText(product.name, currentLang).then(translatedName => {
+          console.log(`[QuickAddSheet] Speaking product: "${product.name}" -> "${translatedName}" in ${currentLang}`);
+          speak(translatedName, true, currentLang);
+        });
+      }
+
+      // Clear any existing timeout for this item
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+
+      // Set timeout to reset click count
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (clickCountRef.current[itemKey] === 2) {
+      // Second click: select the item
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      setSelectedProduct(product);
+      setQuantity(1); // Reset quantity when selecting a new item
+    }
+  };
+
+  // Handle adding selected product to cart
+  const handleAddToCart = () => {
+    if (selectedProduct) {
+      onSelectProduct(selectedProduct, quantity);
+      setSelectedProduct(null);
+      setQuantity(1);
+    }
+  };
+
+  // Reset state when sheet closes
+  useEffect(() => {
+    if (!open) {
+      setSelectedProduct(null);
+      setQuantity(1);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || loading || currentLang === "en") return;
+    // Add delay to ensure DOM is rendered before translating
+    const timeoutId = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in QuickAddSheet:", err);
+      }
+    }, 150);
+    return () => clearTimeout(timeoutId);
   }, [open, loading, currentLang, products]);
+
+  // Re-translate when a product is selected
+  useEffect(() => {
+    if (!open || currentLang === "en" || !selectedProduct) return;
+    const timeoutId = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage after selection:", err);
+      }
+    }, 50);
+    return () => clearTimeout(timeoutId);
+  }, [selectedProduct, currentLang, open]);
 
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
@@ -75,8 +161,8 @@ export function QuickAddSheet({
               {subtitle}
             </DialogDescription>
           )}
-          <p className="text-xs text-muted-foreground mt-2">
-            {translate("Tap an item to add it to your cart", currentLang)}
+          <p className="text-xs text-muted-foreground mt-2" data-i18n>
+            Tap an item to select it, then choose quantity
           </p>
         </DialogHeader>
 
@@ -91,31 +177,51 @@ export function QuickAddSheet({
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-                {products.map((product) => (
-                  <ItemCard
-                    key={product.id}
-                    name={product.name}
-                    image={product.image}
-                    displayName={product.name}
-                    price={Number((product as any).price ?? NaN)}
-                    premium={isPremiumMenuItem(product)}
-                    onClick={() => onSelectProduct(product)}
-                  />
-                ))}
+                {products.map((product) => {
+                  return (
+                    <ItemCard
+                      key={product.id}
+                      name={product.name}
+                      image={product.image}
+                      displayName={product.name}
+                      price={Number((product as any).price ?? NaN)}
+                      premium={isPremiumMenuItem(product)}
+                      premium_charge={product.premium_charge}
+                      selected={selectedProduct?.id === product.id}
+                      onClick={() => handleProductClick(product)}
+                    />
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
 
-        <div className="border-t p-2 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)] flex flex-wrap items-center gap-2">
+        <div className="border-t p-2 bg-card shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.1)] flex flex-wrap items-center justify-between gap-2">
           <Button
             variant="outline"
             size="sm"
             className="h-10 px-4 text-sm"
             onClick={onClose}
           >
-            {translate("Close", currentLang)}
+            <span data-i18n>Close</span>
           </Button>
+
+          {selectedProduct && (
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium" data-i18n>Quantity</span>:
+                <QuantityStepper value={quantity} onChange={setQuantity} min={1} max={10} />
+              </div>
+              <Button
+                size="sm"
+                className="h-10 px-6 text-sm shadow-lg bg-gradient-to-r from-[#C8102E] to-[#A00E25] hover:from-[#A00E25] hover:to-[#C8102E] text-white"
+                onClick={handleAddToCart}
+              >
+                <span data-i18n>Add to Cart</span>
+              </Button>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
