@@ -388,6 +388,7 @@ export function EmployeeManagement({
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="manager">Manager</SelectItem>
                   <SelectItem value="cashier">Cashier</SelectItem>
+                  <SelectItem value="cook">Cook</SelectItem>
                 </SelectContent>
               </Select>
             </div>
