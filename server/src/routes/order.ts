@@ -445,7 +445,8 @@ router.get("/search", async (req, res) => {
 
     // Filter by status
     if (status) {
-      query += ` AND o.order_status = $${paramIndex}`;
+      // Case-insensitive match so "complete", "Completed", etc. all work
+      query += ` AND LOWER(o.order_status) = LOWER($${paramIndex})`;
       params.push(status);
       paramIndex++;
     }

@@ -30,14 +30,13 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Eye, Edit } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
 import { Order } from "./manager/types";
 import { ZReportDialog } from "./manager/ZReportDialog";
 import { ProductUseDialog } from "./manager/ProductUseDialog";
-import { TopItemsDialog } from "./manager/TopItemsDialog";
 import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
@@ -76,7 +75,7 @@ export function ManagerDashboard({
   const [dateTo, setDateTo] = useState(formatDate(today));
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'topitems' | 'restockreport' | 'restockhistory'>('orders');
+  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
   const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
@@ -87,7 +86,6 @@ export function ManagerDashboard({
   const [xReportData, setXReportData] = useState<XReport[]>([]);
   const [zReportData, setZReportData] = useState<XReport[]>([]);
   const [productUseData, setProductUseData] = useState<ProductUse[]>([]);
-  const [topItemsData, setTopItemsData] = useState<TopItems[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [restockReport, setRestockReport] = useState<Inventory[]>([]);
@@ -420,27 +418,6 @@ export function ManagerDashboard({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch product usage');
       console.error('[ManagerDashboard] Error fetching product usage:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const fetchTopItems = async () => {
-    console.log('[ManagerDashboard] Fetching top items...');
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await authFetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
-        credentials: 'include',
-      });
-      if (!response.ok) throw new Error('Failed to fetch top items');
-      const data = await response.json();
-      console.log('[ManagerDashboard] Top items data:', data.length, 'items');
-      setTopItemsData(data);
-      setActiveReport('topitems');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch top items');
-      console.error('[ManagerDashboard] Error fetching top items:', err);
     } finally {
       setIsLoading(false);
     }
@@ -918,14 +895,6 @@ export function ManagerDashboard({
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
-                  onClick={fetchTopItems}
-                  disabled={isLoading}
-                >
-                  Top Items
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-9 px-3 text-sm"
                   onClick={handleXReportOpen}
                   disabled={isLoading}
                 >
@@ -1090,8 +1059,9 @@ export function ManagerDashboard({
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead>Item ID</TableHead>
+                              <TableHead className="w-16">Rank</TableHead>
                               <TableHead>Item Name</TableHead>
+                              <TableHead>Item ID</TableHead>
                               <TableHead>Category</TableHead>
                               <TableHead className="text-right">Quantity Sold</TableHead>
                             </TableRow>
@@ -1105,16 +1075,17 @@ export function ManagerDashboard({
                               </TableRow>
                             ) : (
                               <>
-                                {salesByItem.map((item) => (
+                                {salesByItem.map((item, index) => (
                                   <TableRow key={item.item_id}>
-                                    <TableCell>{item.item_id}</TableCell>
+                                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
                                     <TableCell>{item.item_name}</TableCell>
+                                    <TableCell>{item.item_id}</TableCell>
                                     <TableCell className="capitalize">{item.category}</TableCell>
                                     <TableCell className="text-right">{item.qty_sold}</TableCell>
                                   </TableRow>
                                 ))}
                                 <TableRow className="border-t-2 font-semibold">
-                                  <TableCell colSpan={3}>Total Items Sold</TableCell>
+                                  <TableCell colSpan={4}>Total Items Sold</TableCell>
                                   <TableCell className="text-right">
                                     {salesByItem.reduce((sum, item) => sum + Number(item.qty_sold), 0)}
                                   </TableCell>
@@ -1254,14 +1225,6 @@ export function ManagerDashboard({
                   onClose={() => setActiveReport('orders')}
                 />
 
-                <TopItemsDialog
-                  isActive={activeReport === 'topitems'}
-                  topItemsData={topItemsData}
-                  dateFrom={dateFrom}
-                  dateTo={dateTo}
-                  isLoading={isLoading}
-                  onClose={() => setActiveReport('orders')}
-                />
               </div>
             </div>
           </TabsContent>
