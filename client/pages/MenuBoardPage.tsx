@@ -123,23 +123,23 @@ export function MenuBoardPage() {
     <div className="h-screen bg-white text-[#333] font-sans flex flex-col overflow-hidden">
       {/* Header */}
       <header className="bg-[#D12030] p-1.5 shadow-md shrink-0">
-        <div className="max-w-[1600px] mx-auto flex justify-start items-center">
+        <div className="mx-auto flex justify-start items-center px-4">
           <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl"><img src={pandaLogo} alt="Panda Express Logo" className="w-12 h-12 rounded-full object-cover" /></div>
         </div>
       </header>      {/* Main Content */}
       <main className="flex-1 p-1.5 overflow-hidden">
-        <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-1.5 h-full">
+        <div className="mx-auto grid grid-cols-1 lg:grid-cols-12 gap-1.5 h-full px-4">
 
-          {/* Left Column (2 cols) */}
-          <div className="lg:col-span-2 flex flex-col gap-1.5 h-full">
+          {/* Left Column (3 cols) */}
+          <div className="lg:col-span-3 flex flex-col gap-2 h-full">
             {/* Pick Your Meal */}
-            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm flex-[3] flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm flex-[2.2] flex flex-col min-h-0">
               <h2 className="text-[#D12030] font-bold text-base mb-1 uppercase tracking-wide border-b pb-0.5 shrink-0">Pick Your Meal</h2>
-              <div className="flex-1 flex flex-col justify-evenly">
+              <div className="flex-1 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="shrink-0">
-                      <img src={bowlIcon} alt="Bowl" className="w-12 h-12 object-contain" />
+                      <img src={bowlIcon} alt="Bowl" className="w-10 h-10 object-contain" />
                     </div>
                     <div>
                       <h3 className="font-bold text-[#D12030] text-base leading-none">BOWL</h3>
@@ -151,7 +151,7 @@ export function MenuBoardPage() {
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="shrink-0">
-                      <img src={plateIcon} alt="Plate" className="w-12 h-12 object-contain" />
+                      <img src={plateIcon} alt="Plate" className="w-10 h-10 object-contain" />
                     </div>
                     <div>
                       <h3 className="font-bold text-[#D12030] text-base leading-none">PLATE</h3>
@@ -163,7 +163,7 @@ export function MenuBoardPage() {
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="shrink-0">
-                      <img src={biggerPlateIcon} alt="Bigger Plate" className="w-12 h-12 object-contain" />
+                      <img src={biggerPlateIcon} alt="Bigger Plate" className="w-10 h-10 object-contain" />
                     </div>
                     <div>
                       <h3 className="font-bold text-[#D12030] text-base leading-none">BIGGER PLATE</h3>
@@ -183,14 +183,14 @@ export function MenuBoardPage() {
             </div>
 
             {/* Limited Time Only */}
-            <div className="border-2 border-[#A7202D] rounded-xl overflow-hidden shadow-sm flex-[2] flex flex-col min-h-0">
+            <div className="border-2 border-[#A7202D] rounded-xl overflow-hidden shadow-sm flex-[2.8] flex flex-col min-h-0">
               <div className="bg-[#A7202D] text-white text-center py-1 font-bold text-lg uppercase tracking-wider shrink-0 flex items-center justify-center gap-2">
                 Limited Time Only
                 {seasonalItems.length > 1 && (
                   <span className="text-sm font-normal">({currentSeasonalIndex + 1}/{seasonalItems.length})</span>
                 )}
               </div>
-              <div className="p-1.5 flex-1 flex flex-col items-center justify-center text-center bg-white min-h-0">
+              <div className="p-2 flex-1 flex flex-col items-center justify-center text-center bg-white min-h-0">
                 {currentSeasonalItem ? (
                   <>
                     <div className="relative flex-1 w-full flex items-center justify-center min-h-0">
@@ -212,13 +212,13 @@ export function MenuBoardPage() {
             </div>
           </div>
 
-          {/* Middle Column (7 cols) - Entrees */}
-          <div className="lg:col-span-7 border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white h-full flex flex-col overflow-hidden">
+          {/* Middle Column (6 cols) - Entrees */}
+          <div className="lg:col-span-6 border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white h-full flex flex-col overflow-hidden">
             <div className="text-center mb-1 shrink-0">
               <h2 className="text-[#D12030] font-bold text-2xl uppercase tracking-wide mb-0.5">Entrees</h2>
               <p className="text-gray-600 text-sm font-medium">$5.40 À La Carte</p>
             </div>
-            <div className="grid grid-cols-3 gap-x-2 gap-y-1 flex-1 min-h-0 overflow-hidden">
+            <div className="grid grid-cols-3 gap-2 flex-1 min-h-0 overflow-hidden">
               {displayEntrees.slice(0, 9).map(item => (
                 <div key={item.id || item.name} className="flex flex-col items-center text-center group cursor-default h-full min-h-0">
                   <div className="relative mb-0.5 flex-1 w-full flex items-center justify-center min-h-0">
@@ -237,14 +237,14 @@ export function MenuBoardPage() {
           </div>
 
           {/* Right Column (3 cols) - Sides, Appetizers, Drinks */}
-          <div className="lg:col-span-3 flex flex-col gap-1 h-full">
+          <div className="lg:col-span-3 flex flex-col gap-2 h-full">
             {/* Sides */}
-            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm bg-white flex-[1.8] flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[1.5] flex flex-col min-h-0">
               <div className="mb-1 shrink-0">
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Sides</h2>
                 <p className="text-gray-600 font-medium text-sm">$4.60</p>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 flex-1 min-h-0">
+              <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
                 {displaySides.map(item => (
                   <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
@@ -263,12 +263,12 @@ export function MenuBoardPage() {
             </div>
 
             {/* Appetizers */}
-            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm bg-white flex-[1.3] flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[1.5] flex flex-col min-h-0">
               <div className="mb-1 shrink-0">
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Appetizers</h2>
                 <p className="text-gray-600 font-medium text-sm">$2.10</p>
               </div>
-              <div className="grid grid-cols-3 gap-1.5 flex-1 min-h-0">
+              <div className="grid grid-cols-3 gap-2 flex-1 min-h-0">
                 {displayAppetizers.map(item => (
                   <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
@@ -287,7 +287,7 @@ export function MenuBoardPage() {
             </div>
 
             {/* Drinks */}
-            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm bg-white flex-[0.9] flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[1] flex flex-col min-h-0">
               <div className="mb-0.5 shrink-0">
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Drinks</h2>
               </div>
