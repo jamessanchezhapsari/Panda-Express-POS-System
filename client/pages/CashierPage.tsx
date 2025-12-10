@@ -8,12 +8,15 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { ComboBuilder } from "@/components/ComboBuilder";
 import { OrderConfirmationDialog } from "@/components/OrderConfirmationDialog";
+import { OrdersTab } from "@/components/manager/OrdersTab";
 import { Badge } from "@/components/ui/badge";
-import { LogOut } from "lucide-react";
+import { LogOut, History } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { getMenuItemImage } from "../utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
+import { Order as ManagerOrder } from "@/components/manager/types";
 import { calculateComboPrice, countPremiumItems, getPremiumCharge } from "@/utils/premiumCalculations";
 
 const PREMIUM_CHARGE = 1.30;
@@ -63,7 +66,7 @@ interface CashierPageProps {
 export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [comboBuilderOpen, setComboBuilderOpen] = useState(false);
@@ -75,6 +78,11 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [error, setError] = useState<string | null>(null);
   const [processingOrder, setProcessingOrder] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string; orderType?: "dine-in" | "to-go" } | null>(null);
+
+  // Order history state
+  const [showOrderHistory, setShowOrderHistory] = useState(false);
+  const [recentOrders, setRecentOrders] = useState<ManagerOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   // Helper function to get combo images
   const getComboImage = (comboId: number): string => {
@@ -198,6 +206,53 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     fetchMenuItems();
   }, []);
 
+  // Fetch recent orders for order history
+  const fetchRecentOrders = async () => {
+    setOrdersLoading(true);
+    try {
+      const response = await authFetch(API_ENDPOINTS.ORDER.RECENT(100), {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch recent orders');
+      }
+
+      const data = await response.json();
+
+      // Transform the data to match the Order interface
+      const transformedOrders = data.map((order: any) => {
+        let displayName = 'Guest';
+        if (order.customer_name) {
+          displayName = order.customer_name;
+        } else if (order.employee_id != null) {
+          displayName = `Employee #${order.employee_id}`;
+        }
+
+        return {
+          id: order.id,
+          items: [],
+          orderDetails: {
+            name: displayName,
+            email: '',
+            phone: '',
+            address: '',
+            deliveryMethod: order.order_type === 1 ? 'dine-in' : 'to-go',
+            notes: order.order_status || '',
+          },
+          timestamp: new Date(order.order_timestamp),
+          total: parseFloat(order.total_price) || 0,
+        };
+      });
+
+      setRecentOrders(transformedOrders);
+    } catch (err) {
+      console.error('Error fetching recent orders:', err);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
   // Check for editOrder parameter and load the order
   useEffect(() => {
     const editOrderId = searchParams.get('editOrder');
@@ -281,6 +336,12 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       console.error("Error loading order for editing:", err);
       alert(`Failed to load order: ${err instanceof Error ? err.message : "Please try again."}`);
     }
+  };
+
+  const handleEditOrder = async (orderId: string) => {
+    await loadOrderForEditing(orderId);
+    // Switch back to POS view
+    setShowOrderHistory(false);
   };
 
   const displayName =
@@ -527,6 +588,19 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           </div>
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{displayName}</span>
+            <Button
+              variant={showOrderHistory ? "default" : "outline"}
+              className="h-11 min-w-[44px]"
+              onClick={() => {
+                if (!showOrderHistory) {
+                  fetchRecentOrders();
+                }
+                setShowOrderHistory(!showOrderHistory);
+              }}
+            >
+              <History className="w-4 h-4 mr-2" />
+              {showOrderHistory ? "Back to POS" : "Orders"}
+            </Button>
             {(user.role === "admin" || user.role === "manager") && (
               <Button variant="outline" className="h-11 min-w-[44px]" onClick={onOpenManager}>
                 Manager
@@ -540,7 +614,20 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         </div>
       </header>
 
-      <div className="flex-1 flex overflow-hidden">
+      {showOrderHistory ? (
+        /* Order History View */
+        <div className="flex-1 overflow-hidden p-4">
+          <OrdersTab
+            recentOrders={recentOrders}
+            isLoading={ordersLoading}
+            onFetchRecentOrders={fetchRecentOrders}
+            userRole="cashier"
+            onEditOrder={handleEditOrder}
+          />
+        </div>
+      ) : (
+        /* POS View */
+        <div className="flex-1 flex overflow-hidden">
           <div className="flex-1 flex flex-col overflow-hidden">
             <Tabs defaultValue="combos" className="flex-1 flex flex-col overflow-hidden">
               <div className="px-6 py-4 border-b bg-background">
@@ -582,10 +669,10 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
                   </ScrollArea>
                 </TabsContent>
               ))}
-          </Tabs>
-        </div>
+            </Tabs>
+          </div>
 
-        <div className="w-96 flex-shrink-0">
+          <div className="w-96 flex-shrink-0">
           {editingOrderId && (
             <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
               <div className="flex items-center justify-between">
@@ -618,8 +705,9 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             onUpdateQuantity={updateQuantity}
             entrees={products.filter(p => p.category === 'entrees')}
           />
+          </div>
         </div>
-      </div>
+      )}
 
       <CheckoutForm
         open={checkoutOpen}
