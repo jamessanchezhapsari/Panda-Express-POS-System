@@ -18,6 +18,7 @@ interface QuickAddSheetProps {
   loading?: boolean;
   onClose: () => void;
   onSelectProduct: (product: Product, quantity: number) => void;
+  preSelectedProduct?: Product | null;
 }
 
 export function QuickAddSheet({
@@ -28,6 +29,7 @@ export function QuickAddSheet({
   loading = false,
   onClose,
   onSelectProduct,
+  preSelectedProduct,
 }: QuickAddSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
@@ -120,6 +122,23 @@ export function QuickAddSheet({
     }
   }, [open]);
 
+  // Handle pre-selected product (e.g., from seasonal item)
+  useEffect(() => {
+    if (open && preSelectedProduct && products.length > 0) {
+      // Find the matching product in the products list by ID or name
+      const matchingProduct = products.find(
+        (p) => p.id === preSelectedProduct.id || p.name === preSelectedProduct.name
+      );
+      if (matchingProduct) {
+        console.log("[QuickAddSheet] Pre-selecting product:", matchingProduct.name);
+        setSelectedProduct(matchingProduct);
+        setQuantity(1);
+      } else {
+        console.log("[QuickAddSheet] Pre-selected product not found in list:", preSelectedProduct.name);
+      }
+    }
+  }, [open, preSelectedProduct, products]);
+
   useEffect(() => {
     if (!open || loading || currentLang === "en") return;
     // Add delay to ensure DOM is rendered before translating
@@ -187,6 +206,7 @@ export function QuickAddSheet({
                       price={Number((product as any).price ?? NaN)}
                       premium={isPremiumMenuItem(product)}
                       premium_charge={product.premium_charge}
+                      is_seasonal={product.is_seasonal}
                       selected={selectedProduct?.id === product.id}
                       onClick={() => handleProductClick(product)}
                     />

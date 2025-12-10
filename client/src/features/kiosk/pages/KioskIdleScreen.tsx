@@ -10,7 +10,8 @@ import { useTextToSpeech } from "../../../../contexts/TextToSpeechContext";
 import { useTTSButton } from "../../../../hooks/useTTSButton";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
 import { authFetch } from "../../../../utils/authFetch";
-import { translatePage } from "../../../../utils/translate";
+import { translatePage, getTranslatedText as translateText } from "../../../../utils/translate";
+import { getMenuItemImage } from "../../../../utils/menuImages";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
 import { CustomerRegistrationDialog } from "@/components/CustomerRegistrationDialog";
 
@@ -72,6 +73,11 @@ export function KioskIdleScreen() {
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
 
+  // Seasonal item modal state
+  const [showSeasonalModal, setShowSeasonalModal] = useState(false);
+  const [showEntreeChoiceModal, setShowEntreeChoiceModal] = useState(false);
+  const [selectedSeasonalItem, setSelectedSeasonalItem] = useState<{ id: number; name: string; category: string; price: number; is_seasonal: boolean } | null>(null);
+
   // Track click state for language buttons with TTS
   const languageClickCountRef = useRef<Record<string, number>>({});
   const languageClickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -112,6 +118,137 @@ export function KioskIdleScreen() {
     : "Earn Points - Panda Rewards";
   const earnPointsHandler = useTTSButton(handleEarnPointsClick, earnPointsText);
 
+  // TTS translations for seasonal features
+  const ttsTranslations: Record<string, Record<string, string>> = {
+    "Yes, I'm Hungry!": { 
+      es: "¡Sí, tengo hambre!", 
+      fr: "Oui, j'ai faim!", 
+      zh: "是的，我饿了！" 
+    },
+    "Maybe Later": { 
+      es: "Quizás más tarde", 
+      fr: "Peut-être plus tard", 
+      zh: "稍后再说" 
+    },
+    "Add to a Bowl. 1 Side plus 1 Entree combo": { 
+      es: "Agregar a un Bowl. Combo de 1 acompañamiento más 1 entrada", 
+      fr: "Ajouter à un Bowl. 1 accompagnement plus 1 entrée", 
+      zh: "添加到碗。1份配菜加1份主菜套餐" 
+    },
+    "À La Carte. Individual entree serving": { 
+      es: "A la carta. Porción individual de entrada", 
+      fr: "À la carte. Portion individuelle", 
+      zh: "单点。单份主菜" 
+    },
+    "Cancel": { 
+      es: "Cancelar", 
+      fr: "Annuler", 
+      zh: "取消" 
+    },
+    "Limited time offer": {
+      es: "Oferta por tiempo limitado",
+      fr: "Offre à durée limitée",
+      zh: "限时优惠"
+    },
+    "Tap to add to your order": {
+      es: "Toca para agregar a tu pedido",
+      fr: "Appuyez pour ajouter à votre commande",
+      zh: "点击添加到您的订单"
+    },
+    "New! Try our limited time": {
+      es: "¡Nuevo! Prueba nuestro tiempo limitado",
+      fr: "Nouveau! Essayez notre offre limitée",
+      zh: "新品！尝试我们的限时"
+    }
+  };
+
+  // Translated seasonal item names (fetched from API when language changes)
+  const [translatedSeasonalNames, setTranslatedSeasonalNames] = useState<Record<string, string>>({});
+
+  const getTranslatedProductName = useCallback((name: string): string => {
+    if (currentLang === "en") return name;
+    return translatedSeasonalNames[name] || name;
+  }, [currentLang, translatedSeasonalNames]);
+
+  const getTTSText = useCallback((key: string): string => {
+    if (currentLang === "en") return key;
+    return ttsTranslations[key]?.[currentLang] || key;
+  }, [currentLang]);
+
+  // Seasonal banner TTS handler
+  const handleSeasonalBannerClick = useCallback(() => {
+    const currentItem = limitedTimeItems[currentLimitedTimeIndex];
+    if (currentItem) {
+      setSelectedSeasonalItem(currentItem);
+      setShowSeasonalModal(true);
+    }
+  }, [limitedTimeItems, currentLimitedTimeIndex]);
+
+  const seasonalBannerText = limitedTimeItems[currentLimitedTimeIndex]
+    ? `${getTTSText("New! Try our limited time")} ${getTranslatedProductName(limitedTimeItems[currentLimitedTimeIndex].name)}. ${getTTSText("Tap to add to your order")}!`
+    : getTTSText("Limited time offer");
+  const seasonalBannerHandler = useTTSButton(handleSeasonalBannerClick, seasonalBannerText);
+
+  // Seasonal modal button handlers
+  const handleYesHungry = useCallback(() => {
+    if (!selectedSeasonalItem) return;
+    setShowSeasonalModal(false);
+    if (selectedSeasonalItem.category === "entree") {
+      setShowEntreeChoiceModal(true);
+    } else {
+      navigate(orderPath, {
+        state: {
+          seasonalItem: selectedSeasonalItem,
+          openSheet: "quickadd",
+          quickAddCategory: selectedSeasonalItem.category === "appetizer" ? "appetizers" : selectedSeasonalItem.category + "s"
+        }
+      });
+    }
+  }, [selectedSeasonalItem, navigate, orderPath]);
+  const yesHungryHandler = useTTSButton(handleYesHungry, getTTSText("Yes, I'm Hungry!"));
+
+  const handleMaybeLater = useCallback(() => {
+    setShowSeasonalModal(false);
+    setSelectedSeasonalItem(null);
+  }, []);
+  const maybeLaterHandler = useTTSButton(handleMaybeLater, getTTSText("Maybe Later"));
+
+  // Entree choice modal handlers
+  const handleAddToBowl = useCallback(() => {
+    if (!selectedSeasonalItem) return;
+    setShowEntreeChoiceModal(false);
+    setSelectedSeasonalItem(null);
+    navigate(orderPath, {
+      state: {
+        seasonalItem: selectedSeasonalItem,
+        openSheet: "combo",
+        comboType: "bowl",
+        prePopulateEntree: true
+      }
+    });
+  }, [selectedSeasonalItem, navigate, orderPath]);
+  const addToBowlHandler = useTTSButton(handleAddToBowl, getTTSText("Add to a Bowl. 1 Side plus 1 Entree combo"));
+
+  const handleALaCarte = useCallback(() => {
+    if (!selectedSeasonalItem) return;
+    setShowEntreeChoiceModal(false);
+    setSelectedSeasonalItem(null);
+    navigate(orderPath, {
+      state: {
+        seasonalItem: selectedSeasonalItem,
+        openSheet: "quickadd",
+        quickAddCategory: "entrees"
+      }
+    });
+  }, [selectedSeasonalItem, navigate, orderPath]);
+  const aLaCarteHandler = useTTSButton(handleALaCarte, getTTSText("À La Carte. Individual entree serving"));
+
+  const handleCancelEntreeChoice = useCallback(() => {
+    setShowEntreeChoiceModal(false);
+    setSelectedSeasonalItem(null);
+  }, []);
+  const cancelEntreeChoiceHandler = useTTSButton(handleCancelEntreeChoice, getTTSText("Cancel"));
+
   const hasRedirected = useRef(false);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
@@ -149,7 +286,6 @@ export function KioskIdleScreen() {
     navigate(orderPath);
   };
 
-  const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -209,16 +345,35 @@ export function KioskIdleScreen() {
     fetchLimitedTimeItems();
   }, []);
 
-  // Cycle through limited time items every 5 seconds if there are multiple
+  // Cycle through limited time items every 10 seconds if there are multiple
   useEffect(() => {
     if (limitedTimeItems.length <= 1) return;
 
     const interval = setInterval(() => {
       setCurrentLimitedTimeIndex((prev) => (prev + 1) % limitedTimeItems.length);
-    }, 5000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [limitedTimeItems.length]);
+
+  // Fetch translations for seasonal item names when language changes
+  useEffect(() => {
+    if (currentLang === "en" || limitedTimeItems.length === 0) {
+      setTranslatedSeasonalNames({});
+      return;
+    }
+
+    const translateSeasonalNames = async () => {
+      const translations: Record<string, string> = {};
+      for (const item of limitedTimeItems) {
+        const translated = await translateText(item.name, currentLang);
+        translations[item.name] = translated;
+      }
+      setTranslatedSeasonalNames(translations);
+    };
+
+    translateSeasonalNames();
+  }, [currentLang, limitedTimeItems]);
 
   // Update time every minute
   useEffect(() => {
@@ -311,7 +466,7 @@ export function KioskIdleScreen() {
     return () => clearInterval(interval);
   }, [dishes.length]);
 
-  // Handle language reset after 20 seconds of inactivity
+  // Handle language selection (unified reset timer in useEffect handles inactivity)
   const handleLanguageSelect = async (langCode: string, langLabel: string) => {
     if (langCode === currentLang) return;
 
@@ -319,17 +474,6 @@ export function KioskIdleScreen() {
     if (!textToSpeechEnabled) {
       setShowLanguageMenu(false);
       await setLanguage(langCode);
-
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-      }
-
-      if (langCode !== "en") {
-        languageResetTimeoutRef.current = setTimeout(async () => {
-          await setLanguage("en");
-          resetAccessibility();
-        }, 30000);
-      }
       return;
     }
 
@@ -356,63 +500,18 @@ export function KioskIdleScreen() {
 
       setShowLanguageMenu(false);
       await setLanguage(langCode);
-
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-      }
-
-      if (langCode !== "en") {
-        languageResetTimeoutRef.current = setTimeout(async () => {
-          await setLanguage("en");
-          resetAccessibility();
-          resetTTS();
-        }, 30000);
-      }
     }
   };
 
-  // Reset language timer on user interaction (only when non-English language is selected)
-  useEffect(() => {
-    if (currentLang === "en") {
-      // Don't need to monitor interactions when English is selected
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-        languageResetTimeoutRef.current = null;
-      }
-      return;
-    }
-
-    const handleInteraction = () => {
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-      }
-
-      languageResetTimeoutRef.current = setTimeout(() => {
-        setLanguage("en");
-        resetAccessibility();
-        resetTTS();
-      }, 30000);
-    };
-
-    handleInteraction();
-
-    // Listen for clicks anywhere on the page
-    document.addEventListener("click", handleInteraction);
-    document.addEventListener("touchstart", handleInteraction);
-    document.addEventListener("keydown", handleInteraction);
-
-    return () => {
-      document.removeEventListener("click", handleInteraction);
-      document.removeEventListener("touchstart", handleInteraction);
-      document.removeEventListener("keydown", handleInteraction);
-    };
-  }, [currentLang, setLanguage, resetAccessibility, resetTTS]);
-
-  // Reset accessibility after 30 seconds of inactivity (only when accessibility features are enabled)
+  // Reset ALL features (language, accessibility, TTS) after 30 seconds of inactivity
+  // This is a unified timer - if ANY feature is enabled, inactivity resets ALL features
   useEffect(() => {
     const hasAccessibilityEnabled = highContrast || colorBlindMode || textSize > 0;
+    const hasNonEnglishLanguage = currentLang !== "en";
+    const hasAnyFeatureEnabled = hasAccessibilityEnabled || hasNonEnglishLanguage || textToSpeechEnabled;
 
-    if (!hasAccessibilityEnabled) {
+    // If no features are enabled, clear any existing timeout and don't set a new one
+    if (!hasAnyFeatureEnabled) {
       if (accessibilityResetTimeoutRef.current) {
         clearTimeout(accessibilityResetTimeoutRef.current);
         accessibilityResetTimeoutRef.current = null;
@@ -420,19 +519,28 @@ export function KioskIdleScreen() {
       return;
     }
 
+    const resetAllFeatures = () => {
+      if (currentLang !== "en") {
+        setLanguage("en");
+      }
+      resetAccessibility();
+      resetTTS();
+    };
+
     const handleInteraction = () => {
       if (accessibilityResetTimeoutRef.current) {
         clearTimeout(accessibilityResetTimeoutRef.current);
       }
 
       accessibilityResetTimeoutRef.current = setTimeout(() => {
-        resetAccessibility();
-        resetTTS();
+        resetAllFeatures();
       }, 30000);
     };
 
+    // Start the timer immediately
     handleInteraction();
 
+    // Reset timer on any user interaction
     document.addEventListener("click", handleInteraction);
     document.addEventListener("touchstart", handleInteraction);
     document.addEventListener("keydown", handleInteraction);
@@ -442,14 +550,11 @@ export function KioskIdleScreen() {
       document.removeEventListener("touchstart", handleInteraction);
       document.removeEventListener("keydown", handleInteraction);
     };
-  }, [highContrast, colorBlindMode, textSize, resetAccessibility, resetTTS]);
+  }, [currentLang, setLanguage, highContrast, colorBlindMode, textSize, textToSpeechEnabled, resetAccessibility, resetTTS]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-      }
       if (accessibilityResetTimeoutRef.current) {
         clearTimeout(accessibilityResetTimeoutRef.current);
       }
@@ -466,13 +571,13 @@ export function KioskIdleScreen() {
 
   // Translate modals when they open
   useEffect(() => {
-    if (currentLang !== "en" && (showAccessibilityMenu || openSignIn || showLanguageMenu)) {
+    if (currentLang !== "en" && (showAccessibilityMenu || openSignIn || showLanguageMenu || showSeasonalModal || showEntreeChoiceModal)) {
       // Use longer delay to ensure modal DOM is fully rendered
       setTimeout(() => {
         translatePage(currentLang);
       }, 100);
     }
-  }, [showAccessibilityMenu, openSignIn, showLanguageMenu, currentLang]);
+  }, [showAccessibilityMenu, openSignIn, showLanguageMenu, showSeasonalModal, showEntreeChoiceModal, currentLang]);
 
   return (
     <div className={`kiosk min-h-screen bg-white flex flex-col relative overflow-hidden ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
@@ -521,21 +626,25 @@ export function KioskIdleScreen() {
           <div className="relative">
             {limitedTimeItems.length > 0 && (
               <div className="w-full mb-3">
-                <div className="bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg">
+                <button
+                  onClick={seasonalBannerHandler}
+                  className="w-full bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg hover:shadow-xl hover:scale-[1.01] transition-all duration-200 cursor-pointer group"
+                >
                   <div className="flex items-center gap-3">
-                    <Award className="w-6 h-6 text-[#C8102E]" />
-                    <div>
-                      <p className="text-black text-base" data-i18n>New! Try our limited time {limitedTimeItems[currentLimitedTimeIndex].name}</p>
-                      <p className="text-neutral-600 text-xs" data-i18n>Available for a limited time only</p>
+                    <Award className="w-6 h-6 text-[#C8102E] group-hover:scale-110 transition-transform" />
+                    <div className="text-left">
+                      <p className="text-black text-base"><span data-i18n>New! Try our limited time</span> {getTranslatedProductName(limitedTimeItems[currentLimitedTimeIndex].name)}</p>
+                      <p className="text-neutral-600 text-xs" data-i18n>Tap to add to your order!</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap" data-i18n>Limited Time</span>
+                    <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap group-hover:bg-[#A00E25] transition-colors" data-i18n>Limited Time</span>
                     {limitedTimeItems.length > 1 && (
                       <span className="text-[#C8102E] text-xs font-semibold">({currentLimitedTimeIndex + 1}/{limitedTimeItems.length})</span>
                     )}
+                    <ChevronRight className="w-5 h-5 text-[#C8102E] group-hover:translate-x-1 transition-transform" />
                   </div>
-                </div>
+                </button>
               </div>
             )}
 
@@ -819,6 +928,83 @@ export function KioskIdleScreen() {
           signInLink: getTranslatedText("Sign In"),
         }}
       />
+
+      {/* Seasonal Item Modal - "Would you like to try X?" */}
+      {showSeasonalModal && selectedSeasonalItem && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowSeasonalModal(false)}>
+          <div className="bg-white rounded-3xl p-8 max-w-lg w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center mb-6">
+              <div className="w-36 h-36 rounded-full mx-auto mb-4 shadow-lg overflow-hidden bg-white border-4 border-[#C8102E] flex items-center justify-center p-2">
+                <img 
+                  src={getMenuItemImage(selectedSeasonalItem.name, selectedSeasonalItem.category)} 
+                  alt={selectedSeasonalItem.name}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+              <h2 className="text-3xl font-bold text-black mb-2" data-i18n>Limited Time Offer!</h2>
+              <p className="text-xl text-gray-700">
+                <span data-i18n>Would you like to try our</span> <span className="font-bold text-[#C8102E]">{getTranslatedProductName(selectedSeasonalItem.name)}</span>?
+              </p>
+              <p className="text-lg text-gray-500 mt-2">${Number(selectedSeasonalItem.price).toFixed(2)}</p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={yesHungryHandler}
+                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-5 text-xl font-bold hover:scale-[1.02] transition-all shadow-lg"
+                data-i18n
+              >
+                Yes, I'm Hungry! 🍽️
+              </button>
+              <button
+                onClick={maybeLaterHandler}
+                className="w-full bg-neutral-100 text-neutral-700 rounded-2xl p-5 text-xl font-medium hover:bg-neutral-200 transition-all"
+                data-i18n
+              >
+                Maybe Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Entree Choice Modal - "Add to Bowl or À La Carte?" */}
+      {showEntreeChoiceModal && selectedSeasonalItem && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowEntreeChoiceModal(false)}>
+          <div className="bg-white rounded-3xl p-8 max-w-lg w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-bold text-black mb-2" data-i18n>How would you like it?</h2>
+              <p className="text-lg text-gray-600">
+                <span data-i18n>Add</span> <span className="font-bold text-[#C8102E]">{getTranslatedProductName(selectedSeasonalItem.name)}</span> <span data-i18n>to your order</span>
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={addToBowlHandler}
+                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-5 hover:scale-[1.02] transition-all shadow-lg"
+              >
+                <div className="text-xl font-bold" data-i18n>Add to a Bowl</div>
+                <div className="text-sm text-white/80 mt-1" data-i18n>1 Side + 1 Entree combo</div>
+              </button>
+              <button
+                onClick={aLaCarteHandler}
+                className="w-full bg-gradient-to-br from-neutral-900 to-black text-white rounded-2xl p-5 hover:scale-[1.02] transition-all shadow-lg"
+              >
+                <div className="text-xl font-bold" data-i18n>À La Carte</div>
+                <div className="text-sm text-white/70 mt-1" data-i18n>Individual entree serving</div>
+              </button>
+              <button
+                onClick={cancelEntreeChoiceHandler}
+                className="w-full bg-neutral-100 text-neutral-700 rounded-2xl p-4 text-lg font-medium hover:bg-neutral-200 transition-all"
+                data-i18n
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -697,6 +697,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopul
                               displayName={getTranslatedProductName(side.name, currentLang)}
                               image={side.image}
                               selected={isSelected}
+                              is_seasonal={side.is_seasonal}
                               onClick={() => handleSelectSide(side)}
                             />
                             {isSelected && comboConfig.num_sides > 1 && (
@@ -767,6 +768,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopul
                               selected={isSelected}
                               premium={premium}
                               premium_charge={entree.premium_charge}
+                              is_seasonal={entree.is_seasonal}
                               onClick={() => handleSelectEntree(entree)}
                             />
                             {isSelected && maxEntrees > 1 && (
