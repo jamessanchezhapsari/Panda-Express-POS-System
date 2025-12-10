@@ -432,15 +432,6 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                   </p>
                 </Card>
 
-                <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-                  <Button
-                    variant="outline"
-                    className="w-full sm:w-auto"
-                    onClick={() => handleTTSClick("finish-btn", translateDynamicString("Finish", currentLang), onFinish)}
-                  >
-                    {translateDynamicString("Finish", currentLang)}
-                  </Button>
-                </div>
               </div>
 
               {/* Right Column - Login Section */}
@@ -544,6 +535,17 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                   </Card>
                 </div>
               )}
+            </div>
+
+            <div className="mt-10 flex justify-center">
+              <Button
+                variant="outline"
+                size="lg"
+                className="min-w-[160px]"
+                onClick={() => handleTTSClick("finish-btn", translateDynamicString("Finish", currentLang), onFinish)}
+              >
+                {translateDynamicString("Finish", currentLang)}
+              </Button>
             </div>
           </div>
         </div>
