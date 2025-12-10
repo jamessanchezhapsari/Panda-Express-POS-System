@@ -105,6 +105,8 @@ const toastTranslations: Record<string, Record<string, string>> = {
   "Processing order...": { es: "Procesando pedido...", fr: "Commande en cours...", zh: "正在处理订单..." }
 };
 
+const LOGIN_IDLE_DURATION_MS = 90_000;
+
 function translateDynamicString(text: string, lang: string): string {
   if (lang === "en") return text;
   return toastTranslations[text]?.[lang] || text;
@@ -116,6 +118,11 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const { currentLang, setLanguage } = useLanguage();
   const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
   const { textToSpeechEnabled, resetToDefaults: resetTTSToDefaults } = useTextToSpeech();
+
+  const customerRef = useRef(customer);
+  useEffect(() => {
+    customerRef.current = customer;
+  }, [customer]);
 
   // Menu items state
   const [sideItems, setSideItems] = useState<Product[]>([]);
@@ -221,6 +228,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   // Store timeout IDs for cleanup
   const [redirectTimeoutId, setRedirectTimeoutId] = useState<NodeJS.Timeout | null>(null);
   const [statusTimeoutId, setStatusTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const loginIdleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [loginEngaged, setLoginEngaged] = useState(false);
 
   const resetAccessibilityAndLanguage = useCallback(() => {
     resetToDefaults();
@@ -234,6 +243,74 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     onBackToGateway();
   }, [resetAccessibilityAndLanguage, onBackToGateway]);
 
+  const clearLoginIdleTimeout = useCallback(() => {
+    if (loginIdleTimeoutRef.current) {
+      clearTimeout(loginIdleTimeoutRef.current);
+      loginIdleTimeoutRef.current = null;
+    }
+  }, []);
+
+  const clearRedirectTimeout = useCallback(() => {
+    if (redirectTimeoutId) {
+      clearTimeout(redirectTimeoutId);
+      setRedirectTimeoutId(null);
+    }
+  }, [redirectTimeoutId]);
+
+  const handleSuccessRedirect = useCallback(async () => {
+    clearRedirectTimeout();
+    clearLoginIdleTimeout();
+    setLoginEngaged(false);
+
+    setCart([]);
+    setShowUpsell(true);
+    setShownUpsells(new Set());
+    setSuccessOpen(false);
+
+    const currentCustomer = customerRef.current;
+    if (currentCustomer) {
+      await logout();
+    }
+
+    navigateToGateway();
+  }, [clearRedirectTimeout, clearLoginIdleTimeout, logout, navigateToGateway]);
+
+  const scheduleLoginIdleTimeout = useCallback(() => {
+    if (!successOpen) return;
+    clearLoginIdleTimeout();
+    const timeout = setTimeout(() => {
+      console.log(`[KioskFlowManager] ${LOGIN_IDLE_DURATION_MS/1000} second login idle timeout on success screen - redirecting to home and logging off`);
+      handleSuccessRedirect();
+    }, LOGIN_IDLE_DURATION_MS);
+    loginIdleTimeoutRef.current = timeout;
+  }, [successOpen, clearLoginIdleTimeout, handleSuccessRedirect]);
+
+  const startSuccessRedirectTimer = useCallback((durationMs: number) => {
+    clearRedirectTimeout();
+    const timeout = setTimeout(() => {
+      console.log(`[KioskFlowManager] ${durationMs/1000} second timeout on success screen - redirecting to home and logging off`);
+      handleSuccessRedirect();
+    }, durationMs);
+    setRedirectTimeoutId(timeout);
+  }, [clearRedirectTimeout, handleSuccessRedirect]);
+
+  const handleSuccessLoginActivity = useCallback(() => {
+    if (!successOpen) return;
+    if (!loginEngaged) {
+      setLoginEngaged(true);
+      clearRedirectTimeout();
+    }
+    scheduleLoginIdleTimeout();
+  }, [successOpen, loginEngaged, clearRedirectTimeout, scheduleLoginIdleTimeout]);
+
+  const handleLoginFlowComplete = useCallback(() => {
+    if (!successOpen) return;
+    setLoginEngaged(false);
+    clearLoginIdleTimeout();
+    const duration = customerRef.current ? 12000 : 25000;
+    startSuccessRedirectTimer(duration);
+  }, [successOpen, clearLoginIdleTimeout, startSuccessRedirectTimer]);
+
   // Clear any pending timeouts when their ids change and on unmount
   useEffect(() => {
     return () => {
@@ -245,6 +322,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       }
       if (inactivityTimeoutRefVar.current) {
         clearTimeout(inactivityTimeoutRefVar.current);
+      }
+      if (loginIdleTimeoutRef.current) {
+        clearTimeout(loginIdleTimeoutRef.current);
       }
     };
   }, [redirectTimeoutId, statusTimeoutId]);
@@ -329,6 +409,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(statusTimeoutId);
       setStatusTimeoutId(null);
     }
+    clearLoginIdleTimeout();
+    setLoginEngaged(false);
 
     // Close modal
     setShowInactivityModal(false);
@@ -770,21 +852,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       console.log(`[KioskFlowManager] Order success! Points earned: ${earned}`);
       // Redirect after timeout: 25 seconds for guests (to allow login), 12 seconds for logged-in users
       const timeoutDuration = customer ? 12000 : 25000;
-      const redirectTimeout = setTimeout(async () => {
-        console.log(`[KioskFlowManager] ${timeoutDuration/1000} second timeout on success screen - redirecting to home and logging off`);
-        setCart([]);
-        setShowUpsell(true);
-        setShownUpsells(new Set()); // Reset shown upsells
-        setSuccessOpen(false);
-
-        // Logout customer and redirect to idle page
-        if (customer) {
-          await logout();
-        }
-        // Return kiosk to gateway with default accessibility/accessibility
-        navigateToGateway();
-      }, timeoutDuration);
-      setRedirectTimeoutId(redirectTimeout);
+      startSuccessRedirectTimer(timeoutDuration);
 
       if (orderId) {
         const statusTimeout = setTimeout(() => {
@@ -804,19 +872,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       setSuccessOpen(true);
 
       const timeoutDuration = textToSpeechEnabled ? 12000 : 7000;
-      const redirectTimeout = setTimeout(async () => {
-        setCart([]);
-        setShowUpsell(true);
-        setShownUpsells(new Set()); // Reset shown upsells
-        setSuccessOpen(false);
-
-        // Logout customer and redirect to idle page
-        if (customer) {
-          await logout();
-        }
-        navigateToGateway();
-      }, timeoutDuration);
-      setRedirectTimeoutId(redirectTimeout);
+      startSuccessRedirectTimer(timeoutDuration);
     }
     finally {
       setProcessingOrder(false);
@@ -834,6 +890,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       clearTimeout(statusTimeoutId);
       setStatusTimeoutId(null);
     }
+    clearLoginIdleTimeout();
+    setLoginEngaged(false);
 
     setCart([]);
     setShowUpsell(true);
@@ -933,6 +991,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         estimatedTime={15}
         customerName={customer?.full_name.split(" ")[0]}
         pointsEarned={pointsEarned}
+        onLoginActivity={handleSuccessLoginActivity}
+        onLoginFlowComplete={handleLoginFlowComplete}
       />
 
       {/* Inactivity Modal */}

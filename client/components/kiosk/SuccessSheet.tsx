@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Card } from "../ui/card";
 import { Button } from "../ui/button";
@@ -71,9 +71,11 @@ interface SuccessSheetProps {
   estimatedTime: number;
   customerName?: string;
   pointsEarned?: number;
+  onLoginActivity?: () => void;
+  onLoginFlowComplete?: () => void;
 }
 
-export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTime, customerName, pointsEarned }: SuccessSheetProps) {
+export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTime, customerName, pointsEarned, onLoginActivity, onLoginFlowComplete }: SuccessSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
@@ -92,6 +94,11 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
   const googleBtnRef = useRef<HTMLDivElement>(null);
+
+  const notifyLoginActivity = useCallback(() => {
+    if (loginSuccess) return;
+    onLoginActivity?.();
+  }, [loginSuccess, onLoginActivity]);
 
   const sheetClasses = [
     "kiosk",
@@ -145,6 +152,8 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
   const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
+    notifyLoginActivity();
+
     if (!email || !password) {
       setLoginError("Please enter email and password");
       return;
@@ -176,6 +185,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
         await claimPoints(data.customer, false);
       } else {
         setLoginSuccess(true);
+        onLoginFlowComplete?.();
         if (textToSpeechEnabled) {
           speak(translateDynamicString("Welcome back! You earned points!", currentLang), true, currentLang);
         }
@@ -216,6 +226,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
         await claimPoints(data.customer, false);
       } else {
         setLoginSuccess(true);
+        onLoginFlowComplete?.();
         if (textToSpeechEnabled) {
           speak(translateDynamicString("Welcome back! You earned points!", currentLang), true, currentLang);
         }
@@ -258,6 +269,8 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
       updatePoints(data.total_points);
       setLoginSuccess(true);
 
+      onLoginFlowComplete?.();
+
       const baseMessage = isNewUser
         ? "Account created! You earned points!"
         : "Welcome back! You earned points!";
@@ -271,6 +284,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
     } catch (error) {
       console.error("Error claiming points:", error);
       setLoginSuccess(true); // Still show success since login worked
+      onLoginFlowComplete?.();
     }
   };
 
@@ -317,6 +331,35 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
 
     return () => clearInterval(interval);
   }, [googleClientId, open]);
+
+  useEffect(() => {
+    if (!open || !googleClientId) return;
+
+    let cleanup: (() => void) | undefined;
+
+    const tryAttach = () => {
+      const button = googleBtnRef.current?.querySelector<HTMLDivElement>(
+        "div[role=button]"
+      );
+      if (!button) return false;
+
+      const handleGoogleClick = () => notifyLoginActivity();
+      button.addEventListener("click", handleGoogleClick);
+      cleanup = () => button.removeEventListener("click", handleGoogleClick);
+      return true;
+    };
+
+    const interval = setInterval(() => {
+      if (tryAttach()) {
+        clearInterval(interval);
+      }
+    }, 100);
+
+    return () => {
+      clearInterval(interval);
+      if (cleanup) cleanup();
+    };
+  }, [open, googleClientId, notifyLoginActivity]);
 
 
   return (
@@ -404,7 +447,11 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                           type="email"
                           placeholder={translateDynamicString("Email", currentLang)}
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onFocus={notifyLoginActivity}
+                          onChange={(e) => {
+                            notifyLoginActivity();
+                            setEmail(e.target.value);
+                          }}
                           className="h-12 pl-12 text-base"
                           disabled={isLoggingIn}
                         />
@@ -416,7 +463,11 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                           type="password"
                           placeholder={translateDynamicString("Password", currentLang)}
                           value={password}
-                          onChange={(e) => setPassword(e.target.value)}
+                          onFocus={notifyLoginActivity}
+                          onChange={(e) => {
+                            notifyLoginActivity();
+                            setPassword(e.target.value);
+                          }}
                           className="h-12 pl-12 text-base"
                           disabled={isLoggingIn}
                         />
@@ -432,6 +483,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                         disabled={isLoggingIn}
                         onClick={(e) => {
                           e.preventDefault();
+                          notifyLoginActivity();
                           handleTTSClick("sign-in-btn", translateDynamicString("Sign In", currentLang), () => handleLogin());
                         }}
                       >
@@ -466,7 +518,10 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                         <span className="text-muted-foreground">{translateDynamicString("Don't have an account?", currentLang)}</span>{" "}
                         <button
                           type="button"
-                          onClick={() => setShowRegisterDialog(true)}
+                          onClick={() => {
+                            notifyLoginActivity();
+                            setShowRegisterDialog(true);
+                          }}
                           className="text-[#C8102E] hover:underline font-medium"
                           disabled={isLoggingIn}
                         >
@@ -492,6 +547,7 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
             await claimPoints(customer, true);
           } else {
             setLoginSuccess(true);
+            onLoginFlowComplete?.();
           }
         }}
         translations={{
