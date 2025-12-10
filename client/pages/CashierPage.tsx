@@ -792,12 +792,12 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
                   </ScrollArea>
                 </TabsContent>
               ))}
-            </Tabs>
-          </div>
+          </Tabs>
+        </div>
 
-          <div className="w-96 flex-shrink-0">
+          <div className="w-96 flex-shrink-0 flex flex-col overflow-hidden">
           {editingOrderId && (
-            <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
+            <div className="px-4 py-2 bg-orange-50 border-b border-orange-200 flex-shrink-0">
               <div className="flex items-center justify-between">
                 <Badge variant="outline" className="text-orange-600 border-orange-600">
                   Editing Order #{editingOrderId}
@@ -816,20 +816,22 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
               </div>
             </div>
           )}
-          <CurrentOrder
-            items={cart}
-            onRemoveItem={removeItemCompletely}
-            onCheckout={handleCheckout}
-            onClearOrder={() => {
-              clearOrder();
-              setEditingOrderId(null);
-            }}
-            onEditCombo={handleEditCombo}
-            onUpdateQuantity={updateQuantity}
-            entrees={products.filter(p => p.category === 'entrees')}
-            isEditingOrder={editingOrderId !== null}
-            onUpdateOrder={handleUpdateOrder}
-          />
+          <div className="flex-1 min-h-0">
+            <CurrentOrder
+              items={cart}
+              onRemoveItem={removeItemCompletely}
+              onCheckout={handleCheckout}
+              onClearOrder={() => {
+                clearOrder();
+                setEditingOrderId(null);
+              }}
+              onEditCombo={handleEditCombo}
+              onUpdateQuantity={updateQuantity}
+              entrees={products.filter(p => p.category === 'entrees')}
+              isEditingOrder={editingOrderId !== null}
+              onUpdateOrder={handleUpdateOrder}
+            />
+          </div>
           </div>
         </div>
       )}
