@@ -166,7 +166,7 @@ export function OrdersTab({
       onEditOrder(orderId);
       setOrderDetailsOpen(false);
     } else {
-      toast.info("Order editing is available through the cashier interface for in-progress orders.");
+      toast.info("To edit this order, please navigate to the Cashier page using the navigation menu, then access Order History from there.");
       setOrderDetailsOpen(false);
     }
   };
