@@ -175,7 +175,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             // Validate price and premium fields to prevent NaN issues
             const parsedPrice = typeof item.price === 'number' ? item.price : parseFloat(item.price);
             const validPrice = !isNaN(parsedPrice) ? parsedPrice : 0;
-            
+
             const parsedPremiumCharge = typeof item.premium_charge === 'number' ? item.premium_charge : parseFloat(item.premium_charge);
             const validPremiumCharge = !isNaN(parsedPremiumCharge) ? parsedPremiumCharge : 1.3;
 
@@ -185,7 +185,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
               description: item.description || `Delicious ${item.name}`,
               price: validPrice,
               category: normalizeCategory(item.category),
-              image: item.image || getMenuItemImage(item.name, item.category),
+              image: item.image_url || getMenuItemImage(item.name, item.category),
               popular: item.popular || false,
               is_premium: item.is_premium || false,
               premium_charge: validPremiumCharge,

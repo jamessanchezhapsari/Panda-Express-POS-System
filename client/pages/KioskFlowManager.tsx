@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { KioskHomePage } from "./KioskHomePage";
+import { KioskMenuPage } from "./KioskMenuPage";
 import { BuildItemSheet, ComboSelection } from "@/components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "@/components/ComboBuilder";
 import { CartSheet } from "@/components/kiosk/CartSheet";
@@ -855,7 +855,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
   return (
     <div className={`kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
-      <KioskHomePage
+      <KioskMenuPage
         cart={cart}
         onSelectCategory={handleSelectCategory}
         onViewCart={handleViewCart}

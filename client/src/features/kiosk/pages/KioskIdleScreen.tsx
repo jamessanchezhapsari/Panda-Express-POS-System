@@ -24,7 +24,7 @@ declare global {
   }
 }
 
-export function KioskHome() {
+export function KioskIdleScreen() {
   const dishes = [
     {
       src: "https://beyond-meat-cms-production.s3.us-west-2.amazonaws.com/7c76934d-828c-4e94-9e0b-deba9f7caa44.jpeg",
@@ -67,6 +67,7 @@ export function KioskHome() {
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [limitedTimeItems, setLimitedTimeItems] = useState<Array<{ id: number; name: string; category: string; price: number; is_seasonal: boolean }>>([]);
+  const [currentLimitedTimeIndex, setCurrentLimitedTimeIndex] = useState(0);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
@@ -208,6 +209,17 @@ export function KioskHome() {
     fetchLimitedTimeItems();
   }, []);
 
+  // Cycle through limited time items every 5 seconds if there are multiple
+  useEffect(() => {
+    if (limitedTimeItems.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentLimitedTimeIndex((prev) => (prev + 1) % limitedTimeItems.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [limitedTimeItems.length]);
+
   // Update time every minute
   useEffect(() => {
     const interval = setInterval(() => {
@@ -326,7 +338,7 @@ export function KioskHome() {
     languageClickCountRef.current[itemKey] = currentCount + 1;
 
     if (currentCount === 0) {
-      console.log(`[KioskHome] Speaking language: "${langLabel}" in ${langCode}`);
+      console.log(`[KioskIdleScreen] Speaking language: "${langLabel}" in ${langCode}`);
       speak(langLabel, true, langCode);
 
       if (languageClickTimeoutRef.current[itemKey]) {
@@ -513,11 +525,16 @@ export function KioskHome() {
                   <div className="flex items-center gap-3">
                     <Award className="w-6 h-6 text-[#C8102E]" />
                     <div>
-                      <p className="text-black text-base" data-i18n>New! Try our limited time {limitedTimeItems[0].name}</p>
+                      <p className="text-black text-base" data-i18n>New! Try our limited time {limitedTimeItems[currentLimitedTimeIndex].name}</p>
                       <p className="text-neutral-600 text-xs" data-i18n>Available for a limited time only</p>
                     </div>
                   </div>
-                  <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap" data-i18n>Limited Time</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap" data-i18n>Limited Time</span>
+                    {limitedTimeItems.length > 1 && (
+                      <span className="text-[#C8102E] text-xs font-semibold">({currentLimitedTimeIndex + 1}/{limitedTimeItems.length})</span>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

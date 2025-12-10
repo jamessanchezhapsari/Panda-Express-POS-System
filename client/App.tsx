@@ -9,7 +9,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import { AccessibilityProvider } from "./contexts/AccessibilityContext";
 import { TextToSpeechProvider } from "./contexts/TextToSpeechContext";
 import { KioskStatusProvider } from "./contexts/KioskStatusContext";
-import { KioskHome } from "./src/features/kiosk/pages/KioskHome";
+import { KioskIdleScreen } from "./src/features/kiosk/pages/KioskIdleScreen";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
 
@@ -47,7 +47,7 @@ function GatewayRoute() {
 }
 
 // Kiosk idle/home screen
-function KioskHomeRoute() {
+function KioskIdleRoute() {
   const { kioskId } = useParams<{ kioskId?: string }>();
   const parsedId = kioskId ? parseInt(kioskId, 10) : 1;
   // Use -1 for invalid IDs (NaN or non-positive) to trigger "invalid" status in KioskStatusProvider
@@ -55,7 +55,7 @@ function KioskHomeRoute() {
 
   return (
     <KioskStatusProvider kioskId={numericKioskId}>
-      <KioskHome />
+      <KioskIdleScreen />
     </KioskStatusProvider>
   );
 }
@@ -158,8 +158,8 @@ export default function App() {
                   >
                     <Routes>
                       <Route path="/" element={<PageTitle title="Gateway"><GatewayRoute /></PageTitle>} />
-                      <Route path="/kiosk" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
-                      <Route path="/kiosk/:kioskId" element={<PageTitle title="Kiosk Home"><KioskHomeRoute /></PageTitle>} />
+                      <Route path="/kiosk" element={<PageTitle title="Kiosk Home"><KioskIdleRoute /></PageTitle>} />
+                      <Route path="/kiosk/:kioskId" element={<PageTitle title="Kiosk Home"><KioskIdleRoute /></PageTitle>} />
                       <Route path="/kiosk/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
                       <Route path="/kiosk/:kioskId/order" element={<PageTitle title="Kiosk Order"><KioskOrderRoute /></PageTitle>} />
                       <Route path="/login" element={<PageTitle title="Login"><LoginRoute /></PageTitle>} />

@@ -3,8 +3,55 @@ import bowlIcon from "../assets/bowl.png";
 import plateIcon from "../assets/plate.png";
 import biggerPlateIcon from "../assets/bigger_plate.png";
 import { getMenuItemImage } from "../utils/menuImages";
+import { useState, useEffect } from "react";
+import { API_ENDPOINTS } from "@/config";
+import { authFetch } from "@/utils/authFetch";
+
+interface SeasonalItem {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  is_seasonal: boolean;
+}
 
 export function MenuBoardPage() {
+  const [seasonalItems, setSeasonalItems] = useState<SeasonalItem[]>([]);
+  const [currentSeasonalIndex, setCurrentSeasonalIndex] = useState(0);
+
+  // Fetch seasonal items on mount
+  useEffect(() => {
+    const fetchSeasonalItems = async () => {
+      try {
+        const res = await authFetch(API_ENDPOINTS.KIOSK.LIMITED_TIME, { credentials: "include" });
+        if (res.ok) {
+          const items = await res.json();
+          // Convert price to number since API returns it as string
+          const transformedItems = items.map((item: any) => ({
+            ...item,
+            price: Number(item.price)
+          }));
+          setSeasonalItems(transformedItems);
+        }
+      } catch (error) {
+        console.error("Failed to fetch seasonal items:", error);
+      }
+    };
+    fetchSeasonalItems();
+  }, []);
+
+  // Cycle through seasonal items every 5 seconds if there are multiple
+  useEffect(() => {
+    if (seasonalItems.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentSeasonalIndex((prev) => (prev + 1) % seasonalItems.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [seasonalItems.length]);
+
+  const currentSeasonalItem = seasonalItems[currentSeasonalIndex];
   return (
     <div className="h-screen bg-white text-[#333] font-sans flex flex-col overflow-hidden">
       {/* Header */}
@@ -70,19 +117,30 @@ export function MenuBoardPage() {
 
             {/* Limited Time Only */}
             <div className="border-2 border-[#A7202D] rounded-xl overflow-hidden shadow-sm flex-[2] flex flex-col min-h-0">
-              <div className="bg-[#A7202D] text-white text-center py-1 font-bold text-lg uppercase tracking-wider shrink-0">
+              <div className="bg-[#A7202D] text-white text-center py-1 font-bold text-lg uppercase tracking-wider shrink-0 flex items-center justify-center gap-2">
                 Limited Time Only
+                {seasonalItems.length > 1 && (
+                  <span className="text-sm font-normal">({currentSeasonalIndex + 1}/{seasonalItems.length})</span>
+                )}
               </div>
               <div className="p-1.5 flex-1 flex flex-col items-center justify-center text-center bg-white min-h-0">
-                <div className="relative flex-1 w-full flex items-center justify-center min-h-0">
-                  <img
-                    src={getMenuItemImage("Gingerbread Cream Cheese Rangoon")}
-                    alt="Gingerbread Rangoon"
-                    className="max-w-full max-h-full object-contain hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-                <h3 className="text-[#D12030] font-bold uppercase text-base max-w-[200px] mt-1 shrink-0">Gingerbread Cream Cheese Rangoons</h3>
-                <p className="font-bold text-xl mt-0.5 text-gray-800 shrink-0">$2.95</p>
+                {currentSeasonalItem ? (
+                  <>
+                    <div className="relative flex-1 w-full flex items-center justify-center min-h-0">
+                      <img
+                        src={getMenuItemImage(currentSeasonalItem.name)}
+                        alt={currentSeasonalItem.name}
+                        className="max-w-full max-h-full object-contain hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                    <h3 className="text-[#D12030] font-bold uppercase text-base max-w-[200px] mt-1 shrink-0">{currentSeasonalItem.name}</h3>
+                    <p className="font-bold text-xl mt-0.5 text-gray-800 shrink-0">${Number(currentSeasonalItem.price).toFixed(2)}</p>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-500">
+                    <p>No seasonal items available</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

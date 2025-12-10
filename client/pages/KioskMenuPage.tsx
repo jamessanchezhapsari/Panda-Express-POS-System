@@ -16,7 +16,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
 import { HelpCircle } from "lucide-react";
 
-interface KioskHomePageProps {
+interface KioskMenuPageProps {
   cart: CartItem[];
   onSelectCategory: (category: string) => void;
   onViewCart: () => void;
@@ -31,7 +31,7 @@ const comboImageMap: Record<string, string> = {
   "family-meal": "https://olo-images-live.imgix.net/9e/9edbbda5f34b4658a72a72e47cbc5137.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=39bd15bddc7d4d03087e50b409c042ce",
 };
 
-export function KioskHomePage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskHomePageProps) {
+export function KioskMenuPage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskMenuPageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
     bowl: "$8.50+",
     plate: "$10.10+",

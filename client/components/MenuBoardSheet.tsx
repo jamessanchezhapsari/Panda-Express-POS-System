@@ -122,7 +122,9 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 name: item.name,
                 price: Number(item.price),
                 category: String(item.category || "").toLowerCase(),
-                image: item.image || getMenuItemImage(item.name, item.category),
+                image: item.image_url || getMenuItemImage(item.name, item.category),
+                is_premium: item.is_premium,
+                premium_charge: item.premium_charge,
               }));
             setMenuItems(transformed);
           } else {
