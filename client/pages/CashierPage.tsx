@@ -475,9 +475,10 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
 
       const unfinishedOrders = await response.json();
       console.log("Fetched unfinished orders:", unfinishedOrders);
+      const orderIdNum = parseInt(orderId);
       const orderToEdit = unfinishedOrders.find((o: UnfinishedOrder) => {
-        console.log(`Comparing order id ${o.id} (type: ${typeof o.id}) with ${orderId} (parsed: ${parseInt(orderId)})`);
-        return o.id === parseInt(orderId) || o.id === orderId || String(o.id) === orderId;
+        console.log(`Comparing order id ${o.id} (type: ${typeof o.id}) with ${orderId} (parsed: ${orderIdNum})`);
+        return o.id === orderIdNum || String(o.id) === String(orderId);
       });
       console.log("Order to edit:", orderToEdit);
 
