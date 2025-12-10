@@ -7,32 +7,15 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckoutForm } from "@/components/CheckoutForm";
 import { ComboBuilder } from "@/components/ComboBuilder";
 import { OrderConfirmationDialog } from "@/components/OrderConfirmationDialog";
-import { OrdersTab } from "@/components/manager/OrdersTab";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, History } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { CartItem, Product, User, Order, OrderDetails, ComboSelection } from "../types";
 import { API_ENDPOINTS } from "../config";
-import { authFetch } from "../utils/authFetch";
 import { getMenuItemImage } from "../utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
-import { Order as ManagerOrder } from "@/components/manager/types";
 import { calculateComboPrice, countPremiumItems, getPremiumCharge } from "@/utils/premiumCalculations";
 
 const PREMIUM_CHARGE = 1.30;
-
-type UnfinishedOrder = {
-  id: number;
-  order_timestamp: string;
-  customer_name?: string;
-  combos?: {
-    combo_id: number;
-    combo_type_id: number;
-    combo_name: string;
-    items: { name: string; type: string; quantity: number }[];
-  }[];
-  items?: { name: string; type: string; quantity: number }[];
-};
 
 // Helper function to determine if an entree is premium based on price
 const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
@@ -76,58 +59,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [processingOrder, setProcessingOrder] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string; orderType?: "dine-in" | "to-go" } | null>(null);
 
-  // Order history state
-  const [showOrderHistory, setShowOrderHistory] = useState(false);
-  const [recentOrders, setRecentOrders] = useState<ManagerOrder[]>([]);
-  const [ordersLoading, setOrdersLoading] = useState(false);
-
-  // Fetch recent orders for order history
-  const fetchRecentOrders = async () => {
-    setOrdersLoading(true);
-    try {
-      const response = await authFetch(API_ENDPOINTS.ORDER.RECENT(100), {
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch recent orders');
-      }
-
-      const data = await response.json();
-
-      // Transform the data to match the Order interface
-      const transformedOrders = data.map((order: any) => {
-        let displayName = 'Guest';
-        if (order.customer_name) {
-          displayName = order.customer_name;
-        } else if (order.employee_id != null) {
-          displayName = `Employee #${order.employee_id}`;
-        }
-
-        return {
-          id: order.id,
-          items: [],
-          orderDetails: {
-            name: displayName,
-            email: '',
-            phone: '',
-            address: '',
-            deliveryMethod: order.order_type === 1 ? 'dine-in' : 'to-go',
-            notes: order.order_status || '',
-          },
-          timestamp: new Date(order.order_timestamp),
-          total: parseFloat(order.total_price) || 0,
-        };
-      });
-
-      setRecentOrders(transformedOrders);
-    } catch (err) {
-      console.error('Error fetching recent orders:', err);
-    } finally {
-      setOrdersLoading(false);
-    }
-  };
-
   // Helper function to get combo images
   const getComboImage = (comboId: number): string => {
     const images: { [key: number]: string } = {
@@ -147,8 +78,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
 
         // Fetch both menu items and combo types in parallel
         const [menuResponse, comboResponse] = await Promise.all([
-          authFetch(API_ENDPOINTS.MENU.ALL),
-          authFetch(API_ENDPOINTS.COMBO.TYPES),
+          fetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" }),
+          fetch(API_ENDPOINTS.COMBO.TYPES, { credentials: "include" }),
         ]);
 
         if (!menuResponse.ok) {
@@ -451,94 +382,11 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       setCart([]);
       setCheckoutOpen(false);
       setEditingOrderId(null);
-
-      // Refresh order history if it's open
-      if (showOrderHistory) {
-        fetchRecentOrders();
-      }
     } catch (err) {
       console.error("Error creating order:", err);
       alert(`Failed to ${editingOrderId ? "update" : "create"} order: ${err instanceof Error ? err.message : "Please try again."}`);
     } finally {
       setProcessingOrder(false);
-    }
-  };
-
-  const handleEditOrderFromHistory = async (orderId: string) => {
-    try {
-      // Fetch the order details from the unfinished orders endpoint
-      const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
-      if (!response.ok) {
-        throw new Error("Failed to fetch order details");
-      }
-
-      const unfinishedOrders = await response.json();
-      const orderIdNum = parseInt(orderId);
-      const orderToEdit = unfinishedOrders.find((o: UnfinishedOrder) => {
-        return o.id === orderIdNum || String(o.id) === String(orderId);
-      });
-
-      if (!orderToEdit) {
-        alert("Order not found or is not in 'In Progress' status");
-        return;
-      }
-
-      // Build cart from order
-      const newCart: CartItem[] = [];
-
-      // Helper function to map name to product
-      const mapNameToProduct = (name: string): Product | undefined => {
-        return products.find(p => p.name.toLowerCase() === name.toLowerCase());
-      };
-
-      // Combos
-      orderToEdit.combos?.forEach((combo: any) => {
-        const comboProduct = products.find(p => p.id === `combo${combo.combo_type_id}`);
-        if (!comboProduct) {
-          console.warn("Combo product not found for combo_type_id", combo.combo_type_id);
-          return;
-        }
-
-        const sides: Product[] = [];
-        const entrees: Product[] = [];
-
-        combo.items.forEach((item: any) => {
-          const target =
-            item.type?.toLowerCase().includes("side") ? sides : entrees;
-          const prod = mapNameToProduct(item.name);
-          if (!prod) return;
-          const qty = item.quantity || 1;
-          for (let i = 0; i < qty; i++) {
-            target.push(prod);
-          }
-        });
-
-        const premiumCount = entrees.filter(e => isPremiumEntree(e, products.filter(p => p.category === "entrees"))).length;
-        const actualPrice = comboProduct.price + premiumCount * PREMIUM_CHARGE;
-
-        newCart.push({
-          product: { ...comboProduct, price: actualPrice },
-          quantity: 1,
-          comboSelections: { side: sides[0], sides, entrees }
-        });
-      });
-
-      // Standalone items
-      orderToEdit.items?.forEach((item: any) => {
-        const prod = mapNameToProduct(item.name);
-        if (!prod) return;
-        const qty = item.quantity || 1;
-        newCart.push({ product: prod, quantity: qty });
-      });
-
-      setCart(newCart);
-      setEditingOrderId(orderToEdit.id);
-
-      // Switch back to POS view
-      setShowOrderHistory(false);
-    } catch (err) {
-      console.error("Error loading order for editing:", err);
-      alert(`Failed to load order: ${err instanceof Error ? err.message : "Please try again."}`);
     }
   };
 
@@ -577,19 +425,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
           </div>
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{displayName}</span>
-            <Button
-              variant={showOrderHistory ? "default" : "outline"}
-              className="h-11 min-w-[44px]"
-              onClick={() => {
-                if (!showOrderHistory) {
-                  fetchRecentOrders();
-                }
-                setShowOrderHistory(!showOrderHistory);
-              }}
-            >
-              <History className="w-4 h-4 mr-2" />
-              {showOrderHistory ? "Back to POS" : "Order History"}
-            </Button>
             {(user.role === "admin" || user.role === "manager") && (
               <Button variant="outline" className="h-11 min-w-[44px]" onClick={onOpenManager}>
                 Manager
@@ -603,20 +438,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         </div>
       </header>
 
-      {showOrderHistory ? (
-        /* Order History View */
-        <div className="flex-1 overflow-hidden p-4">
-          <OrdersTab
-            recentOrders={recentOrders}
-            isLoading={ordersLoading}
-            onFetchRecentOrders={fetchRecentOrders}
-            userRole={user.role === "cook" ? undefined : user.role}
-            onEditOrder={handleEditOrderFromHistory}
-          />
-        </div>
-      ) : (
-        /* POS View */
-        <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden">
           <div className="flex-1 flex flex-col overflow-hidden">
             <Tabs defaultValue="combos" className="flex-1 flex flex-col overflow-hidden">
               <div className="px-6 py-4 border-b bg-background">
@@ -695,8 +517,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             entrees={products.filter(p => p.category === 'entrees')}
           />
         </div>
-        </div>
-      )}
+      </div>
 
       <CheckoutForm
         open={checkoutOpen}

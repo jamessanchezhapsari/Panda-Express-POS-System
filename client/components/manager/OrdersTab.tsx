@@ -164,7 +164,7 @@ export function OrdersTab({
       onEditOrder(orderId);
       setOrderDetailsOpen(false);
     } else {
-      toast.info("To edit this order, please navigate to the Cashier page using the navigation menu, then access Order History from there.");
+      toast.info("To edit orders, please use the 'Edit Order' feature in Manager Dashboard's Orders tab.");
       setOrderDetailsOpen(false);
     }
   };
