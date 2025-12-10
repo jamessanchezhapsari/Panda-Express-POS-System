@@ -25,7 +25,7 @@ export const API_ENDPOINTS = {
     DETAILS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/details`,
     CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
     REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
-    EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}/edit`,
+    EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     SEARCH: (params: {
       order_id?: string;
