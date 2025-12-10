@@ -4,7 +4,11 @@ import { User } from "../types";
 import { API_BASE_URL } from "@/config";
 import { clearAuthToken, authFetch } from "@/utils/authFetch";
 
+/**
+ * Props for the cashier login page.
+ */
 interface LoginPageProps {
+  /** Handler called after successful authentication. */
   onLogin: (user: User, token?: string) => void;
 }
 

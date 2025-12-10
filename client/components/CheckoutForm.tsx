@@ -12,28 +12,53 @@ import { ComboSelection } from "./ComboBuilder";
 import { useLanguage } from "../contexts/LanguageContext";
 import { translatePage } from "../utils/translate";
 
+/**
+ * Item included in the checkout form summary.
+ */
 interface CartItem {
+  /** Product being purchased. */
   product: Product;
+  /** Quantity of the product. */
   quantity: number;
+  /** Optional combo selections chosen for the item. */
   comboSelections?: ComboSelection;
 }
 
+/**
+ * Props consumed by the CheckoutForm component.
+ */
 interface CheckoutFormProps {
+  /** Whether the dialog is currently open. */
   open: boolean;
+  /** Callback to dismiss the form. */
   onClose: () => void;
+  /** Items being purchased in the order. */
   items: CartItem[];
+  /** Handler invoked when payment is confirmed. */
   onConfirm: (orderDetails: OrderDetails) => void;
+  /** Indicates that the parent component is processing payment. */
   processing?: boolean;
 }
 
+/**
+ * Customer-provided details captured during checkout.
+ */
 export interface OrderDetails {
+  /** Name of the customer for the order. */
   name: string;
+  /** Contact email for receipts and follow-up. */
   email: string;
+  /** Customer phone number. */
   phone: string;
+  /** Delivery address if applicable. */
   address: string;
+  /** Chosen delivery method such as pickup or delivery. */
   deliveryMethod: string;
+  /** Additional notes provided at checkout. */
   notes: string;
+  /** Payment method selected by the customer. */
   paymentMethod?: string;
+  /** Amount tendered when paying with cash. */
   amountTendered?: number;
   orderType?: "dine-in" | "to-go";
 }

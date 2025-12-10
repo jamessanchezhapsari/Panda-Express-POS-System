@@ -6,10 +6,17 @@ import { API_ENDPOINTS } from "../config";
 import { useSessionTimeout } from "../hooks/useSessionTimeout";
 import { authFetch, setAuthToken, clearAuthToken, getAuthToken } from "../utils/authFetch";
 
+/**
+ * Authentication context containing the current user and session actions.
+ */
 interface AuthContextType {
+  /** Currently authenticated user or null if logged out. */
   user: User | null;
+  /** Stores the user and triggers post-login navigation. */
   login: (user: User, token?: string, redirect?: string | null) => void;
+  /** Clears the session and logs the user out. */
   logout: () => void;
+  /** Indicates whether authentication state is loading. */
   isLoading: boolean;
 }
 

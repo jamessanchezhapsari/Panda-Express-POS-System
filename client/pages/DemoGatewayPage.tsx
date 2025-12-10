@@ -6,8 +6,13 @@ import { useTTSButton } from "@/hooks/useTTSButton";
 import pandaLogo from "../assets/panda-logo.svg";
 import { KioskSelectionDialog } from "@/components/KioskSelectionDialog";
 
+/**
+ * Props for the demo gateway landing page.
+ */
 interface DemoGatewayPageProps {
+  /** Handler invoked when the kiosk experience is selected. */
   onSelectKiosk: () => void;
+  /** Handler invoked when the employee login is selected. */
   onSelectCashier: () => void;
   onSelectKitchen: () => void;
   onSelectMenu: () => void;

@@ -16,10 +16,17 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
 import { HelpCircle } from "lucide-react";
 
+/**
+ * Props for the kiosk menu page that lists categories and combos.
+ */
 interface KioskMenuPageProps {
+  /** Current cart contents for displaying the item count. */
   cart: CartItem[];
+  /** Handler invoked when a menu category is chosen. */
   onSelectCategory: (category: string) => void;
+  /** Opens the cart sheet for review. */
   onViewCart: () => void;
+  /** Returns the user to the gateway selection screen. */
   onBackToGateway: () => void;
 }
 

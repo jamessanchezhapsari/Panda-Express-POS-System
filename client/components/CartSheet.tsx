@@ -9,14 +9,25 @@ import { useEffect } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { translatePage } from "../utils/translate";
 
+/**
+ * Item displayed in the cart sheet.
+ */
 interface CartItem {
+  /** Product being purchased. */
   product: Product;
+  /** Quantity of the product in the cart. */
   quantity: number;
 }
 
+/**
+ * Props for the cart sheet component.
+ */
 interface CartSheetProps {
+  /** Items currently in the customer's cart. */
   items: CartItem[];
+  /** Removes a specific item from the cart. */
   onRemoveItem: (productId: string) => void;
+  /** Initiates the checkout workflow. */
   onCheckout: () => void;
 }
 

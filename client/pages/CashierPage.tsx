@@ -49,10 +49,17 @@ const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
   return entree.price > premiumThreshold;
 };
 
+/**
+ * Props for the cashier-facing point-of-sale page.
+ */
 interface CashierPageProps {
+  /** Authenticated cashier using the POS. */
   user: User;
+  /** Callback to log the cashier out of the session. */
   onLogout: () => void;
+  /** Opens the manager dashboard for users with access. */
   onOpenManager: () => void;
+  /** Notifies parent components when an order finishes processing. */
   onOrderComplete: (order: Order) => void;
 }
 

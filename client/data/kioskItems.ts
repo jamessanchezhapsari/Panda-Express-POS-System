@@ -6,11 +6,19 @@ import { isPremiumItem } from "@/utils/premiumCalculations";
 
 export type QuickAddCategory = "sides" | "appetizers" | "drinks" | "entrees";
 
+/**
+ * Menu item as returned from the backend service.
+ */
 interface MenuItem {
+  /** Unique identifier for the menu item. */
   id: number;
+  /** Name of the item shown to customers. */
   name: string;
+  /** Category assigned by the API, such as entree or side. */
   category: string;
+  /** Current price of the item. */
   price: number;
+  /** Whether the item is available to order. */
   availability: boolean;
   is_seasonal: boolean;
   is_premium?: boolean;

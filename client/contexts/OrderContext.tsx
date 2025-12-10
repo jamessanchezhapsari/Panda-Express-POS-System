@@ -4,9 +4,15 @@ import { API_ENDPOINTS } from "../config";
 import { authFetch } from "../utils/authFetch";
 import { toast } from "sonner";
 
+/**
+ * Shape of the order context for tracking active orders.
+ */
 interface OrderContextType {
+  /** Orders recorded during the current session. */
   orders: Order[];
+  /** Adds an order and optionally persists it for a specific employee. */
   addOrder: (order: Order, employeeId?: number) => void;
+  /** Clears out today's orders from state. */
   resetOrders: () => void;
 }
 
