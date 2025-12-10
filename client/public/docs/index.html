@@ -227,7 +227,7 @@
     <div class="nav-header">
       <span class="eyebrow">Reference</span>
       <h1>Project Docs</h1>
-      <p class="nav-subtitle">Auto-generated from source on 2025-12-10T16:39:37.051Z</p>
+      <p class="nav-subtitle">Auto-generated from source on 2025-12-10T17:06:26.990Z</p>
     </div>
     <div class="nav-sections">
       <div class="scope-nav"><h3>Frontend (client)</h3><ul class="tree"><li class="tree-dir"><details open><summary>client</summary><ul class="tree"><li class="tree-file"><a href="#client-client-App-tsx">App.tsx</a></li>
@@ -460,7 +460,7 @@
     </section>
 <section id="client-client-components-CurrentOrder-tsx" class="file">
       <h3>client/components/CurrentOrder.tsx</h3>
-      <article class="declaration"><header><div><div class="kind">Function</div><h4>CurrentOrder</h4></div><span class="badge">exported</span></header><p>Description pending for function CurrentOrder in client/components/CurrentOrder.tsx.</p><code class="signature">({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity, entrees = [] }: CurrentOrderProps) => any</code></article>
+      <article class="declaration"><header><div><div class="kind">Function</div><h4>CurrentOrder</h4></div><span class="badge">exported</span></header><p>Description pending for function CurrentOrder in client/components/CurrentOrder.tsx.</p><code class="signature">({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity, entrees = [], isEditingOrder = false, onUpdateOrder }: CurrentOrderProps) => any</code></article>
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>CartItem</h4></div></header><p>Description pending for interface CartItem in client/components/CurrentOrder.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">product</span><code class="signature">Product</code></div><p>Description pending for product in client/components/CurrentOrder.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">quantity</span><code class="signature">number</code></div><p>Description pending for quantity in client/components/CurrentOrder.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">comboSelections</span><code class="signature">ComboSelection</code></div><p>Description pending for comboSelections in client/components/CurrentOrder.tsx.</p></div></div></article>
@@ -470,7 +470,9 @@
 <div class="member"><div class="member-header"><span class="member-name">onClearOrder</span><code class="signature">() => void</code></div><p>Description pending for onClearOrder in client/components/CurrentOrder.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onEditCombo</span><code class="signature">(index: number) => void</code></div><p>Description pending for onEditCombo in client/components/CurrentOrder.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onUpdateQuantity</span><code class="signature">(index: number, newQuantity: number) => void</code></div><p>Description pending for onUpdateQuantity in client/components/CurrentOrder.tsx.</p></div>
-<div class="member"><div class="member-header"><span class="member-name">entrees</span><code class="signature">Product[]</code></div><p>Description pending for entrees in client/components/CurrentOrder.tsx.</p></div></div></article>
+<div class="member"><div class="member-header"><span class="member-name">entrees</span><code class="signature">Product[]</code></div><p>Description pending for entrees in client/components/CurrentOrder.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">isEditingOrder</span><code class="signature">boolean</code></div><p>Description pending for isEditingOrder in client/components/CurrentOrder.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">onUpdateOrder</span><code class="signature">() => void</code></div><p>Description pending for onUpdateOrder in client/components/CurrentOrder.tsx.</p></div></div></article>
     </section>
 <section id="client-client-components-CustomerRegistrationDialog-tsx" class="file">
       <h3>client/components/CustomerRegistrationDialog.tsx</h3>
@@ -538,13 +540,15 @@
   onResetDailySales,
   onLogout,
   currentUser,
+  onEditOrder,
 }: ManagerDashboardProps) => any</code></article>
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>ManagerDashboardProps</h4></div></header><p>Description pending for interface ManagerDashboardProps in client/components/ManagerDashboard.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">orders</span><code class="signature">Order[]</code></div><p>Description pending for orders in client/components/ManagerDashboard.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">products</span><code class="signature">Product[]</code></div><p>Description pending for products in client/components/ManagerDashboard.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onClose</span><code class="signature">() => void</code></div><p>Description pending for onClose in client/components/ManagerDashboard.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onResetDailySales</span><code class="signature">() => void</code></div><p>Description pending for onResetDailySales in client/components/ManagerDashboard.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onLogout</span><code class="signature">() => void</code></div><p>Description pending for onLogout in client/components/ManagerDashboard.tsx.</p></div>
-<div class="member"><div class="member-header"><span class="member-name">currentUser</span><code class="signature">User | null</code></div><p>Description pending for currentUser in client/components/ManagerDashboard.tsx.</p></div></div></article>
+<div class="member"><div class="member-header"><span class="member-name">currentUser</span><code class="signature">User | null</code></div><p>Description pending for currentUser in client/components/ManagerDashboard.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">onEditOrder</span><code class="signature">(orderId: string) => void</code></div><p>Description pending for onEditOrder in client/components/ManagerDashboard.tsx.</p></div></div></article>
     </section>
 <section id="client-client-components-MenuBoardSheet-tsx" class="file">
       <h3>client/components/MenuBoardSheet.tsx</h3>
@@ -2618,6 +2622,33 @@
 <section id="client-client-pages-DocsPage-tsx" class="file">
       <h3>client/pages/DocsPage.tsx</h3>
       <article class="declaration"><header><div><div class="kind">Function</div><h4>DocsPage</h4></div><span class="badge">exported</span></header><p>Description pending for function DocsPage in client/pages/DocsPage.tsx.</p><code class="signature">() => any</code></article>
+<article class="declaration"><header><div><div class="kind">Interface</div><h4>Member</h4></div></header><p>Description pending for interface Member in client/pages/DocsPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">name</span><code class="signature">string</code></div><p>Description pending for name in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">description</span><code class="signature">string</code></div><p>Description pending for description in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">signature</span><code class="signature">string</code></div><p>Description pending for signature in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">kind</span><code class="signature">string</code></div><p>Description pending for kind in client/pages/DocsPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Interface</div><h4>Declaration</h4></div></header><p>Description pending for interface Declaration in client/pages/DocsPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">name</span><code class="signature">string</code></div><p>Description pending for name in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">description</span><code class="signature">string</code></div><p>Description pending for description in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">kind</span><code class="signature">string</code></div><p>Description pending for kind in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">signature</span><code class="signature">string</code></div><p>Description pending for signature in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">members</span><code class="signature">Member[]</code></div><p>Description pending for members in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">exported</span><code class="signature">boolean</code></div><p>Description pending for exported in client/pages/DocsPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Interface</div><h4>FileDoc</h4></div></header><p>Description pending for interface FileDoc in client/pages/DocsPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">filePath</span><code class="signature">string</code></div><p>Description pending for filePath in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">declarations</span><code class="signature">Declaration[]</code></div><p>Description pending for declarations in client/pages/DocsPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Interface</div><h4>Scope</h4></div></header><p>Description pending for interface Scope in client/pages/DocsPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">id</span><code class="signature">string</code></div><p>Description pending for id in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">name</span><code class="signature">string</code></div><p>Description pending for name in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">files</span><code class="signature">FileDoc[]</code></div><p>Description pending for files in client/pages/DocsPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Interface</div><h4>DocsData</h4></div></header><p>Description pending for interface DocsData in client/pages/DocsPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">generated</span><code class="signature">string</code></div><p>Description pending for generated in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">scopes</span><code class="signature">Scope[]</code></div><p>Description pending for scopes in client/pages/DocsPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Interface</div><h4>TreeNode</h4></div></header><p>Description pending for interface TreeNode in client/pages/DocsPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">type</span><code class="signature">"dir" | "file"</code></div><p>Description pending for type in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">name</span><code class="signature">string</code></div><p>Description pending for name in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">children</span><code class="signature">TreeNode[]</code></div><p>Description pending for children in client/pages/DocsPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">filePath</span><code class="signature">string</code></div><p>Description pending for filePath in client/pages/DocsPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Function</div><h4>buildNavTree</h4></div></header><p>Description pending for function buildNavTree in client/pages/DocsPage.tsx.</p><code class="signature">(files: FileDoc[]) => TreeNode[]</code></article>
+<article class="declaration"><header><div><div class="kind">Function</div><h4>anchorId</h4></div></header><p>Description pending for function anchorId in client/pages/DocsPage.tsx.</p><code class="signature">(scopeId: string, filePath: string) => string</code></article>
+<article class="declaration"><header><div><div class="kind">Function</div><h4>NavTree</h4></div></header><p>Description pending for function NavTree in client/pages/DocsPage.tsx.</p><code class="signature">({ nodes, scopeId, onNavigate }: { nodes: TreeNode[]; scopeId: string; onNavigate: (id: string) => void }) => any</code></article>
+<article class="declaration"><header><div><div class="kind">Function</div><h4>MemberList</h4></div></header><p>Description pending for function MemberList in client/pages/DocsPage.tsx.</p><code class="signature">({ members, filePath }: { members: Member[]; filePath: string }) => any</code></article>
+<article class="declaration"><header><div><div class="kind">Function</div><h4>DeclarationCard</h4></div></header><p>Description pending for function DeclarationCard in client/pages/DocsPage.tsx.</p><code class="signature">({ decl, filePath }: { decl: Declaration; filePath: string }) => any</code></article>
+<article class="declaration"><header><div><div class="kind">Function</div><h4>FileSection</h4></div></header><p>Description pending for function FileSection in client/pages/DocsPage.tsx.</p><code class="signature">({ file, scopeId }: { file: FileDoc; scopeId: string }) => any</code></article>
     </section>
 <section id="client-client-pages-KioskFlowManager-tsx" class="file">
       <h3>client/pages/KioskFlowManager.tsx</h3>
@@ -2654,12 +2685,13 @@
     </section>
 <section id="client-client-pages-ManagerPage-tsx" class="file">
       <h3>client/pages/ManagerPage.tsx</h3>
-      <article class="declaration"><header><div><div class="kind">Function</div><h4>ManagerPage</h4></div><span class="badge">exported</span></header><p>Description pending for function ManagerPage in client/pages/ManagerPage.tsx.</p><code class="signature">({ user, orders, onClose, onResetDailySales, onLogout }: ManagerPageProps) => any</code></article>
+      <article class="declaration"><header><div><div class="kind">Function</div><h4>ManagerPage</h4></div><span class="badge">exported</span></header><p>Description pending for function ManagerPage in client/pages/ManagerPage.tsx.</p><code class="signature">({ user, orders, onClose, onResetDailySales, onLogout, onEditOrder }: ManagerPageProps) => any</code></article>
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>ManagerPageProps</h4></div></header><p>Description pending for interface ManagerPageProps in client/pages/ManagerPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">user</span><code class="signature">User</code></div><p>Description pending for user in client/pages/ManagerPage.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">orders</span><code class="signature">Order[]</code></div><p>Description pending for orders in client/pages/ManagerPage.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onClose</span><code class="signature">() => void</code></div><p>Description pending for onClose in client/pages/ManagerPage.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onResetDailySales</span><code class="signature">() => void</code></div><p>Description pending for onResetDailySales in client/pages/ManagerPage.tsx.</p></div>
-<div class="member"><div class="member-header"><span class="member-name">onLogout</span><code class="signature">() => void</code></div><p>Description pending for onLogout in client/pages/ManagerPage.tsx.</p></div></div></article>
+<div class="member"><div class="member-header"><span class="member-name">onLogout</span><code class="signature">() => void</code></div><p>Description pending for onLogout in client/pages/ManagerPage.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">onEditOrder</span><code class="signature">(orderId: string) => void</code></div><p>Description pending for onEditOrder in client/pages/ManagerPage.tsx.</p></div></div></article>
     </section>
 <section id="client-client-pages-MenuBoardPage-tsx" class="file">
       <h3>client/pages/MenuBoardPage.tsx</h3>
@@ -3039,7 +3071,7 @@
 <article class="declaration"><header><div><div class="kind">Function</div><h4>broadcastRecentOrders</h4></div><span class="badge">exported</span></header><p>Description pending for function broadcastRecentOrders in server/src/ws.ts.</p><code class="signature">(limit: number) => any</code></article>
 <article class="declaration"><header><div><div class="kind">Variables</div><h4>(default)</h4></div></header><p>Description pending for variables (default) in server/src/ws.ts.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">wss</span><code class="signature">WebSocketServer | null</code></div><p>Description pending for wss in server/src/ws.ts.</p></div></div></article>
     </section></section>
-    <footer>Generated on 2025-12-10T16:39:37.051Z. Keep this file in sync by running npm run docs.</footer>
+    <footer>Generated on 2025-12-10T17:06:26.990Z. Keep this file in sync by running npm run docs.</footer>
   </main>
 </body>
 </html>

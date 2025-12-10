@@ -433,6 +433,127 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     setCheckoutOpen(true);
   };
 
+  const handleUpdateOrder = async () => {
+    if (cart.length === 0) return;
+    if (!editingOrderId) return;
+
+    const totalPrice = cart.reduce((sum, item) => {
+      const itemPrice = item.product.price * item.quantity;
+      if (isNaN(itemPrice)) {
+        console.error('NaN price detected for item:', item.product.name, item.product.price);
+        return sum;
+      }
+      return sum + itemPrice;
+    }, 0);
+
+    setProcessingOrder(true);
+    try {
+      // Transform cart items into the API format
+      const orderItems = cart.map(item => {
+        let comboTypeId: number;
+        if (item.product.category === "combos") {
+          const idMatch = item.product.id.match(/\d+/);
+          comboTypeId = idMatch ? parseInt(idMatch[0]) : 1;
+        } else {
+          comboTypeId = 5; // A la carte
+        }
+
+        const comboItems: { menu_item_id: number; quantity: number }[] = [];
+
+        if (item.product.category === "combos" && item.comboSelections) {
+          const sidesToAdd = item.comboSelections.sides || (item.comboSelections.side ? [item.comboSelections.side] : []);
+          sidesToAdd.forEach(side => {
+            const sideId = parseInt(side.id.replace(/[^0-9]/g, ""));
+            comboItems.push({
+              menu_item_id: sideId,
+              quantity: 1
+            });
+          });
+
+          item.comboSelections.entrees.forEach(entree => {
+            const entreeId = parseInt(entree.id.replace(/[^0-9]/g, ""));
+            comboItems.push({
+              menu_item_id: entreeId,
+              quantity: 1
+            });
+          });
+        } else {
+          const itemId = parseInt(item.product.id.replace(/[^0-9]/g, ""));
+          comboItems.push({
+            menu_item_id: itemId,
+            quantity: item.quantity
+          });
+        }
+
+        return {
+          combo_type_id: comboTypeId,
+          combo_items: comboItems
+        };
+      });
+
+      const payload = {
+        employee_id: user.user_id,
+        order_type: 1, // Default to dine-in for edits
+        order: {
+          items: orderItems,
+          payment: {
+            method: "card" // Default payment method for edits
+          }
+        }
+      };
+
+      const response = await fetch(API_ENDPOINTS.ORDER.EDIT(editingOrderId), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to update order");
+      }
+
+      const apiResponse = await response.json();
+
+      const newOrder: Order = {
+        id: String(editingOrderId),
+        items: [...cart],
+        orderDetails: {
+          name: "Guest",
+          email: "",
+          phone: "",
+          address: "",
+          deliveryMethod: "dine-in",
+          orderType: "dine-in",
+          notes: ""
+        },
+        timestamp: new Date(),
+        total: totalPrice,
+      };
+
+      setOrderConfirmation({
+        orderId: newOrder.id,
+        orderNumber: `#${String(editingOrderId).padStart(4, '0')}`,
+        orderType: "dine-in"
+      });
+
+      onOrderComplete(newOrder);
+      setCart([]);
+      setEditingOrderId(null);
+      
+      // Refresh order history if it's open
+      if (showOrderHistory) {
+        fetchRecentOrders();
+      }
+    } catch (err) {
+      console.error("Error updating order:", err);
+      alert(`Failed to update order: ${err instanceof Error ? err.message : "Please try again."}`);
+    } finally {
+      setProcessingOrder(false);
+    }
+  };
+
   const handleOrderConfirm = async (orderDetails: OrderDetails) => {
     const totalPrice = cart.reduce((sum, item) => {
       const itemPrice = item.product.price * item.quantity;
@@ -704,6 +825,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             onEditCombo={handleEditCombo}
             onUpdateQuantity={updateQuantity}
             entrees={products.filter(p => p.category === 'entrees')}
+            isEditingOrder={editingOrderId !== null}
+            onUpdateOrder={handleUpdateOrder}
           />
           </div>
         </div>

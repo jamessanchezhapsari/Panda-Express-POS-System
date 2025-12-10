@@ -558,18 +558,33 @@ function htmlTemplate(navContent, bodyContent) {
 async function writeDocs() {
   await fs.mkdir(docsOutputDir, { recursive: true });
   const scopeFragments = [];
+  const jsonScopes = [];
 
   for (const scope of scopes) {
     const files = await getAllTsFiles(scope.root);
     const program = buildProgram(scope.tsconfig, files);
     const docs = gatherDocs(program, files);
     scopeFragments.push(renderScope(scope, docs));
+
+    // Collect raw data for JSON output
+    jsonScopes.push({
+      id: scope.id,
+      name: scope.name,
+      files: docs,
+    });
   }
 
   const nav = scopeFragments.map((frag) => frag.nav).join("\n");
   const body = scopeFragments.map((frag) => frag.body).join("\n");
   const html = htmlTemplate(nav, body);
   await fs.writeFile(path.join(docsOutputDir, "index.html"), html, "utf8");
+
+  // Write JSON data for React component
+  const jsonData = {
+    generated: new Date().toISOString(),
+    scopes: jsonScopes,
+  };
+  await fs.writeFile(path.join(docsOutputDir, "docs.json"), JSON.stringify(jsonData, null, 2), "utf8");
 }
 
 writeDocs().catch((err) => {

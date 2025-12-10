@@ -24,9 +24,11 @@ interface CurrentOrderProps {
   onEditCombo?: (index: number) => void;
   onUpdateQuantity?: (index: number, newQuantity: number) => void;
   entrees?: Product[]; // Add entrees list to determine premium status
+  isEditingOrder?: boolean;
+  onUpdateOrder?: () => void;
 }
 
-export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity, entrees = [] }: CurrentOrderProps) {
+export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity, entrees = [], isEditingOrder = false, onUpdateOrder }: CurrentOrderProps) {
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
@@ -171,14 +173,25 @@ export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, on
               </div>
             </div>
 
-            <Button
-              onClick={onCheckout}
-              className="w-full h-14 text-lg"
-              size="lg"
-              disabled={items.length === 0}
-            >
-              <span data-i18n>Complete Order</span>
-            </Button>
+            {isEditingOrder && onUpdateOrder ? (
+              <Button
+                onClick={onUpdateOrder}
+                className="w-full h-14 text-lg bg-orange-600 hover:bg-orange-700"
+                size="lg"
+                disabled={items.length === 0}
+              >
+                Update Order
+              </Button>
+            ) : (
+              <Button
+                onClick={onCheckout}
+                className="w-full h-14 text-lg"
+                size="lg"
+                disabled={items.length === 0}
+              >
+                <span data-i18n>Complete Order</span>
+              </Button>
+            )}
           </div>
         </>
       )}
