@@ -307,7 +307,7 @@ export function OrderDetailsDialog({
 
         {orderDetails && (
           <DialogFooter className="flex-col sm:flex-row gap-2">
-            {isManager && canEdit && (
+            {canEdit && (
               <Button
                 variant="outline"
                 onClick={() => onEdit(String(orderDetails.id))}

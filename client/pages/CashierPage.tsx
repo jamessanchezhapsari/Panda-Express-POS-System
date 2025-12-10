@@ -75,9 +75,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   const [error, setError] = useState<string | null>(null);
   const [processingOrder, setProcessingOrder] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderId: string; orderNumber: string; orderType?: "dine-in" | "to-go" } | null>(null);
-  const [pendingOrders, setPendingOrders] = useState<UnfinishedOrder[]>([]);
-  const [pendingLoading, setPendingLoading] = useState(false);
-  const [pendingError, setPendingError] = useState<string | null>(null);
 
   // Order history state
   const [showOrderHistory, setShowOrderHistory] = useState(false);
@@ -252,84 +249,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
 
     fetchMenuItems();
   }, []);
-
-  const fetchPendingOrders = async () => {
-    try {
-      setPendingLoading(true);
-      setPendingError(null);
-      const res = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
-      if (!res.ok) {
-        const message = await res.text();
-        throw new Error(message || "Failed to fetch pending orders");
-      }
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setPendingOrders(data);
-      } else {
-        setPendingOrders([]);
-        setPendingError("Unexpected response for pending orders");
-      }
-    } catch (err) {
-      console.error("Error fetching pending orders:", err);
-      setPendingError(err instanceof Error ? err.message : "Failed to load pending orders");
-    } finally {
-      setPendingLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPendingOrders();
-  }, []);
-
-  const mapNameToProduct = (name: string): Product | undefined => {
-    return products.find(p => p.name.toLowerCase() === name.toLowerCase());
-  };
-
-  const buildCartFromUnfinishedOrder = (order: UnfinishedOrder) => {
-    const newCart: CartItem[] = [];
-
-    // Combos
-    order.combos?.forEach(combo => {
-      const comboProduct = products.find(p => p.id === `combo${combo.combo_type_id}`);
-      if (!comboProduct) {
-        console.warn("Combo product not found for combo_type_id", combo.combo_type_id);
-        return;
-      }
-
-      const sides: Product[] = [];
-      const entrees: Product[] = [];
-
-      combo.items.forEach(item => {
-        const target =
-          item.type?.toLowerCase().includes("side") ? sides : entrees;
-        const prod = mapNameToProduct(item.name);
-        if (!prod) return;
-        const qty = item.quantity || 1;
-        for (let i = 0; i < qty; i++) {
-          target.push(prod);
-        }
-      });
-
-      const premiumCount = entrees.filter(e => isPremiumEntree(e, products.filter(p => p.category === "entrees"))).length;
-      const actualPrice = comboProduct.price + premiumCount * PREMIUM_CHARGE;
-
-        newCart.push({
-          product: { ...comboProduct, price: actualPrice },
-          quantity: 1,
-          comboSelections: { side: sides[0], sides, entrees }
-        });
-    });
-
-    // Standalone items
-    order.items?.forEach(item => {
-      const prod = mapNameToProduct(item.name);
-      if (!prod) return;
-      const qty = item.quantity || 1;
-      newCart.push({ product: prod, quantity: qty });
-    });
-
-    setCart(newCart);
-  };
 
   const displayName =
     user.full_name?.trim() ?? user.email ?? String(user.employee_id ?? "");
@@ -532,7 +451,11 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       setCart([]);
       setCheckoutOpen(false);
       setEditingOrderId(null);
-      fetchPendingOrders();
+      
+      // Refresh order history if it's open
+      if (showOrderHistory) {
+        fetchRecentOrders();
+      }
     } catch (err) {
       console.error("Error creating order:", err);
       alert(`Failed to ${editingOrderId ? "update" : "create"} order: ${err instanceof Error ? err.message : "Please try again."}`);
@@ -734,85 +657,43 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
                   </ScrollArea>
                 </TabsContent>
               ))}
-            </Tabs>
-          </div>
+          </Tabs>
+        </div>
 
-          <div className="w-96 flex-shrink-0 flex flex-col gap-3 p-3">
-            <Card className="p-3 space-y-3">
+        <div className="w-96 flex-shrink-0">
+          {editingOrderId && (
+            <div className="px-4 py-2 bg-orange-50 border-b border-orange-200">
               <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-semibold">In-Progress Orders</h3>
-                  <p className="text-xs text-muted-foreground">Load to edit</p>
-                </div>
-                <Button size="sm" variant="outline" onClick={fetchPendingOrders} disabled={pendingLoading}>
-                  {pendingLoading ? "Loading..." : "Refresh"}
+                <Badge variant="outline" className="text-orange-600 border-orange-600">
+                  Editing Order #{editingOrderId}
+                </Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    clearOrder();
+                    setEditingOrderId(null);
+                  }}
+                  className="text-xs"
+                >
+                  Cancel Edit
                 </Button>
               </div>
-              {pendingError && (
-                <p className="text-xs text-red-600">{pendingError}</p>
-              )}
-              <ScrollArea className="h-48">
-                {pendingOrders.length === 0 && !pendingLoading ? (
-                  <p className="text-sm text-muted-foreground px-1">No pending orders</p>
-                ) : (
-                  <div className="space-y-2">
-                    {pendingOrders.map(order => (
-                      <div key={order.id} className="border rounded-md p-2">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-semibold">#{order.id}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(order.order_timestamp).toLocaleTimeString()}
-                            </p>
-                          </div>
-                          <Badge variant="secondary">In Progress</Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                          {order.customer_name ? `Customer: ${order.customer_name}` : "Guest"}
-                        </p>
-                        <div className="mt-2 flex gap-2">
-                          <Button
-                            size="sm"
-                            className="flex-1"
-                            variant="outline"
-                            onClick={() => {
-                              buildCartFromUnfinishedOrder(order);
-                              setEditingOrderId(order.id);
-                            }}
-                          >
-                            Load to Edit
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            </Card>
-
-            <Card className="flex-1 p-3 overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-base font-semibold">Current Order</h3>
-                {editingOrderId && (
-                  <Badge variant="outline" className="text-orange-600 border-orange-600">
-                    Editing #{editingOrderId}
-                  </Badge>
-                )}
-              </div>
-              <CurrentOrder
-                items={cart}
-                onRemoveItem={removeItemCompletely}
-                onCheckout={handleCheckout}
-                onClearOrder={() => {
-                  clearOrder();
-                  setEditingOrderId(null);
-                }}
-                onEditCombo={handleEditCombo}
-                onUpdateQuantity={updateQuantity}
-                entrees={products.filter(p => p.category === 'entrees')}
-              />
-            </Card>
-          </div>
+            </div>
+          )}
+          <CurrentOrder
+            items={cart}
+            onRemoveItem={removeItemCompletely}
+            onCheckout={handleCheckout}
+            onClearOrder={() => {
+              clearOrder();
+              setEditingOrderId(null);
+            }}
+            onEditCombo={handleEditCombo}
+            onUpdateQuantity={updateQuantity}
+            entrees={products.filter(p => p.category === 'entrees')}
+          />
+        </div>
         </div>
       )}
 
