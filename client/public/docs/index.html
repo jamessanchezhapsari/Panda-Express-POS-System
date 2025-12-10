@@ -227,7 +227,7 @@
     <div class="nav-header">
       <span class="eyebrow">Reference</span>
       <h1>Project Docs</h1>
-      <p class="nav-subtitle">Auto-generated from source on 2025-12-10T07:33:15.448Z</p>
+      <p class="nav-subtitle">Auto-generated from source on 2025-12-10T16:39:37.051Z</p>
     </div>
     <div class="nav-sections">
       <div class="scope-nav"><h3>Frontend (client)</h3><ul class="tree"><li class="tree-dir"><details open><summary>client</summary><ul class="tree"><li class="tree-file"><a href="#client-client-App-tsx">App.tsx</a></li>
@@ -613,7 +613,9 @@
 <div class="member"><div class="member-header"><span class="member-name">is_premium</span><code class="signature">boolean</code></div><p>Description pending for is_premium in client/components/ProductCard.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">premium_charge</span><code class="signature">number</code></div><p>Description pending for premium_charge in client/components/ProductCard.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">comboConfig</span><code class="signature">{
+    /** Number of entrees allowed in the combo. */
     num_entrees: number;
+    /** Number of sides allowed in the combo. */
     num_sides: number;
   }</code></div><p>Description pending for comboConfig in client/components/ProductCard.tsx.</p></div></div></article>
 <article class="declaration"><header><div><div class="kind">Function</div><h4>ProductCard</h4></div><span class="badge">exported</span></header><p>Description pending for function ProductCard in client/components/ProductCard.tsx.</p><code class="signature">({ product, quantity, onAdd, onRemove }: ProductCardProps) => any</code></article>
@@ -1039,11 +1041,13 @@
   isLoading,
   onFetchRecentOrders,
   userRole,
+  onEditOrder,
 }: OrdersTabProps) => any</code></article>
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>OrdersTabProps</h4></div></header><p>Description pending for interface OrdersTabProps in client/components/manager/OrdersTab.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">recentOrders</span><code class="signature">Order[]</code></div><p>Description pending for recentOrders in client/components/manager/OrdersTab.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">isLoading</span><code class="signature">boolean</code></div><p>Description pending for isLoading in client/components/manager/OrdersTab.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onFetchRecentOrders</span><code class="signature">() => Promise<void></code></div><p>Description pending for onFetchRecentOrders in client/components/manager/OrdersTab.tsx.</p></div>
-<div class="member"><div class="member-header"><span class="member-name">userRole</span><code class="signature">"admin" | "manager" | "cashier"</code></div><p>Description pending for userRole in client/components/manager/OrdersTab.tsx.</p></div></div></article>
+<div class="member"><div class="member-header"><span class="member-name">userRole</span><code class="signature">"admin" | "manager" | "cashier"</code></div><p>Description pending for userRole in client/components/manager/OrdersTab.tsx.</p></div>
+<div class="member"><div class="member-header"><span class="member-name">onEditOrder</span><code class="signature">(orderId: string) => void</code></div><p>Description pending for onEditOrder in client/components/manager/OrdersTab.tsx.</p></div></div></article>
     </section>
 <section id="client-client-components-manager-ProductUseDialog-tsx" class="file">
       <h3>client/components/manager/ProductUseDialog.tsx</h3>
@@ -1122,11 +1126,17 @@
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>Order</h4></div><span class="badge">exported</span></header><p>Description pending for interface Order in client/components/manager/types.ts.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">id</span><code class="signature">string</code></div><p>Description pending for id in client/components/manager/types.ts.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">items</span><code class="signature">CartItem[]</code></div><p>Description pending for items in client/components/manager/types.ts.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">orderDetails</span><code class="signature">{
+    /** Customer name. */
     name: string;
+    /** Customer email address. */
     email: string;
+    /** Customer phone number. */
     phone: string;
+    /** Delivery address. */
     address: string;
+    /** Selected delivery method. */
     deliveryMethod: string;
+    /** Additional customer notes. */
     notes: string;
   }</code></div><p>Description pending for orderDetails in client/components/manager/types.ts.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">timestamp</span><code class="signature">Date</code></div><p>Description pending for timestamp in client/components/manager/types.ts.</p></div>
@@ -2578,6 +2588,20 @@
 <section id="client-client-pages-CashierPage-tsx" class="file">
       <h3>client/pages/CashierPage.tsx</h3>
       <article class="declaration"><header><div><div class="kind">Function</div><h4>CashierPage</h4></div><span class="badge">exported</span></header><p>Description pending for function CashierPage in client/pages/CashierPage.tsx.</p><code class="signature">({ user, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) => any</code></article>
+<article class="declaration"><header><div><div class="kind">Variables</div><h4>(default)</h4></div></header><p>Description pending for variables (default) in client/pages/CashierPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">PREMIUM_CHARGE</span><code class="signature">any</code></div><p>Description pending for PREMIUM_CHARGE in client/pages/CashierPage.tsx.</p></div></div></article>
+<article class="declaration"><header><div><div class="kind">Type Alias</div><h4>UnfinishedOrder</h4></div></header><p>Description pending for type alias UnfinishedOrder in client/pages/CashierPage.tsx.</p><code class="signature">{
+  id: number;
+  order_timestamp: string;
+  customer_name?: string;
+  combos?: {
+    combo_id: number;
+    combo_type_id: number;
+    combo_name: string;
+    items: { name: string; type: string; quantity: number }[];
+  }[];
+  items?: { name: string; type: string; quantity: number }[];
+}</code></article>
+<article class="declaration"><header><div><div class="kind">Variables</div><h4>(default)</h4></div></header><p>Description pending for variables (default) in client/pages/CashierPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">isPremiumEntree</span><code class="signature">(entree: Product, allEntrees: Product[]) => boolean</code></div><p>Description pending for isPremiumEntree in client/pages/CashierPage.tsx.</p></div></div></article>
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>CashierPageProps</h4></div></header><p>Description pending for interface CashierPageProps in client/pages/CashierPage.tsx.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">user</span><code class="signature">User</code></div><p>Description pending for user in client/pages/CashierPage.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onLogout</span><code class="signature">() => void</code></div><p>Description pending for onLogout in client/pages/CashierPage.tsx.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">onOpenManager</span><code class="signature">() => void</code></div><p>Description pending for onOpenManager in client/pages/CashierPage.tsx.</p></div>
@@ -2737,10 +2761,15 @@
 <article class="declaration"><header><div><div class="kind">Interface</div><h4>TopItems</h4></div><span class="badge">exported</span></header><p>Description pending for interface TopItems in client/types.ts.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">name</span><code class="signature">string</code></div><p>Description pending for name in client/types.ts.</p></div>
 <div class="member"><div class="member-header"><span class="member-name">quantity</span><code class="signature">number</code></div><p>Description pending for quantity in client/types.ts.</p></div></div></article>
 <article class="declaration"><header><div><div class="kind">Type Alias</div><h4>Ingredient</h4></div><span class="badge">exported</span></header><p>Description pending for type alias Ingredient in client/types.ts.</p><code class="signature">{
+  /** Ingredient name. */
   name: string;
+  /** Quantity required. */
   quantity: number;
+  /** Unit of measure for the ingredient. */
   unit?: string;
+  /** Optional category for grouping. */
   category?: string;
+  /** Threshold indicating when to restock the ingredient. */
   reorder_threshold?: number;
 }</code></article>
     </section>
@@ -3010,7 +3039,7 @@
 <article class="declaration"><header><div><div class="kind">Function</div><h4>broadcastRecentOrders</h4></div><span class="badge">exported</span></header><p>Description pending for function broadcastRecentOrders in server/src/ws.ts.</p><code class="signature">(limit: number) => any</code></article>
 <article class="declaration"><header><div><div class="kind">Variables</div><h4>(default)</h4></div></header><p>Description pending for variables (default) in server/src/ws.ts.</p><div class="member-list"><div class="member"><div class="member-header"><span class="member-name">wss</span><code class="signature">WebSocketServer | null</code></div><p>Description pending for wss in server/src/ws.ts.</p></div></div></article>
     </section></section>
-    <footer>Generated on 2025-12-10T07:33:15.448Z. Keep this file in sync by running npm run docs.</footer>
+    <footer>Generated on 2025-12-10T16:39:37.051Z. Keep this file in sync by running npm run docs.</footer>
   </main>
 </body>
 </html>
