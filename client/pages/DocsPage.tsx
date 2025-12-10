@@ -163,7 +163,7 @@ function NavTree({ nodes, scopeId, onNavigate }: { nodes: TreeNode[]; scopeId: s
         }
         return (
           <li key={idx}>
-            <details open className="group">
+            <details className="group">
               <summary className="flex items-center gap-1.5 py-1.5 px-2 text-sm font-medium text-gray-700 cursor-pointer rounded hover:bg-gray-100 transition-colors list-none">
                 <span className="text-gray-400 text-xs transition-transform group-open:rotate-90">▶</span>
                 {node.name}
