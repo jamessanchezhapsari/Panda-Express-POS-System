@@ -13,11 +13,22 @@ interface SeasonalItem {
   category: string;
   price: number;
   is_seasonal: boolean;
+  image_url?: string;
+}
+
+interface MenuItem {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  image_url?: string;
+  availability: boolean;
 }
 
 export function MenuBoardPage() {
   const [seasonalItems, setSeasonalItems] = useState<SeasonalItem[]>([]);
   const [currentSeasonalIndex, setCurrentSeasonalIndex] = useState(0);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
 
   // Fetch seasonal items on mount
   useEffect(() => {
@@ -40,6 +51,22 @@ export function MenuBoardPage() {
     fetchSeasonalItems();
   }, []);
 
+  // Fetch all menu items
+  useEffect(() => {
+    const fetchMenuItems = async () => {
+      try {
+        const res = await authFetch(API_ENDPOINTS.MENU.ALL, { credentials: "include" });
+        if (res.ok) {
+          const items = await res.json();
+          setMenuItems(items.filter((item: MenuItem) => item.availability !== false));
+        }
+      } catch (error) {
+        console.error("Failed to fetch menu items:", error);
+      }
+    };
+    fetchMenuItems();
+  }, []);
+
   // Cycle through seasonal items every 5 seconds if there are multiple
   useEffect(() => {
     if (seasonalItems.length <= 1) return;
@@ -52,6 +79,43 @@ export function MenuBoardPage() {
   }, [seasonalItems.length]);
 
   const currentSeasonalItem = seasonalItems[currentSeasonalIndex];
+
+  // Filter menu items by category
+  const entrees = menuItems.filter(item => item.category === 'entree');
+  const sides = menuItems.filter(item => item.category === 'side');
+  const appetizers = menuItems.filter(item => item.category === 'appetizer');
+  const drinks = menuItems.filter(item => item.category === 'drink');
+
+  // Fallback to hardcoded items if API hasn't loaded yet
+  const displayEntrees = entrees.length > 0 ? entrees : [
+    { id: 0, name: "Orange Chicken", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Beijing Beef", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Broccoli Beef", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Kung Pao Chicken", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Honey Sesame Chicken Breast", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Grilled Teriyaki Chicken", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Mushroom Chicken", category: "entree", price: 9.20, availability: true },
+    { id: 0, name: "Honey Walnut Shrimp", category: "entree", price: 10.70, availability: true },
+  ];
+
+  const displaySides = sides.length > 0 ? sides : [
+    { id: 0, name: "Fried Rice", category: "side", price: 4.60, availability: true },
+    { id: 0, name: "Chow Mein", category: "side", price: 4.60, availability: true },
+    { id: 0, name: "White Steamed Rice", category: "side", price: 4.60, availability: true },
+    { id: 0, name: "Super Greens", category: "side", price: 4.60, availability: true },
+  ];
+
+  const displayAppetizers = appetizers.length > 0 ? appetizers : [
+    { id: 0, name: "Chicken Egg Roll", category: "appetizer", price: 2.10, availability: true },
+    { id: 0, name: "Veggie Spring Roll", category: "appetizer", price: 2.10, availability: true },
+    { id: 0, name: "Cream Cheese Rangoon", category: "appetizer", price: 2.10, availability: true },
+  ];
+
+  const displayDrinks = drinks.length > 0 ? drinks : [
+    { id: 0, name: "Fountain Drink", category: "drink", price: 1.99, availability: true },
+    { id: 0, name: "Bottled Water", category: "drink", price: 1.50, availability: true },
+  ];
+
   return (
     <div className="h-screen bg-white text-[#333] font-sans flex flex-col overflow-hidden">
       {/* Header */}
@@ -68,11 +132,11 @@ export function MenuBoardPage() {
             {/* Pick Your Meal */}
             <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm flex-[3] flex flex-col min-h-0">
               <h2 className="text-[#D12030] font-bold text-base mb-1 uppercase tracking-wide border-b pb-0.5 shrink-0">Pick Your Meal</h2>
-              <div className="flex-1 flex flex-col justify-around gap-0.5">
+              <div className="flex-1 flex flex-col justify-evenly">
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="shrink-0">
-                      <img src={bowlIcon} alt="Bowl" className="w-8 h-8 object-contain" />
+                      <img src={bowlIcon} alt="Bowl" className="w-12 h-12 object-contain" />
                     </div>
                     <div>
                       <h3 className="font-bold text-[#D12030] text-base leading-none">BOWL</h3>
@@ -84,7 +148,7 @@ export function MenuBoardPage() {
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="shrink-0">
-                      <img src={plateIcon} alt="Plate" className="w-8 h-8 object-contain" />
+                      <img src={plateIcon} alt="Plate" className="w-12 h-12 object-contain" />
                     </div>
                     <div>
                       <h3 className="font-bold text-[#D12030] text-base leading-none">PLATE</h3>
@@ -96,7 +160,7 @@ export function MenuBoardPage() {
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <div className="shrink-0">
-                      <img src={biggerPlateIcon} alt="Bigger Plate" className="w-8 h-8 object-contain" />
+                      <img src={biggerPlateIcon} alt="Bigger Plate" className="w-12 h-12 object-contain" />
                     </div>
                     <div>
                       <h3 className="font-bold text-[#D12030] text-base leading-none">BIGGER PLATE</h3>
@@ -105,7 +169,7 @@ export function MenuBoardPage() {
                   </div>
                   <p className="font-bold text-sm text-gray-800 shrink-0">$11.70</p>
                 </div>
-                <div className="border-t pt-0.5 mt-0.5 flex items-center justify-between gap-1.5">
+                <div className="border-t pt-0.5 flex items-center justify-between gap-1.5">
                   <div>
                     <h3 className="font-bold text-[#D12030] text-base">FAMILY MEAL</h3>
                     <p className="text-xs text-gray-600">3 LG Entrees & 2 Sides</p>
@@ -128,7 +192,7 @@ export function MenuBoardPage() {
                   <>
                     <div className="relative flex-1 w-full flex items-center justify-center min-h-0">
                       <img
-                        src={getMenuItemImage(currentSeasonalItem.name)}
+                        src={currentSeasonalItem.image_url || getMenuItemImage(currentSeasonalItem.name, currentSeasonalItem.category)}
                         alt={currentSeasonalItem.name}
                         className="max-w-full max-h-full object-contain hover:scale-105 transition-transform duration-300"
                       />
@@ -152,28 +216,18 @@ export function MenuBoardPage() {
               <p className="text-gray-600 text-sm font-medium">$5.40 À La Carte</p>
             </div>
             <div className="grid grid-cols-2 gap-x-2 gap-y-1 flex-1 min-h-0 overflow-hidden">
-              {[
-                { name: "Orange Chicken", display: "Orange Chicken" },
-                { name: "Beijing Beef", display: "Beijing Beef" },
-                { name: "Broccoli Beef", display: "Broccoli Beef" },
-                { name: "Kung Pao Chicken", display: "Kung Pao Chicken" },
-                { name: "Honey Sesame Chicken Breast", display: "Honey Sesame Chicken" },
-                { name: "Grilled Teriyaki Chicken", display: "Grilled Chicken" },
-                { name: "Mushroom Chicken", display: "Mushroom Chicken" },
-                { name: "Honey Walnut Shrimp", display: "Honey Walnut Shrimp", extra: "+$1.50" }
-              ].map(item => (
-                <div key={item.name} className="flex flex-col items-center text-center group cursor-default h-full min-h-0">
+              {displayEntrees.slice(0, 8).map(item => (
+                <div key={item.id || item.name} className="flex flex-col items-center text-center group cursor-default h-full min-h-0">
                   <div className="relative mb-0.5 flex-1 w-full flex items-center justify-center min-h-0">
                     <img
-                      src={getMenuItemImage(item.name)}
-                      alt={item.display}
+                      src={item.image_url || getMenuItemImage(item.name, item.category)}
+                      alt={item.name}
                       className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>
                   <h3 className="text-sm font-bold text-gray-800 leading-tight px-1 shrink-0">
-                    {item.display}
+                    {item.name}
                   </h3>
-                  {item.extra && <p className="text-[#D12030] font-bold text-xs mt-0.5 shrink-0">{item.extra}</p>}
                 </div>
               ))}
             </div>
@@ -188,22 +242,17 @@ export function MenuBoardPage() {
                 <p className="text-gray-600 font-medium text-sm">$4.60</p>
               </div>
               <div className="grid grid-cols-2 gap-1.5 flex-1 min-h-0">
-                {[
-                  { name: "Fried Rice", display: "Fried Rice" },
-                  { name: "Chow Mein", display: "Chow Mein" },
-                  { name: "White Steamed Rice", display: "White Rice" },
-                  { name: "Super Greens", display: "Super Greens" }
-                ].map(item => (
-                  <div key={item.name} className="flex flex-col items-center text-center group h-full min-h-0">
+                {displaySides.map(item => (
+                  <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
                       <img
-                        src={getMenuItemImage(item.name)}
-                        alt={item.display}
+                        src={item.image_url || getMenuItemImage(item.name, item.category)}
+                        alt={item.name}
                         className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />
                     </div>
                     <h3 className="text-xs font-bold text-gray-800 shrink-0">
-                      {item.display}
+                      {item.name}
                     </h3>
                   </div>
                 ))}
@@ -217,21 +266,17 @@ export function MenuBoardPage() {
                 <p className="text-gray-600 font-medium text-sm">$2.10</p>
               </div>
               <div className="grid grid-cols-3 gap-1.5 flex-1 min-h-0">
-                {[
-                  { name: "Chicken Egg Roll", display: "Chicken Egg Rolls" },
-                  { name: "Veggie Spring Roll", display: "Veggie Spring Rolls" },
-                  { name: "Cream Cheese Rangoon", display: "Cream Cheese Rangoons" }
-                ].map(item => (
-                  <div key={item.name} className="flex flex-col items-center text-center group h-full min-h-0">
+                {displayAppetizers.map(item => (
+                  <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
                       <img
-                        src={getMenuItemImage(item.name)}
-                        alt={item.display}
+                        src={item.image_url || getMenuItemImage(item.name, item.category)}
+                        alt={item.name}
                         className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />
                     </div>
                     <h3 className="text-xs font-bold text-gray-800 leading-tight shrink-0">
-                      {item.display}
+                      {item.name}
                     </h3>
                   </div>
                 ))}
@@ -244,28 +289,19 @@ export function MenuBoardPage() {
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Drinks</h2>
               </div>
               <div className="flex justify-around items-end pb-0.5 flex-1 min-h-0">
-                <div className="flex flex-col items-center text-center group h-full min-h-0 justify-end">
-                  <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
-                    <img
-                      src={getMenuItemImage("Fountain Drink")}
-                      alt="Fountain Drink"
-                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
+                {displayDrinks.map(item => (
+                  <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0 justify-end">
+                    <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
+                      <img
+                        src={item.image_url || getMenuItemImage(item.name, item.category)}
+                        alt={item.name}
+                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                    <h3 className="text-xs font-bold text-gray-800 shrink-0">{item.name}</h3>
+                    <p className="text-[#D12030] font-bold text-xs shrink-0">${Number(item.price).toFixed(2)}</p>
                   </div>
-                  <h3 className="text-xs font-bold text-gray-800 shrink-0">Fountain Drink</h3>
-                  <p className="text-[#D12030] font-bold text-xs shrink-0">$1.99</p>
-                </div>
-                <div className="flex flex-col items-center text-center group h-full min-h-0 justify-end">
-                  <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
-                    <img
-                      src={getMenuItemImage("Bottled Water")}
-                      alt="Bottled Water"
-                      className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                  <h3 className="text-xs font-bold text-gray-800 shrink-0">Bottled Water</h3>
-                  <p className="text-[#D12030] font-bold text-xs shrink-0">$1.50</p>
-                </div>
+                ))}
               </div>
             </div>
           </div>

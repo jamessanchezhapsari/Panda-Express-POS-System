@@ -934,6 +934,12 @@ export function ManagerDashboard({
                 <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>Z-Report</Button>
               </div>
 
+              {error && (
+                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                  {error}
+                </div>
+              )}
+
               <Separator />
 
               {/* Dynamic Report Content */}
@@ -1396,12 +1402,6 @@ export function ManagerDashboard({
                   {successMessage && (
                     <div className="bg-green-500/15 text-green-600 px-4 py-2 rounded-md mb-4">
                       {successMessage}
-                    </div>
-                  )}
-
-                  {error && (
-                    <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
-                      {error}
                     </div>
                   )}
 
