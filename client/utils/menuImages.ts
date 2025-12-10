@@ -1,5 +1,8 @@
-// Menu item image mappings
-// Maps menu item names to their image URLs
+/**
+ * @fileoverview Menu item image mappings and utilities.
+ * Maps menu item names to their image URLs from Panda Express CDN and local assets.
+ * @module utils/menuImages
+ */
 
 // Resolve local assets with Vite so they get copied/hashed at build time
 const PandaFountainDrink = new URL(
@@ -12,11 +15,20 @@ const GingerbreadCreamCheeseRangoon = new URL(
   import.meta.url
 ).href;
 
+/** @constant {string} Default image URL for entrees */
 const DefaultEntree = "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png"
+/** @constant {string} Default image URL for sides */
 const DefaultSide = "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_WhiteSteamedRice.png"
+/** @constant {string} Default image URL for appetizers */
 const DefaultAppetizer = "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160"
+/** @constant {string} Default image URL for drinks */
 const DefaultDrink = PandaFountainDrink;
 
+/**
+ * Static mapping of menu item names to their image URLs.
+ * @constant
+ * @type {Object.<string, string>}
+ */
 export const menuImageMap: { [key: string]: string } = {
   // Entrees
   "Orange Chicken":
@@ -73,6 +85,18 @@ export const menuImageMap: { [key: string]: string } = {
   // Add more items as needed
 };
 
+/**
+ * Gets the image URL for a menu item by name with fallback to category defaults.
+ * Supports fuzzy matching and case-insensitive lookups.
+ *
+ * @param {string} itemName - The name of the menu item.
+ * @param {string} [category] - Optional category for fallback (entree, side, appetizer, drink).
+ * @returns {string} The image URL for the item or a category-appropriate default.
+ *
+ * @example
+ * getMenuItemImage("Orange Chicken"); // Returns Orange Chicken image URL
+ * getMenuItemImage("Unknown Item", "entree"); // Returns default entree image
+ */
 export function getMenuItemImage(itemName: string, category?: string): string {
   // Normalize helper for fuzzy matching
   const normalized = itemName?.toLowerCase().trim() || "";
@@ -96,7 +120,7 @@ export function getMenuItemImage(itemName: string, category?: string): string {
 
   // Default fallback image depends on the item category
   const cat = category?.toLocaleLowerCase();
-  
+
   if (cat === "entree") return DefaultEntree;
   if (cat === "side") return DefaultSide;
   if (cat === "appetizer") return DefaultAppetizer;

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Main Express server entry point.
+ * Configures middleware, routes, and starts the HTTP server with WebSocket support.
+ * @module index
+ */
+
 import "dotenv/config";
 import express from "express";
 import http from "http";

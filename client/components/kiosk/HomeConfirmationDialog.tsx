@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Home confirmation dialog for kiosk navigation.
+ * Warns users before leaving with items in cart.
+ * @module components/kiosk/HomeConfirmationDialog
+ */
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,10 +19,18 @@ import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { getTranslatedText } from "@/utils/translate";
 import { useEffect, useRef } from "react";
 
+/**
+ * Props for the HomeConfirmationDialog component.
+ * @interface HomeConfirmationDialogProps
+ */
 interface HomeConfirmationDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler when user confirms leaving. */
   onConfirm: () => void;
+  /** Handler when user cancels. */
   onCancel: () => void;
+  /** Whether cart has items (affects warning message). */
   hasCart: boolean;
 }
 

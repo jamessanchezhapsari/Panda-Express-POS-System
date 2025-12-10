@@ -1,7 +1,22 @@
-// API Configuration
+/**
+ * @fileoverview API configuration and endpoint definitions.
+ * Centralizes all API URLs and provides type-safe endpoint builders.
+ * @module config
+ */
+
+/**
+ * Base URL for all API requests.
+ * Uses VITE_API_URL environment variable or defaults to localhost.
+ * @constant {string}
+ */
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+/**
+ * API endpoint definitions organized by feature.
+ * Provides static URLs and builder functions for dynamic routes.
+ * @constant
+ */
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: `${API_BASE_URL}/api/auth/login`,
@@ -25,7 +40,7 @@ export const API_ENDPOINTS = {
     DETAILS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/details`,
     CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
     REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
-    EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}/edit`,
+    EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     SEARCH: (params: {
       order_id?: string;

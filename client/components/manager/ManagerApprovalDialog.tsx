@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Manager approval dialog for authorized actions.
+ * Requires manager ID verification before proceeding.
+ * @module components/manager/ManagerApprovalDialog
+ */
+
 import { useState } from "react";
 import {
   Dialog,
@@ -13,16 +19,34 @@ import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
+/**
+ * Props for the ManagerApprovalDialog component.
+ * @interface ManagerApprovalDialogProps
+ */
 interface ManagerApprovalDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
+  /** Handler called when action is approved. */
   onApprove: (managerId: number, reason: string) => void;
+  /** Title displayed in the dialog header. */
   title: string;
+  /** Description text explaining the action. */
   description: string;
+  /** Label for the approve button. */
   actionLabel?: string;
+  /** Whether approval is being processed. */
   isLoading?: boolean;
 }
 
+/**
+ * Dialog for manager authorization of sensitive actions.
+ * Validates manager ID before allowing the action to proceed.
+ *
+ * @param {ManagerApprovalDialogProps} props - Component props.
+ * @returns {JSX.Element} The manager approval dialog.
+ */
 export function ManagerApprovalDialog({
   open,
   onClose,

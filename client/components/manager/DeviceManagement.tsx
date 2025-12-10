@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Device management component for kiosks, kitchen display, and system settings.
+ * Provides a unified interface for managing all POS devices.
+ * @module components/manager/DeviceManagement
+ */
+
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Monitor, ChefHat, Settings, MapPin, Search, Loader2 } from "lucide-react";
 import {
@@ -15,23 +21,52 @@ import { KitchenStatusManagement } from "./KitchenStatusManagement";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 
+/**
+ * Props for the DeviceManagement component.
+ * @interface DeviceManagementProps
+ */
 interface DeviceManagementProps {
+  /** Handler for error notifications. */
   onError: (message: string) => void;
+  /** Handler for success notifications. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Geocoding search result from Nominatim API.
+ * @interface GeocodingResult
+ */
 interface GeocodingResult {
+  /** Full display name of the location. */
   display_name: string;
+  /** Latitude coordinate. */
   lat: string;
+  /** Longitude coordinate. */
   lon: string;
 }
 
+/**
+ * System-wide settings configuration.
+ * @interface SystemSettings
+ */
 interface SystemSettings {
+  /** Display name of weather location. */
   weather_city: string;
+  /** Latitude for weather API. */
   weather_lat: string;
+  /** Longitude for weather API. */
   weather_lon: string;
 }
 
+/**
+ * Device management accordion panel containing:
+ * - Kiosk management
+ * - Kitchen display management
+ * - System settings (weather location)
+ *
+ * @param {DeviceManagementProps} props - Component props.
+ * @returns {JSX.Element} The device management accordion.
+ */
 export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) {
   const [settings, setSettings] = useState<SystemSettings>({
     weather_city: "College Station, TX",

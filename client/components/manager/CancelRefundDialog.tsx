@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Cancel and refund dialog for order management.
+ * Handles full and partial refunds with manager approval.
+ * @module components/manager/CancelRefundDialog
+ */
+
 import { useState } from "react";
 import {
   Dialog,
@@ -15,9 +21,16 @@ import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Checkbox } from "../ui/checkbox";
 import { XCircle, AlertTriangle } from "lucide-react";
 
+/**
+ * Props for the CancelRefundDialog component.
+ * @interface CancelRefundDialogProps
+ */
 interface CancelRefundDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
+  /** Handler called when refund is confirmed. */
   onCancelRefund: (
     managerId: number,
     refundType: "full" | "partial",
@@ -25,12 +38,24 @@ interface CancelRefundDialogProps {
     reason: string,
     restoreInventory: boolean
   ) => void;
+  /** ID of the order being refunded. */
   orderId: string;
+  /** Total amount of the order. */
   orderTotal: number;
+  /** Current status of the order. */
   orderStatus: string;
+  /** Whether refund is being processed. */
   isLoading?: boolean;
 }
 
+/**
+ * Dialog for canceling orders and processing refunds.
+ * Supports full and partial refunds with optional inventory restoration.
+ * Requires manager approval via manager ID.
+ *
+ * @param {CancelRefundDialogProps} props - Component props.
+ * @returns {JSX.Element} The cancel/refund dialog.
+ */
 export function CancelRefundDialog({
   open,
   onClose,

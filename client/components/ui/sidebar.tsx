@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Sidebar component with responsive mobile support.
+ * Provides a collapsible sidebar with groups, menus, and triggers.
+ * Based on Shadcn UI sidebar primitive.
+ * @module components/ui/sidebar
+ */
+
 "use client";
 
 import * as React from "react";
@@ -25,6 +32,7 @@ import {
   TooltipTrigger,
 } from "./tooltip";
 
+/** Cookie name for persisting sidebar state. */
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";

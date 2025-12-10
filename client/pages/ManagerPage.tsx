@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Manager dashboard page component.
+ * Provides access to reports, inventory, employees, and system management.
+ * @module pages/ManagerPage
+ */
+
 import { useState, useEffect } from "react";
 import { ManagerDashboard } from "@/components/ManagerDashboard";
 import { Order, User } from "../types";
@@ -5,15 +11,39 @@ import { Product } from "@/components/ProductCard";
 import { API_ENDPOINTS } from "../config";
 import { authFetch } from "../utils/authFetch";
 
+/**
+ * Props for the ManagerPage component.
+ * @interface ManagerPageProps
+ */
 interface ManagerPageProps {
+  /** Authenticated manager account. */
   user: User;
+  /** Orders to display within the dashboard. */
   orders: Order[];
+  /** Handler to return to the cashier interface. */
   onClose: () => void;
+  /** Callback triggered to reset daily sales metrics. */
   onResetDailySales: () => void;
+  /** Logs the manager out of the application. */
   onLogout: () => void;
+  /** Handler to edit an order (navigates to cashier). */
+  onEditOrder?: (orderId: string) => void;
 }
 
-export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout }: ManagerPageProps) {
+/**
+ * Manager dashboard page component.
+ * Provides a comprehensive management interface including:
+ * - Sales reports (X-Report, Z-Report)
+ * - Inventory management
+ * - Employee management
+ * - Order history and management
+ * - Kiosk and kitchen display management
+ * - Menu item and pricing management
+ *
+ * @param {ManagerPageProps} props - Component props.
+ * @returns {JSX.Element} The manager dashboard page.
+ */
+export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout, onEditOrder }: ManagerPageProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +132,7 @@ export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout
       onResetDailySales={onResetDailySales}
       onLogout={onLogout}
       currentUser={user}
+      onEditOrder={onEditOrder}
     />
   );
 }

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Manager dashboard component with tabs for all management functions.
+ * Provides reports, inventory, menu, employee, and device management.
+ * @module components/ManagerDashboard
+ */
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
@@ -10,16 +16,6 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { SmallCheckbox } from "./SmallCheckbox";
-// import {
-//   AlertDialog,
-//   AlertDialogAction,
-//   AlertDialogCancel,
-//   AlertDialogContent,
-//   AlertDialogDescription,
-//   AlertDialogFooter,
-//   AlertDialogHeader,
-//   AlertDialogTitle,
-// } from "./ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -41,19 +37,30 @@ import { TopItemsDialog } from "./manager/TopItemsDialog";
 import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
-//import { InventoryTab } from "./manager/InventoryTab";
 import { DeviceManagement } from "./manager/DeviceManagement";
 import { formatHour, getTodayString, formatDate } from "./manager/utils";
 import { useManagerWebSocket } from "../hooks/useManagerWebSocket";
 import { authFetch } from "../utils/authFetch";
 
+/**
+ * Props for the ManagerDashboard component.
+ * @interface ManagerDashboardProps
+ */
 interface ManagerDashboardProps {
+  /** Recent orders for display. */
   orders: Order[];
+  /** Menu products for management. */
   products: Product[];
+  /** Handler to close the dashboard. */
   onClose: () => void;
+  /** Handler to reset daily sales data. */
   onResetDailySales?: () => void;
+  /** Handler to logout the user. */
   onLogout?: () => void;
+  /** Currently logged in user. */
   currentUser?: User | null;
+  /** Handler to edit an order. */
+  onEditOrder?: (orderId: string) => void;
 }
 
 export function ManagerDashboard({
@@ -63,6 +70,7 @@ export function ManagerDashboard({
   onResetDailySales,
   onLogout,
   currentUser,
+  onEditOrder,
 }: ManagerDashboardProps) {
   // to make item table/lists reactive and update after every dialog
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -895,6 +903,7 @@ export function ManagerDashboard({
               isLoading={isLoading}
               onFetchRecentOrders={fetchRecentOrders}
               userRole={currentUser?.role && ["admin", "manager", "cashier"].includes(currentUser.role) ? currentUser.role as "admin" | "manager" | "cashier" : undefined}
+              onEditOrder={onEditOrder}
             />
           </TabsContent>
 

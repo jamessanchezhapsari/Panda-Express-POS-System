@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kitchen display status routes.
+ * Manages kitchen display lock/unlock status and heartbeat monitoring.
+ * @module routes/kitchen-status
+ */
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -5,7 +11,17 @@ import { broadcastKitchenStatus } from "../ws.js";
 
 const r = Router();
 
-// Get kitchen status - Public endpoint (used by kitchen display to check if locked)
+/**
+ * GET /api/kitchen-status
+ * Retrieves the current kitchen display status.
+ * Auto-creates the status record if it doesn't exist.
+ * Public endpoint used by kitchen displays.
+ *
+ * @route GET /
+ * @returns {Object} 200 - Kitchen status object with id, status, last_ping, timestamps.
+ * @returns {Object} 404 - Kitchen status not found.
+ * @returns {Object} 500 - Failed to fetch status.
+ */
 r.get("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [KITCHEN-STATUS] Fetching kitchen status`);
@@ -56,7 +72,18 @@ r.get("/", async (req, res) => {
   }
 });
 
-// Update kitchen status (lock/unlock/maintenance) - Manager/Admin only
+/**
+ * PATCH /api/kitchen-status/status
+ * Updates the kitchen display status. Requires manager or admin role.
+ *
+ * @route PATCH /status
+ * @param {Object} req.body - Request body.
+ * @param {string} req.body.status - New status (active|locked|maintenance|offline).
+ * @returns {Object} 200 - Updated kitchen status.
+ * @returns {Object} 400 - Invalid status value.
+ * @returns {Object} 404 - Kitchen status not found.
+ * @returns {Object} 500 - Failed to update status.
+ */
 r.patch("/status", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   const { status } = req.body;
@@ -98,7 +125,17 @@ r.patch("/status", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Heartbeat endpoint for kitchen display to report it's alive (public)
+/**
+ * POST /api/kitchen-status/heartbeat
+ * Records a heartbeat from the kitchen display.
+ * Returns current status so display knows if it should lock.
+ * Public endpoint.
+ *
+ * @route POST /heartbeat
+ * @returns {Object} 200 - Current status { status: string }.
+ * @returns {Object} 404 - Kitchen status not found.
+ * @returns {Object} 500 - Failed to record heartbeat.
+ */
 r.post("/heartbeat", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [KITCHEN-STATUS] Heartbeat received`);

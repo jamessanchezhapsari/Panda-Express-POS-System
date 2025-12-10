@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk public API routes.
+ * Provides menu data and order creation for self-service kiosks.
+ * @module routes/kiosk
+ */
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import {
@@ -8,7 +14,15 @@ import {
 
 const r = Router();
 
-// Get active kiosks - Public endpoint for kiosk selection
+/**
+ * GET /api/kiosk/active-kiosks
+ * Retrieves all active kiosks for kiosk selection screen.
+ * Public endpoint (no auth required).
+ *
+ * @route GET /active-kiosks
+ * @returns {Array} 200 - Array of active kiosks with id, name, location, status.
+ * @returns {Object} 500 - Failed to fetch kiosks.
+ */
 r.get("/active-kiosks", async (_req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [KIOSK] Fetching active kiosks`);
@@ -29,6 +43,13 @@ r.get("/active-kiosks", async (_req, res) => {
   }
 });
 
+/**
+ * GET /api/kiosk/menu
+ * Retrieves all available menu items for kiosk display.
+ *
+ * @route GET /menu
+ * @returns {Array} 200 - Array of available menu items.
+ */
 r.get("/menu", async (_req, res) => {
   const q = `
     select id, name, category, price, availability, is_seasonal
@@ -40,6 +61,13 @@ r.get("/menu", async (_req, res) => {
   res.json(rows);
 });
 
+/**
+ * GET /api/kiosk/limited-time
+ * Retrieves seasonal/limited-time menu items.
+ *
+ * @route GET /limited-time
+ * @returns {Array} 200 - Array of seasonal menu items.
+ */
 r.get("/limited-time", async (_req, res) => {
   const q = `
     select id, name, category, price, is_seasonal, image_url
@@ -52,6 +80,13 @@ r.get("/limited-time", async (_req, res) => {
   res.json(rows);
 });
 
+/**
+ * GET /api/kiosk/combos
+ * Retrieves all combo types with pricing and item counts.
+ *
+ * @route GET /combos
+ * @returns {Array} 200 - Array of combo types.
+ */
 r.get("/combos", async (_req, res) => {
   const q = `
     select id, name, num_entrees, num_sides, base_price
@@ -62,6 +97,22 @@ r.get("/combos", async (_req, res) => {
   res.json(rows);
 });
 
+/**
+ * POST /api/kiosk/orders
+ * Creates a new order from kiosk.
+ * Handles combo orders, individual items, inventory deduction, and customer points.
+ *
+ * @route POST /orders
+ * @param {Object} req.body - Order data.
+ * @param {Array} req.body.items - Array of combo or item objects.
+ * @param {number} req.body.order_type - 1 (dine-in) or 2 (to-go).
+ * @param {number} [req.body.customer_id] - Optional customer ID for points.
+ * @param {number} [req.body.total_price] - Total price including tax/tip.
+ * @param {number} [req.body.subtotal_for_points] - Subtotal for points calculation.
+ * @param {string} req.body.payment_method - Payment method used.
+ * @returns {Object} 201 - Order ID, total price, and points earned.
+ * @returns {Object} 400 - Invalid order data.
+ */
 r.post("/orders", async (req, res) => {
   const client = await pool.connect();
   const timestamp = new Date().toISOString();

@@ -1,32 +1,60 @@
+/**
+ * @fileoverview Kiosk menu items data fetching and caching utilities.
+ * Provides functions to fetch and filter menu items for kiosk display.
+ * @module data/kioskItems
+ */
+
 import { Product } from "@/components/ProductCard";
 import { getMenuItemImage } from "../utils/menuImages";
 import { API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 import { isPremiumItem } from "@/utils/premiumCalculations";
 
+/**
+ * Categories available for quick add selection.
+ * @typedef {('sides'|'appetizers'|'drinks'|'entrees')} QuickAddCategory
+ */
 export type QuickAddCategory = "sides" | "appetizers" | "drinks" | "entrees";
 
+/**
+ * Menu item as returned from the backend service.
+ * @interface MenuItem
+ */
 interface MenuItem {
+  /** Unique identifier for the menu item. */
   id: number;
+  /** Name of the item shown to customers. */
   name: string;
+  /** Category assigned by the API, such as entree or side. */
   category: string;
+  /** Current price of the item. */
   price: number;
+  /** Whether the item is available to order. */
   availability: boolean;
+  /** Whether this is a seasonal/limited item. */
   is_seasonal: boolean;
+  /** Whether this item has a premium charge. */
   is_premium?: boolean;
+  /** Premium charge amount if applicable. */
   premium_charge?: number;
+  /** Optional image URL. */
   image_url?: string;
 }
 
-// Re-export isPremiumItem from premiumCalculations for backwards compatibility
+/** Re-exported premium check function for backwards compatibility. */
 export const isPremiumMenuItem = isPremiumItem;
 
-// Cache for menu items
+/** Cached menu items. */
 let menuItemsCache: MenuItem[] | null = null;
+/** Cache timestamp. */
 let cacheTimestamp: number = 0;
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+/** Cache duration in milliseconds (5 minutes). */
+const CACHE_DURATION = 5 * 60 * 1000;
 
-// Fetch menu items from database
+/**
+ * Fetches menu items from the database with caching.
+ * @returns {Promise<MenuItem[]>} Array of menu items.
+ */
 export async function fetchMenuItems(): Promise<MenuItem[]> {
   // Check cache first
   const now = Date.now();

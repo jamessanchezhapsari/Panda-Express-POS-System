@@ -1,18 +1,44 @@
+/**
+ * @fileoverview Item card component for displaying menu items.
+ * Used in combo builders and quick add sheets.
+ * @module components/kiosk/ItemCard
+ */
+
 import { Card } from "../ui/card";
 import { ImageWithFallback } from "../ui/image-with-fallback";
 
+/**
+ * Props for the ItemCard component.
+ * @interface ItemCardProps
+ */
 interface ItemCardProps {
+  /** Internal item name. */
   name: string;
+  /** Translated display name. */
   displayName?: string;
+  /** Image URL for the item. */
   image: string;
+  /** Calorie count if available. */
   calories?: number;
+  /** Whether this is a premium item. */
   premium?: boolean;
+  /** Premium charge amount. */
   premium_charge?: number;
+  /** Whether this item is selected. */
   selected?: boolean;
+  /** Item price if shown. */
   price?: number;
+  /** Click handler. */
   onClick: () => void;
 }
 
+/**
+ * Item card for displaying a selectable menu item.
+ * Shows image, name, price, and premium indicator.
+ *
+ * @param {ItemCardProps} props - Component props.
+ * @returns {JSX.Element} The item card.
+ */
 export function ItemCard({ name, displayName, image, calories, premium, premium_charge, selected, price, onClick }: ItemCardProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

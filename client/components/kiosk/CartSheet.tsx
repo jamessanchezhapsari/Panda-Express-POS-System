@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Shopping cart sheet for kiosk ordering.
+ * Displays cart items with quantity controls and checkout button.
+ * @module components/kiosk/CartSheet
+ */
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";

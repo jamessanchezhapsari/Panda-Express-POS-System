@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk management routes for administrators.
+ * Handles CRUD operations for kiosks and status monitoring.
+ * @module routes/kiosk-management
+ */
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -5,7 +11,14 @@ import { broadcastKioskStatus } from "../ws.js";
 
 const r = Router();
 
-// Get all kiosks - Manager/Admin only
+/**
+ * GET /api/kiosk-management
+ * Retrieves all kiosks. Requires manager or admin role.
+ *
+ * @route GET /
+ * @returns {Array} 200 - Array of all kiosks.
+ * @returns {Object} 500 - Failed to fetch kiosks.
+ */
 r.get("/", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [KIOSK-MGMT] Fetching all kiosks`);
@@ -25,7 +38,16 @@ r.get("/", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Get single kiosk by ID - Manager/Admin only
+/**
+ * GET /api/kiosk-management/:id
+ * Retrieves a single kiosk by ID. Requires manager or admin role.
+ *
+ * @route GET /:id
+ * @param {string} req.params.id - Kiosk ID.
+ * @returns {Object} 200 - Kiosk object.
+ * @returns {Object} 404 - Kiosk not found.
+ * @returns {Object} 500 - Failed to fetch kiosk.
+ */
 r.get("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   const { id } = req.params;
@@ -52,7 +74,19 @@ r.get("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Create a new kiosk - Manager/Admin only
+/**
+ * POST /api/kiosk-management
+ * Creates a new kiosk. Requires manager or admin role.
+ *
+ * @route POST /
+ * @param {Object} req.body - Kiosk data.
+ * @param {string} req.body.name - Kiosk name (required).
+ * @param {string} [req.body.location] - Kiosk location.
+ * @param {string} [req.body.status='active'] - Initial status.
+ * @returns {Object} 201 - Created kiosk.
+ * @returns {Object} 400 - Missing name or invalid status.
+ * @returns {Object} 500 - Failed to create kiosk.
+ */
 r.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [KIOSK-MGMT] Creating new kiosk`);
@@ -94,7 +128,19 @@ r.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Update kiosk status (lock/unlock/maintenance) - Manager/Admin only
+/**
+ * PATCH /api/kiosk-management/:id/status
+ * Updates a kiosk's status. Requires manager or admin role.
+ *
+ * @route PATCH /:id/status
+ * @param {string} req.params.id - Kiosk ID.
+ * @param {Object} req.body - Status update.
+ * @param {string} req.body.status - New status (active|locked|maintenance|offline).
+ * @returns {Object} 200 - Updated kiosk.
+ * @returns {Object} 400 - Invalid status.
+ * @returns {Object} 404 - Kiosk not found.
+ * @returns {Object} 500 - Failed to update.
+ */
 r.patch("/:id/status", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   const { id } = req.params;
@@ -139,7 +185,21 @@ r.patch("/:id/status", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Update kiosk details - Manager/Admin only
+/**
+ * PATCH /api/kiosk-management/:id
+ * Updates kiosk details. Requires manager or admin role.
+ *
+ * @route PATCH /:id
+ * @param {string} req.params.id - Kiosk ID.
+ * @param {Object} req.body - Fields to update.
+ * @param {string} [req.body.name] - Kiosk name.
+ * @param {string} [req.body.location] - Kiosk location.
+ * @param {string} [req.body.status] - Kiosk status.
+ * @returns {Object} 200 - Updated kiosk.
+ * @returns {Object} 400 - Invalid status or no fields to update.
+ * @returns {Object} 404 - Kiosk not found.
+ * @returns {Object} 500 - Failed to update.
+ */
 r.patch("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   const { id } = req.params;
@@ -204,7 +264,16 @@ r.patch("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Delete kiosk - Manager/Admin only
+/**
+ * DELETE /api/kiosk-management/:id
+ * Deletes a kiosk. Requires manager or admin role.
+ *
+ * @route DELETE /:id
+ * @param {string} req.params.id - Kiosk ID.
+ * @returns {Object} 200 - Deletion confirmation with kiosk info.
+ * @returns {Object} 404 - Kiosk not found.
+ * @returns {Object} 500 - Failed to delete.
+ */
 r.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   const { id } = req.params;
@@ -233,7 +302,17 @@ r.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Heartbeat endpoint for kiosks to report they're alive (public, used by kiosk devices)
+/**
+ * POST /api/kiosk-management/:id/heartbeat
+ * Records a heartbeat from a kiosk device.
+ * Public endpoint used by kiosk devices.
+ *
+ * @route POST /:id/heartbeat
+ * @param {string} req.params.id - Kiosk ID.
+ * @returns {Object} 200 - Current kiosk status.
+ * @returns {Object} 404 - Kiosk not found.
+ * @returns {Object} 500 - Failed to record heartbeat.
+ */
 r.post("/:id/heartbeat", async (req, res) => {
   const timestamp = new Date().toISOString();
   const { id } = req.params;
@@ -262,7 +341,17 @@ r.post("/:id/heartbeat", async (req, res) => {
   }
 });
 
-// Get kiosk status (public endpoint for kiosk devices to check if they're locked)
+/**
+ * GET /api/kiosk-management/:id/status
+ * Gets the current status of a kiosk.
+ * Public endpoint for kiosk devices to check if they're locked.
+ *
+ * @route GET /:id/status
+ * @param {string} req.params.id - Kiosk ID.
+ * @returns {Object} 200 - { status: string }.
+ * @returns {Object} 404 - Kiosk not found.
+ * @returns {Object} 500 - Failed to get status.
+ */
 r.get("/:id/status", async (req, res) => {
   const timestamp = new Date().toISOString();
   const { id } = req.params;

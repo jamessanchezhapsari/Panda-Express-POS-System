@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Z-Report dialog for end-of-day sales summary.
+ * Archives daily orders and displays final revenue totals.
+ * @module components/manager/ZReportDialog
+ */
+
 import { RefreshCw, Printer } from "lucide-react";
 import {
   AlertDialog,
@@ -21,16 +27,35 @@ import { Separator } from "../ui/separator";
 import { XReport } from "../../types";
 import { formatHour, getTodayString } from "./utils";
 
+/**
+ * Props for the ZReportDialog component.
+ * @interface ZReportDialogProps
+ */
 interface ZReportDialogProps {
+  /** Whether to show the confirmation dialog. */
   showZConfirm: boolean;
+  /** Handler to toggle confirmation dialog. */
   setShowZConfirm: (show: boolean) => void;
+  /** Whether to show the report dialog. */
   showZReport: boolean;
+  /** Handler to close the report. */
   handleZReportClose: () => void;
+  /** Handler to confirm report generation. */
   handleZReportConfirm: () => void;
+  /** Whether data is being loaded. */
   isLoading: boolean;
+  /** Hourly sales data for the report. */
   zReportData: XReport[];
 }
 
+/**
+ * Z-Report dialog for end-of-day sales summary.
+ * Shows hourly breakdown and daily totals.
+ * Archives orders when confirmed.
+ *
+ * @param {ZReportDialogProps} props - Component props.
+ * @returns {JSX.Element} The Z-Report dialog.
+ */
 export function ZReportDialog({
   showZConfirm,
   setShowZConfirm,

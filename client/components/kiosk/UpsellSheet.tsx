@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Upsell sheet for suggesting order upgrades and add-ons.
+ * Displays combo upgrades and bundle deals during kiosk checkout.
+ * @module components/kiosk/UpsellSheet
+ */
+
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -9,6 +15,7 @@ import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useEffect, useRef } from "react";
 import KitchenDisplay from "../kitchen/OrderQueue";
 
+/** Translation strings for upsell UI elements. */
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Special Offer": { es: "Oferta Especial", fr: "Offre Spéciale", zh: "特别优惠" },
   "Add a drink and appetizer combo to complete your meal and save money": { es: "Agregue una bebida y un combo de aperitivo para completar su comida y ahorrar dinero", fr: "Ajoutez une boisson et un combo d'entrée pour compléter votre repas et économiser de l'argent", zh: "添加饮料和开胃菜组合来完成您的餐点并节省金钱" },

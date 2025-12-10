@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk menu selection page component.
+ * Displays combo options and category tiles for self-service ordering.
+ * @module pages/KioskMenuPage
+ */
+
 import { KioskHeader } from "@/components/kiosk/KioskHeader";
 import { CategoryTile } from "@/components/kiosk/CategoryTile";
 import { CartButton } from "@/components/kiosk/CartButton";
@@ -16,14 +22,26 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { translatePage, getTranslatedText, getCachedTranslation } from "@/utils/translate";
 import { HelpCircle } from "lucide-react";
 
+/**
+ * Props for the KioskMenuPage component.
+ * @interface KioskMenuPageProps
+ */
 interface KioskMenuPageProps {
+  /** Current cart contents for displaying the item count. */
   cart: CartItem[];
+  /** Handler invoked when a menu category is chosen. */
   onSelectCategory: (category: string) => void;
+  /** Opens the cart sheet for review. */
   onViewCart: () => void;
+  /** Returns the user to the gateway selection screen. */
   onBackToGateway: () => void;
 }
 
-// Images for known combo types (used when combo API doesn't provide an image)
+/**
+ * Image URLs for known combo types.
+ * Used as fallback when combo API doesn't provide an image.
+ * @constant
+ */
 const comboImageMap: Record<string, string> = {
   bowl: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
   plate: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",
@@ -31,6 +49,19 @@ const comboImageMap: Record<string, string> = {
   "family-meal": "https://olo-images-live.imgix.net/9e/9edbbda5f34b4658a72a72e47cbc5137.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=39bd15bddc7d4d03087e50b409c042ce",
 };
 
+/**
+ * Kiosk menu page component for self-service ordering.
+ * Displays:
+ * - Combo meal options (Bowl, Plate, Bigger Plate)
+ * - Category tiles for sides, appetizers, drinks, and a la carte entrees
+ * - Floating cart button with item count
+ * - Help modal for customer assistance
+ *
+ * Supports multi-language translation and text-to-speech accessibility.
+ *
+ * @param {KioskMenuPageProps} props - Component props.
+ * @returns {JSX.Element} The kiosk menu page.
+ */
 export function KioskMenuPage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskMenuPageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
     bowl: "$8.50+",

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Premium entree settings management routes.
+ * Allows managers to configure which entrees are premium and their extra charges.
+ * @module routes/premiumSettings
+ */
+
 import express, { Request, Response } from "express";
 import pool from "../db.js";
 import { MenuItem } from "../types.js";

@@ -1,12 +1,31 @@
+/**
+ * @fileoverview Accessibility settings dialog for kiosk.
+ * Provides controls for contrast, text size, and screen reader.
+ * @module components/kiosk/AccessibilityDialog
+ */
+
 import { useEffect, useRef } from "react";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 
+/**
+ * Props for the AccessibilityDialog component.
+ * @interface AccessibilityDialogProps
+ */
 interface AccessibilityDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
 }
 
+/**
+ * Accessibility settings dialog with visual and audio options.
+ * Controls high contrast, color blind mode, text size, and TTS.
+ *
+ * @param {AccessibilityDialogProps} props - Component props.
+ * @returns {JSX.Element} The accessibility dialog.
+ */
 export default function AccessibilityDialog({ open, onClose }: AccessibilityDialogProps) {
   const {
     highContrast,

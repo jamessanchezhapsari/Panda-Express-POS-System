@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Cashier login form component.
+ * Provides employee ID and password authentication.
+ * @module components/CashierLogin
+ */
+
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -8,10 +14,22 @@ import { API_ENDPOINTS } from "../config";
 import { authFetch } from "../utils/authFetch";
 import { User } from "../types";
 
+/**
+ * Props for the CashierLogin component.
+ * @interface CashierLoginProps
+ */
 interface CashierLoginProps {
+  /** Handler called on successful login. */
   onLogin: (user: User, token?: string) => void;
 }
 
+/**
+ * Login form for employee authentication.
+ * Validates employee ID and password against the API.
+ *
+ * @param {CashierLoginProps} props - Component props.
+ * @returns {JSX.Element} The login form.
+ */
 export function CashierLogin({ onLogin }: CashierLoginProps) {
   const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");

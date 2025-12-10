@@ -1,9 +1,19 @@
+/**
+ * @fileoverview Weather API routes using Open-Meteo.
+ * Provides current weather data with location reverse geocoding.
+ * @module routes/weather
+ */
+
 import { Router } from "express";
 import fetch from "node-fetch";
 
 const r = Router();
 
-// WMO Weather interpretation codes
+/**
+ * WMO Weather interpretation codes mapped to simple conditions.
+ * @constant
+ * @type {Object.<number, string>}
+ */
 const WEATHER_CODES: { [key: number]: string } = {
   0: "Sunny",
   1: "Cloudy",
@@ -35,6 +45,17 @@ const WEATHER_CODES: { [key: number]: string } = {
   99: "Thunderstorm",
 };
 
+/**
+ * GET /api/weather
+ * Retrieves current weather data for the specified coordinates.
+ * Defaults to College Station, TX if no coordinates provided.
+ *
+ * @route GET /
+ * @param {string} [req.query.lat='30.6280'] - Latitude coordinate.
+ * @param {string} [req.query.lon='-96.3344'] - Longitude coordinate.
+ * @returns {Object} 200 - Weather data with weathercode, condition, temperature, location.
+ * @returns {Object} 500 - Failed to fetch weather data.
+ */
 r.get("/", async (req, res) => {
   const lat = (req.query.lat as string) || "30.6280"; // Default to College Station, TX
   const lon = (req.query.lon as string) || "-96.3344";

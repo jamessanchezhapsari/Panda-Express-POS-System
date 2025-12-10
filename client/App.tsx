@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Main application entry point and routing configuration.
+ * Sets up React Router, context providers, and lazy-loaded page components.
+ * @module App
+ */
+
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
@@ -13,27 +19,40 @@ import { KioskIdleScreen } from "./src/features/kiosk/pages/KioskIdleScreen";
 import "./src/features/kiosk/styles/globals.css";
 import "./src/features/kiosk/styles/kiosk.css";
 
+/** Lazy-loaded demo gateway page for role selection. */
 const DemoGatewayPage = lazy(() =>
   import("./pages/DemoGatewayPage").then((mod) => ({ default: mod.DemoGatewayPage })),
 );
+/** Lazy-loaded kiosk ordering flow manager. */
 const KioskFlowManager = lazy(() =>
   import("./pages/KioskFlowManager").then((mod) => ({ default: mod.KioskFlowManager })),
 );
+/** Lazy-loaded employee login page. */
 const LoginPage = lazy(() =>
   import("./pages/LoginPage").then((mod) => ({ default: mod.LoginPage })),
 );
+/** Lazy-loaded cashier point-of-sale page. */
 const CashierPage = lazy(() =>
   import("./pages/CashierPage").then((mod) => ({ default: mod.CashierPage })),
 );
+/** Lazy-loaded manager dashboard page. */
 const ManagerPage = lazy(() =>
   import("./pages/ManagerPage").then((mod) => ({ default: mod.ManagerPage })),
 );
+/** Lazy-loaded kitchen display page. */
 const KitchenPage = lazy(() => import("./pages/KitchenPage"));
+/** Lazy-loaded menu board display page. */
 const MenuBoardPage = lazy(() =>
   import("./pages/MenuBoardPage").then((mod) => ({ default: mod.MenuBoardPage })),
 );
+/** Lazy-loaded API documentation page. */
+const DocsPage = lazy(() => import("./pages/DocsPage"));
 
-// Gateway page with navigation
+/**
+ * Gateway route component for role/mode selection.
+ * Renders the demo gateway page with navigation handlers.
+ * @returns {JSX.Element} The gateway page with navigation callbacks.
+ */
 function GatewayRoute() {
   const navigate = useNavigate();
   return (
@@ -46,7 +65,11 @@ function GatewayRoute() {
   );
 }
 
-// Kiosk idle/home screen
+/**
+ * Kiosk idle/home screen route component.
+ * Parses kiosk ID from URL params and wraps idle screen with status provider.
+ * @returns {JSX.Element} The kiosk idle screen wrapped with status monitoring.
+ */
 function KioskIdleRoute() {
   const { kioskId } = useParams<{ kioskId?: string }>();
   const parsedId = kioskId ? parseInt(kioskId, 10) : 1;
@@ -60,7 +83,11 @@ function KioskIdleRoute() {
   );
 }
 
-// Kiosk ordering flow
+/**
+ * Kiosk ordering flow route component.
+ * Manages the full kiosk ordering experience with status monitoring.
+ * @returns {JSX.Element} The kiosk flow manager wrapped with status provider.
+ */
 function KioskOrderRoute() {
   const navigate = useNavigate();
   const { kioskId } = useParams<{ kioskId?: string }>();
@@ -76,7 +103,11 @@ function KioskOrderRoute() {
   );
 }
 
-// Login page with auth
+/**
+ * Login route component with authentication handling.
+ * Redirects authenticated users and handles login with optional redirect.
+ * @returns {JSX.Element} Login page or redirect based on auth state.
+ */
 function LoginRoute() {
   const { login, user } = useAuth();
   const location = useLocation();
@@ -103,7 +134,11 @@ function LoginRoute() {
   return <LoginPage onLogin={(u, token) => login(u, token, redirect)} />;
 }
 
-// Cashier page with auth and orders
+/**
+ * Cashier route component with authentication and order management.
+ * Requires authentication; redirects to login if not authenticated.
+ * @returns {JSX.Element} Cashier page or redirect to login.
+ */
 function CashierRoute() {
   const { user, logout } = useAuth();
   const { addOrder } = useOrders();
@@ -121,7 +156,11 @@ function CashierRoute() {
   );
 }
 
-// Manager page with auth and orders
+/**
+ * Manager route component with authentication and dashboard access.
+ * Requires authentication; provides order management and reporting access.
+ * @returns {JSX.Element} Manager dashboard or redirect to login.
+ */
 function ManagerRoute() {
   const { user, logout } = useAuth();
   const { orders, resetOrders } = useOrders();
@@ -129,6 +168,12 @@ function ManagerRoute() {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  const handleEditOrder = (orderId: string) => {
+    // Navigate to cashier page with editOrder parameter
+    navigate(`/cashier?editOrder=${orderId}`);
+  };
+
   return (
     <ManagerPage
       user={user}
@@ -136,10 +181,16 @@ function ManagerRoute() {
       onClose={() => navigate("/cashier")}
       onResetDailySales={resetOrders}
       onLogout={logout}
+      onEditOrder={handleEditOrder}
     />
   );
 }
 
+/**
+ * Main application component with routing and context providers.
+ * Sets up the provider hierarchy and defines all application routes.
+ * @returns {JSX.Element} The complete application with routing.
+ */
 export default function App() {
   return (
     <BrowserRouter>
@@ -167,6 +218,7 @@ export default function App() {
                       <Route path="/manager" element={<PageTitle title="Manager"><ManagerRoute /></PageTitle>} />
                       <Route path="/kitchen" element={<PageTitle title="Kitchen"><KitchenPage /></PageTitle>} />
                       <Route path="/menu" element={<PageTitle title="Menu Board"><MenuBoardPage /></PageTitle>} />
+                      <Route path="/docs" element={<PageTitle title="Documentation"><DocsPage /></PageTitle>} />
                     </Routes>
                   </Suspense>
                   <Toaster />

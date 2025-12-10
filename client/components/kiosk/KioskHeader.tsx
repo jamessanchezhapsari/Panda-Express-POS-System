@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk header component with navigation and settings.
+ * Displays logo, weather, time, language selector, and accessibility options.
+ * @module components/kiosk/KioskHeader
+ */
+
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
@@ -9,12 +15,20 @@ import { API_BASE_URL } from "../../config";
 import AccessibilityDialog from "./AccessibilityDialog";
 import { HomeConfirmationDialog } from "./HomeConfirmationDialog";
 
+/**
+ * Props for the KioskHeader component.
+ * @interface KioskHeaderProps
+ */
 interface KioskHeaderProps {
+  /** Handler when home button is clicked. */
   onHome?: () => void;
+  /** Whether to show the home button. */
   showHomeButton?: boolean;
+  /** Whether cart has items (affects home warning). */
   hasCart?: boolean;
 }
 
+/** Available language options for the kiosk. */
 const availableLanguages = [
   { code: "en", label: "English" },
   { code: "es", label: "Español" },

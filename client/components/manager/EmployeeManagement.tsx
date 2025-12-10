@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Employee management component for the manager dashboard.
+ * Provides CRUD operations for employee records.
+ * @module components/manager/EmployeeManagement
+ */
+
 import { useState } from "react";
 import { Eye, Edit } from "lucide-react";
 import { Button } from "../ui/button";
@@ -12,16 +18,38 @@ import { Employee, User } from "../../types";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 
+/**
+ * Props for the EmployeeManagement component.
+ * @interface EmployeeManagementProps
+ */
 interface EmployeeManagementProps {
+  /** List of employees to display. */
   employees: Employee[];
+  /** Whether data is being loaded. */
   isLoading: boolean;
+  /** Error message if fetch failed. */
   error: string | null;
+  /** Currently logged in user. */
   currentUser?: User | null;
+  /** Handler to refresh employee list. */
   onFetchEmployees: () => Promise<void>;
+  /** Handler to display error messages. */
   onSetError: (error: string) => void;
+  /** Handler to display success messages. */
   onSetSuccessMessage: (message: string) => void;
 }
 
+/**
+ * Employee management panel for the manager dashboard.
+ * Provides functionality for:
+ * - Viewing all employees
+ * - Adding new employees
+ * - Editing employee details
+ * - Deleting employees (soft delete)
+ *
+ * @param {EmployeeManagementProps} props - Component props.
+ * @returns {JSX.Element} The employee management panel.
+ */
 export function EmployeeManagement({
   employees,
   isLoading,

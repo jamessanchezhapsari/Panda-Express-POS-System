@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu item management routes.
+ * Handles CRUD operations for menu items and their ingredients.
+ * @module routes/menu-items
+ */
+
 import express from "express";
 import pool from "../db.js";
 import { MenuItem } from "../types.js";
@@ -5,7 +11,14 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Get all menu items (public - no auth required)
+/**
+ * GET /api/menu-items
+ * Retrieves all menu items. Public endpoint (no auth required).
+ *
+ * @route GET /
+ * @returns {Array} 200 - Array of all menu items.
+ * @returns {Object} 500 - Failed to fetch menu items.
+ */
 router.get("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Get all menu items`);
@@ -24,7 +37,16 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Get menu item by ID (public - no auth required)
+/**
+ * GET /api/menu-items/:id
+ * Retrieves a single menu item by ID. Public endpoint.
+ *
+ * @route GET /:id
+ * @param {string} req.params.id - Menu item ID.
+ * @returns {Object} 200 - Menu item object.
+ * @returns {Object} 404 - Menu item not found.
+ * @returns {Object} 500 - Failed to fetch menu item.
+ */
 router.get("/:id", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Get menu item by ID`);
@@ -56,9 +78,27 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-////// MANAGER/ADMIN FUNCTIONS
+// ============================================================================
+// MANAGER/ADMIN FUNCTIONS
+// ============================================================================
 
-// Add item
+/**
+ * POST /api/menu-items
+ * Creates a new menu item. Requires manager or admin role.
+ *
+ * @route POST /
+ * @param {Object} req.body - Menu item data.
+ * @param {string} req.body.name - Item name.
+ * @param {string} req.body.category - Item category (e.g., 'entree', 'side').
+ * @param {number} req.body.price - Item price.
+ * @param {boolean} [req.body.availability=true] - Whether item is available.
+ * @param {boolean} [req.body.is_seasonal=false] - Whether item is seasonal.
+ * @param {boolean} [req.body.is_premium=false] - Whether item has premium charge.
+ * @param {number} [req.body.premium_charge] - Premium charge amount.
+ * @param {string} [req.body.image_url] - URL for item image.
+ * @returns {Object} 200 - Created menu item.
+ * @returns {Object} 500 - Failed to add menu item.
+ */
 router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
     const {
@@ -100,7 +140,18 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Update price,  (notice PATCH bc we're updating)
+/**
+ * PATCH /api/menu-items/:id/price
+ * Updates the price of a menu item. Requires manager or admin role.
+ *
+ * @route PATCH /:id/price
+ * @param {string} req.params.id - Menu item ID.
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.price - New price.
+ * @returns {Object} 200 - Updated menu item.
+ * @returns {Object} 404 - Item not found.
+ * @returns {Object} 500 - Failed to update price.
+ */
 router.patch(
   "/:id/price",
   requireAuth(["manager", "admin"]),
@@ -125,7 +176,26 @@ router.patch(
   }
 );
 
-// Full update of menu item (manager/admin only)
+/**
+ * PUT /api/menu-items/:id
+ * Performs a full update of a menu item. Requires manager or admin role.
+ * Only updates fields that are provided in the request body.
+ *
+ * @route PUT /:id
+ * @param {string} req.params.id - Menu item ID.
+ * @param {Object} req.body - Fields to update.
+ * @param {string} [req.body.name] - Item name.
+ * @param {number} [req.body.price] - Item price.
+ * @param {string} [req.body.category] - Item category.
+ * @param {boolean} [req.body.is_seasonal] - Seasonal flag.
+ * @param {boolean} [req.body.is_premium] - Premium flag.
+ * @param {number} [req.body.premium_charge] - Premium charge amount.
+ * @param {string} [req.body.image_url] - Image URL.
+ * @returns {Object} 200 - Updated menu item.
+ * @returns {Object} 400 - No fields provided.
+ * @returns {Object} 404 - Item not found.
+ * @returns {Object} 500 - Failed to update.
+ */
 router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MENU] Full update menu item`);
@@ -217,7 +287,17 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Delete item
+/**
+ * DELETE /api/menu-items/:id
+ * Deletes a menu item and its ingredient associations.
+ * Requires manager or admin role.
+ *
+ * @route DELETE /:id
+ * @param {string} req.params.id - Menu item ID.
+ * @returns {Object} 200 - Success with deleted item.
+ * @returns {Object} 404 - Item not found.
+ * @returns {Object} 500 - Failed to delete.
+ */
 router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   try {
     const { id } = req.params;
@@ -251,7 +331,25 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Edit ingredients
+/**
+ * PATCH /api/menu-items/:id/ingredients
+ * Updates the ingredients linked to a menu item.
+ * Can add, update, or remove (quantity=0) ingredient associations.
+ * Requires manager or admin role.
+ *
+ * @route PATCH /:id/ingredients
+ * @param {string} req.params.id - Menu item ID.
+ * @param {Object} req.body - Request body.
+ * @param {Array} req.body.ingredients - Array of ingredient objects.
+ * @param {string} req.body.ingredients[].name - Ingredient name.
+ * @param {number} req.body.ingredients[].quantity - Quantity needed (0 to remove).
+ * @param {string} [req.body.ingredients[].unit] - Unit of measurement.
+ * @param {string} [req.body.ingredients[].category] - Ingredient category.
+ * @param {number} [req.body.ingredients[].reorder_threshold] - Restock threshold.
+ * @returns {Object} 200 - Success confirmation.
+ * @returns {Object} 400 - Invalid format.
+ * @returns {Object} 500 - Failed to update.
+ */
 router.patch(
   "/:id/ingredients",
   requireAuth(["manager", "admin"]),
@@ -346,7 +444,16 @@ router.patch(
   }
 );
 
-// Get ingredients for a specific menu item
+/**
+ * GET /api/menu-items/:id/ingredients
+ * Retrieves all ingredients linked to a menu item.
+ * Public endpoint (no auth required).
+ *
+ * @route GET /:id/ingredients
+ * @param {string} req.params.id - Menu item ID.
+ * @returns {Array} 200 - Array of ingredient objects with name, category, unit, threshold, quantity.
+ * @returns {Object} 500 - Failed to fetch ingredients.
+ */
 router.get("/:id/ingredients", async (req, res) => {
   const menuItemId = req.params.id;
 

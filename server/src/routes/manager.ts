@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Manager dashboard routes.
+ * Provides reporting, employee management, and administrative functions.
+ * All routes require manager or admin role.
+ * @module routes/manager
+ */
+
 import express from "express";
 import pool from "../db.js";
 import {
@@ -20,9 +27,17 @@ const router = express.Router();
 // All manager routes require manager or admin role
 router.use(requireAuth(["manager", "admin"]));
 
-// HELPER FUNCTIONS:
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
 
-// Helper method to check if ID already exists
+/**
+ * Checks if a record with the given ID exists in the specified table.
+ * @async
+ * @param {string} table - Database table name.
+ * @param {number} id - Record ID to check.
+ * @returns {Promise<boolean>} True if record exists, false otherwise.
+ */
 async function idExists(table: string, id: number): Promise<boolean> {
   try {
     const result = await pool.query(
@@ -66,7 +81,17 @@ function nextId(table: string){
     return id;
 } */
 
-// Get Product Usage
+/**
+ * GET /api/manager/productuse/:startTime/:endTime
+ * Retrieves product usage report for the specified date range.
+ * Shows inventory consumption and restock needs.
+ *
+ * @route GET /productuse/:startTime/:endTime
+ * @param {string} req.params.startTime - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endTime - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of product usage records.
+ * @returns {Object} 500 - Failed to fetch product usage.
+ */
 router.get("/productuse/:startTime/:endTime/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Product Usage`);
@@ -104,7 +129,17 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
   }
 });
 
-// Get Top Items
+/**
+ * GET /api/manager/topitems/:startTime/:endTime
+ * Retrieves top-selling items for the specified date range.
+ * Limited to 50 items, sorted by quantity sold.
+ *
+ * @route GET /topitems/:startTime/:endTime
+ * @param {string} req.params.startTime - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endTime - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of top items with name and quantity.
+ * @returns {Object} 500 - Failed to fetch top items.
+ */
 router.get("/topitems/:startTime/:endTime/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Top Items`);
@@ -135,7 +170,15 @@ router.get("/topitems/:startTime/:endTime/", async (req, res) => {
   }
 });
 
-// Get X-Report
+/**
+ * GET /api/manager/xreport
+ * Generates an X-Report showing hourly sales summary for the current day.
+ * Does NOT archive orders (use Z-Report for end-of-day).
+ *
+ * @route GET /xreport
+ * @returns {Array} 200 - Array of hourly summaries with hour, orders, revenue.
+ * @returns {Object} 500 - Failed to fetch X-Report.
+ */
 router.get("/xreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get X-Report`);
@@ -165,9 +208,19 @@ router.get("/xreport/", async (req, res) => {
   }
 });
 
+/** @type {boolean} Flag to enable/disable Z-Report order archival */
 var ENABLE_Z_REPORT_RESET = true;
 
-// Get Z-Report
+/**
+ * GET /api/manager/zreport
+ * Generates a Z-Report showing complete daily sales summary.
+ * Archives today's orders by moving timestamps back by 1 day.
+ * Hour 999 represents the daily total.
+ *
+ * @route GET /zreport
+ * @returns {Array} 200 - Array of hourly summaries plus daily total.
+ * @returns {Object} 500 - Failed to fetch Z-Report.
+ */
 router.get("/zreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get Z-Report`);
@@ -269,6 +322,14 @@ router.get("/cashtotals/", async (req, res) => {
 
 
 // List Restock History
+/**
+ * GET /api/manager/restockhistory
+ * Retrieves complete restock history with item names.
+ *
+ * @route GET /restockhistory
+ * @returns {Array} 200 - Array of restock records.
+ * @returns {Object} 500 - Failed to fetch history.
+ */
 router.get("/restockhistory/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get restock history`);
@@ -291,7 +352,14 @@ router.get("/restockhistory/", async (req, res) => {
   }
 });
 
-// Get Restock Report
+/**
+ * GET /api/manager/restockreport
+ * Retrieves items that need restocking (quantity <= reorder_threshold).
+ *
+ * @route GET /restockreport
+ * @returns {Array} 200 - Array of items needing restock.
+ * @returns {Object} 500 - Failed to fetch report.
+ */
 router.get("/restockreport/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get restock report`);
@@ -314,7 +382,14 @@ router.get("/restockreport/", async (req, res) => {
   }
 });
 
-// List Employees
+/**
+ * GET /api/manager/employees
+ * Retrieves all active employees.
+ *
+ * @route GET /employees
+ * @returns {Array} 200 - Array of employee objects with id, name, role.
+ * @returns {Object} 500 - Failed to fetch employees.
+ */
 router.get("/employees/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get employees`);
@@ -336,7 +411,16 @@ router.get("/employees/", async (req, res) => {
   }
 });
 
-// Get single employee by ID
+/**
+ * GET /api/manager/employees/:id
+ * Retrieves a single active employee by ID.
+ *
+ * @route GET /employees/:id
+ * @param {string} req.params.id - Employee ID.
+ * @returns {Object} 200 - Employee object.
+ * @returns {Object} 404 - Employee not found.
+ * @returns {Object} 500 - Failed to fetch employee.
+ */
 router.get("/employees/:id", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Get employee by ID`);
@@ -365,7 +449,21 @@ router.get("/employees/:id", async (req, res) => {
   }
 });
 
-// Full update of employee (manager/admin only)
+/**
+ * PUT /api/manager/employee/:id
+ * Updates an employee's information. Password is optional.
+ *
+ * @route PUT /employee/:id
+ * @param {string} req.params.id - Employee ID.
+ * @param {Object} req.body - Update data.
+ * @param {string} req.body.name - Employee name.
+ * @param {string} req.body.role - Employee role.
+ * @param {string} [req.body.password] - New password (optional).
+ * @returns {Object} 200 - Updated employee.
+ * @returns {Object} 400 - Missing name or role.
+ * @returns {Object} 404 - Employee not found.
+ * @returns {Object} 500 - Failed to update.
+ */
 router.put("/employee/:id", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Full update employee`);
@@ -436,7 +534,16 @@ router.put("/employee/:id", async (req, res) => {
   }
 });
 
-// Get sales by day
+/**
+ * GET /api/manager/sales/day/:startDate/:endDate
+ * Retrieves daily sales summary for the specified date range.
+ *
+ * @route GET /sales/day/:startDate/:endDate
+ * @param {string} req.params.startDate - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endDate - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of daily summaries with day, revenue, orders.
+ * @returns {Object} 500 - Failed to fetch sales.
+ */
 router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
   try {
     const result = await pool.query<SalesByDay>(
@@ -460,7 +567,16 @@ router.get("/sales/day/:startDate/:endDate/", async (req, res) => {
   }
 });
 
-// Get sales by item
+/**
+ * GET /api/manager/sales/item/:startTime/:endTime
+ * Retrieves sales breakdown by menu item for the specified date range.
+ *
+ * @route GET /sales/item/:startTime/:endTime
+ * @param {string} req.params.startTime - Start date (YYYY-MM-DD).
+ * @param {string} req.params.endTime - End date (YYYY-MM-DD).
+ * @returns {Array} 200 - Array of item sales with item_id, item_name, category, qty_sold.
+ * @returns {Object} 500 - Failed to fetch sales.
+ */
 router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
   try {
     const result = await pool.query<SalesByItem>(
@@ -787,6 +903,18 @@ router.patch("/inventory/:id/availability", async (req, res) => {
   }
 });
 
+/**
+ * POST /api/manager/employee/insert
+ * Creates a new employee with hashed password.
+ *
+ * @route POST /employee/insert
+ * @param {Object} req.body - Employee data.
+ * @param {string} req.body.name - Employee name.
+ * @param {string} req.body.role - Employee role.
+ * @param {string} req.body.password - Employee password (will be hashed).
+ * @returns {Object} 200 - Created employee.
+ * @returns {Object} 500 - Failed to create employee.
+ */
 router.post("/employee/insert", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
@@ -815,7 +943,20 @@ router.post("/employee/insert", async (req, res) => {
   }
 });
 
-// delete employee
+/**
+ * DELETE /api/manager/employee/:id/delete
+ * Soft-deletes an employee by setting active=false.
+ * Prevents self-deletion.
+ *
+ * @route DELETE /employee/:id/delete
+ * @param {string} req.params.id - Employee ID to delete.
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.currId - Current user's ID (to prevent self-deletion).
+ * @returns {Object} 200 - Success confirmation.
+ * @returns {Object} 400 - Cannot delete yourself.
+ * @returns {Object} 404 - Employee not found.
+ * @returns {Object} 500 - Failed to delete.
+ */
 router.delete("/employee/:id/delete", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [MANAGER] Delete employee`);

@@ -1,9 +1,22 @@
+/**
+ * @fileoverview WebSocket server module for real-time updates.
+ * Handles connections for kitchen displays, manager dashboards, and kiosk status.
+ * @module ws
+ */
+
 import { createServer } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import pool from "./db.js";
 
+/** @type {WebSocketServer | null} WebSocket server instance */
 let wss: WebSocketServer | null = null;
 
+/**
+ * Initializes the WebSocket server and attaches it to the HTTP server.
+ * On connection, sends initial data including orders, inventory, employees, and kiosk status.
+ * @param {http.Server} server - The HTTP server instance to attach WebSocket to.
+ * @returns {WebSocketServer} The initialized WebSocket server instance.
+ */
 export function initWebSocket(server: ReturnType<typeof createServer>) {
   if (wss) return wss;
   wss = new WebSocketServer({ server });
@@ -155,6 +168,12 @@ export function initWebSocket(server: ReturnType<typeof createServer>) {
   return wss;
 }
 
+/**
+ * Broadcasts all unfinished (In Progress) orders to all connected WebSocket clients.
+ * Includes combo items and standalone items for each order.
+ * @async
+ * @returns {Promise<void>}
+ */
 export async function broadcastUnfinishedOrders() {
   if (!wss) return;
   try {
@@ -243,7 +262,12 @@ export async function broadcastUnfinishedOrders() {
   }
 }
 
-// Broadcast kiosk status updates to all connected clients
+/**
+ * Broadcasts current kiosk status updates to all connected WebSocket clients.
+ * Sends kiosk ID, name, location, status, and timestamps.
+ * @async
+ * @returns {Promise<void>}
+ */
 export async function broadcastKioskStatus() {
   if (!wss) return;
   try {
@@ -263,7 +287,11 @@ export async function broadcastKioskStatus() {
   }
 }
 
-// Broadcast kitchen status updates to all connected clients
+/**
+ * Broadcasts kitchen display status updates to all connected WebSocket clients.
+ * @async
+ * @returns {Promise<void>}
+ */
 export async function broadcastKitchenStatus() {
   if (!wss) return;
   try {
@@ -288,7 +316,12 @@ export async function broadcastKitchenStatus() {
   }
 }
 
-// Broadcast inventory updates to all connected clients
+/**
+ * Broadcasts current inventory data to all connected WebSocket clients.
+ * Used for real-time inventory updates on manager dashboards.
+ * @async
+ * @returns {Promise<void>}
+ */
 export async function broadcastInventoryUpdate() {
   if (!wss) return;
   try {
@@ -304,7 +337,12 @@ export async function broadcastInventoryUpdate() {
   }
 }
 
-// Broadcast employee updates to all connected clients
+/**
+ * Broadcasts employee list updates to all connected WebSocket clients.
+ * Only includes active employees.
+ * @async
+ * @returns {Promise<void>}
+ */
 export async function broadcastEmployeeUpdate() {
   if (!wss) return;
   try {
@@ -324,7 +362,13 @@ export async function broadcastEmployeeUpdate() {
   }
 }
 
-// Broadcast recent orders (all orders, not just unfinished) to all connected clients
+/**
+ * Broadcasts recent orders to all connected WebSocket clients.
+ * Includes all orders (not just unfinished) for manager dashboard history.
+ * @async
+ * @param {number} [limit=50] - Maximum number of recent orders to broadcast.
+ * @returns {Promise<void>}
+ */
 export async function broadcastRecentOrders(limit: number = 50) {
   if (!wss) return;
   try {

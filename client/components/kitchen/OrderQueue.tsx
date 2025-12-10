@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kitchen display order queue component.
+ * Real-time order display for kitchen staff with priority sorting and audio alerts.
+ * @module components/kitchen/OrderQueue
+ */
+
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -19,6 +25,18 @@ import {
   initializeAudio,
 } from "../../utils/kitchenAudio";
 
+/**
+ * Kitchen display component showing the active order queue.
+ * Features:
+ * - Real-time WebSocket updates for new orders
+ * - Priority sorting based on wait time and order complexity
+ * - Visual indicators for order age and bottleneck items
+ * - Audio alerts for new orders and completions
+ * - One-click order completion
+ * - Configurable priority weights from manager settings
+ *
+ * @returns {JSX.Element} The kitchen display interface.
+ */
 export default function KitchenDisplay(): JSX.Element {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);

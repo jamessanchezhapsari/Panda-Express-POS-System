@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Order success sheet for kiosk checkout completion.
+ * Displays order confirmation, pickup instructions, and loyalty sign-in.
+ * @module components/kiosk/SuccessSheet
+ */
+
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
 import { Card } from "../ui/card";
@@ -13,6 +19,7 @@ import { useCustomer } from "../../contexts/CustomerContext";
 import { API_BASE_URL } from "../../config";
 import { CustomerRegistrationDialog } from "../CustomerRegistrationDialog";
 
+/** Google Client ID from build environment. */
 const BUILD_TIME_GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? null;
 
 declare global {

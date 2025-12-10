@@ -1,15 +1,37 @@
+/**
+ * @fileoverview Order confirmation dialog for completed orders.
+ * Shows success message with order number and print option.
+ * @module components/OrderConfirmationDialog
+ */
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { CheckCircle, Printer, UtensilsCrossed, ShoppingBag } from "lucide-react";
 
+/**
+ * Props for the OrderConfirmationDialog component.
+ * @interface OrderConfirmationDialogProps
+ */
 interface OrderConfirmationDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
+  /** Order number to display. */
   orderNumber: string;
+  /** Type of order for display. */
   orderType?: "dine-in" | "to-go";
+  /** Optional custom print handler. */
   onPrintReceipt?: () => void;
 }
 
+/**
+ * Order confirmation dialog showing success message.
+ * Displays order number and provides print receipt option.
+ *
+ * @param {OrderConfirmationDialogProps} props - Component props.
+ * @returns {JSX.Element} The confirmation dialog.
+ */
 export function OrderConfirmationDialog({ open, onClose, orderNumber, orderType, onPrintReceipt }: OrderConfirmationDialogProps) {
   const handlePrint = () => {
     if (onPrintReceipt) {

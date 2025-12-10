@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kitchen display routes.
+ * Handles order queue viewing and order completion for kitchen staff.
+ * @module routes/kitchen
+ */
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -5,7 +11,16 @@ import { broadcastUnfinishedOrders, broadcastRecentOrders } from "../ws.js";
 
 const r = Router();
 
-// Get all unfinished orders - Requires authentication (cook, manager, admin)
+/**
+ * GET /api/kitchen/orders
+ * Retrieves all unfinished orders for the kitchen display.
+ * Includes combo items grouped by order with customer names.
+ * Requires cook, manager, or admin role.
+ *
+ * @route GET /orders
+ * @returns {Array} 200 - Array of orders with combos and items.
+ * @returns {Object} 500 - Failed to fetch orders.
+ */
 r.get(
   "/orders",
   requireAuth(["cook", "manager", "admin"]),
@@ -99,7 +114,18 @@ r.get(
   }
 );
 
-// Complete an order - Requires authentication (cook, manager, admin)
+/**
+ * PATCH /api/kitchen/orders/:id/complete
+ * Marks an order as completed.
+ * Broadcasts update to all connected clients.
+ * Requires cook, manager, or admin role.
+ *
+ * @route PATCH /orders/:id/complete
+ * @param {string} req.params.id - Order ID to complete.
+ * @returns {Object} 200 - Updated order with id and status.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to complete order.
+ */
 r.patch(
   "/orders/:id/complete",
   requireAuth(["cook", "manager", "admin"]),
@@ -136,7 +162,16 @@ r.patch(
   }
 );
 
-// Verify kitchen access - for checking if user can access kitchen display
+/**
+ * GET /api/kitchen/verify
+ * Verifies that the current user has access to the kitchen display.
+ * Returns user info if authorized.
+ *
+ * @route GET /verify
+ * @returns {Object} 200 - Authorization status with user info.
+ * @returns {Object} 401 - Not authenticated.
+ * @returns {Object} 403 - Not authorized (wrong role).
+ */
 r.get("/verify", requireAuth(["cook", "manager", "admin"]), (req, res) => {
   const timestamp = new Date().toISOString();
   const user = (req as any).user;

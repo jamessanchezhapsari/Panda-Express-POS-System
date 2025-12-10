@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Order details dialog component for viewing full order information.
+ * Displays combos, items, payment, and provides action buttons.
+ * @module components/manager/OrderDetailsDialog
+ */
+
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -25,59 +31,124 @@ import {
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 
+/**
+ * Item within a combo order.
+ * @interface OrderItem
+ */
 interface OrderItem {
+  /** Combo-item association ID. */
   combo_item_id: number;
+  /** Menu item ID. */
   menu_item_id: number;
+  /** Display name. */
   name: string;
+  /** Item price. */
   price: number;
+  /** Item category type. */
   type: string;
 }
 
+/**
+ * Standalone item not part of a combo.
+ * @interface StandaloneItem
+ */
 interface StandaloneItem {
+  /** Order-item association ID. */
   order_item_id: number;
+  /** Menu item ID. */
   menu_item_id: number;
+  /** Display name. */
   name: string;
+  /** Item price. */
   price: number;
+  /** Item category type. */
   type: string;
+  /** Quantity ordered. */
   quantity: number;
 }
 
+/**
+ * Combo meal within an order.
+ * @interface OrderCombo
+ */
 interface OrderCombo {
+  /** Unique combo instance ID. */
   combo_id: number;
+  /** Type of combo (Bowl, Plate, etc.). */
   combo_type_id: number;
+  /** Display name of the combo. */
   combo_name: string;
+  /** Total price of the combo. */
   combo_price: number;
+  /** Items within this combo. */
   items: OrderItem[];
 }
 
+/**
+ * Full order details for the dialog.
+ * @interface OrderDetails
+ */
 interface OrderDetails {
+  /** Order ID. */
   id: number;
+  /** Employee who created the order. */
   employee_id: number;
+  /** Customer ID if logged in. */
   customer_id: number | null;
+  /** Customer name if provided. */
   customer_name: string | null;
+  /** Order type code. */
   order_type: number;
+  /** Total price as string. */
   total_price: string;
+  /** Current order status. */
   order_status: string;
+  /** ISO timestamp of order. */
   order_timestamp: string;
+  /** Combo meals in the order. */
   combos: OrderCombo[];
+  /** Standalone items in the order. */
   items?: StandaloneItem[];
+  /** Payment information. */
   payment: {
+    /** Payment ID. */
     id: number;
+    /** Payment method. */
     payment_type: string;
+    /** Payment amount. */
     amount: string;
   } | null;
 }
 
+/**
+ * Props for the OrderDetailsDialog component.
+ * @interface OrderDetailsDialogProps
+ */
 interface OrderDetailsDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
+  /** ID of the order to display. */
   orderId: string | null;
+  /** Handler for cancel/refund action. */
   onCancelRefund: (orderId: string, total: number, status: string) => void;
+  /** Handler for edit action. */
   onEdit: (orderId: string) => void;
+  /** Handler for delete action. */
   onDelete: (orderId: string) => void;
+  /** User role for permission checks. */
   userRole?: "admin" | "manager" | "cashier";
 }
 
+/**
+ * Dialog component for viewing detailed order information.
+ * Fetches and displays order combos, items, payment, and status.
+ * Provides action buttons for editing, canceling, refunding, and deleting.
+ *
+ * @param {OrderDetailsDialogProps} props - Component props.
+ * @returns {JSX.Element} The order details dialog.
+ */
 export function OrderDetailsDialog({
   open,
   onClose,
@@ -307,7 +378,7 @@ export function OrderDetailsDialog({
 
         {orderDetails && (
           <DialogFooter className="flex-col sm:flex-row gap-2">
-            {isManager && canEdit && (
+            {canEdit && (
               <Button
                 variant="outline"
                 onClick={() => onEdit(String(orderDetails.id))}

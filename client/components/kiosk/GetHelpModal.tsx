@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Help modal for kiosk customer assistance.
+ * Provides options to get help or login as employee.
+ * @module components/kiosk/GetHelpModal
+ */
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,14 +15,29 @@ import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { getTranslatedText, translatePage } from "@/utils/translate";
 import helpPandaImage from "../../assets/help-panda.png";
 
+/**
+ * Props for the GetHelpModal component.
+ * @interface GetHelpModalProps
+ */
 interface GetHelpModalProps {
+  /** Whether the modal is open. */
   isOpen: boolean;
+  /** Handler to close the modal. */
   onClose: () => void;
+  /** Optional handler to reset kiosk to idle. */
   onResetToIdle?: () => void;
 }
 
+/** Modal view states. */
 type ModalState = "initial" | "help-coming" | "credentials";
 
+/**
+ * Help modal providing customer assistance options.
+ * Allows requesting staff help or employee login.
+ *
+ * @param {GetHelpModalProps} props - Component props.
+ * @returns {JSX.Element} The help modal.
+ */
 export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalProps) {
   const [state, setState] = useState<ModalState>("initial");
   const [employeeId, setEmployeeId] = useState("");

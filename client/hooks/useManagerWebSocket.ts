@@ -1,6 +1,16 @@
+/**
+ * @fileoverview WebSocket hook for real-time manager dashboard updates.
+ * Provides live data for orders, inventory, employees, and kiosk status.
+ * @module hooks/useManagerWebSocket
+ */
+
 import { useEffect, useRef, useCallback } from "react";
 import { API_BASE_URL } from "../config";
 
+/**
+ * Types of WebSocket messages that can be received.
+ * @typedef {('orders'|'recent_orders'|'inventory'|'employees'|'kiosks'|'kitchen_status')} WebSocketMessageType
+ */
 export type WebSocketMessageType =
   | "orders"
   | "recent_orders"
@@ -9,26 +19,55 @@ export type WebSocketMessageType =
   | "kiosks"
   | "kitchen_status";
 
+/**
+ * WebSocket message structure.
+ * @interface WebSocketMessage
+ */
 export interface WebSocketMessage {
+  /** Type of the message */
   type: WebSocketMessageType;
+  /** Payload data */
   data: any;
 }
 
+/**
+ * Options for the useManagerWebSocket hook.
+ * @interface UseManagerWebSocketOptions
+ */
 interface UseManagerWebSocketOptions {
+  /** Handler for unfinished orders updates */
   onOrders?: (data: any[]) => void;
+  /** Handler for recent orders history updates */
   onRecentOrders?: (data: any[]) => void;
+  /** Handler for inventory updates */
   onInventory?: (data: any[]) => void;
+  /** Handler for employee list updates */
   onEmployees?: (data: any[]) => void;
+  /** Handler for kiosk status updates */
   onKiosks?: (data: any[]) => void;
+  /** Handler for kitchen display status updates */
   onKitchenStatus?: (data: any) => void;
+  /** Handler for connection errors */
   onError?: (error: string) => void;
+  /** Handler for successful connection */
   onConnect?: () => void;
+  /** Handler for disconnection */
   onDisconnect?: () => void;
 }
 
 /**
- * Custom hook for WebSocket connection to receive real-time updates
- * for manager dashboard data (orders, inventory, employees, kiosks).
+ * Custom hook for WebSocket connection to receive real-time updates.
+ * Automatically reconnects with exponential backoff on disconnection.
+ * Connects to the same host as the API with ws/wss protocol.
+ *
+ * @param {UseManagerWebSocketOptions} options - Event handlers for different message types.
+ * @returns {{ isConnected: boolean }} Connection status object.
+ *
+ * @example
+ * const { isConnected } = useManagerWebSocket({
+ *   onOrders: (orders) => setOrders(orders),
+ *   onInventory: (inventory) => setInventory(inventory),
+ * });
  */
 export function useManagerWebSocket(options: UseManagerWebSocketOptions = {}) {
   const socketRef = useRef<WebSocket | null>(null);

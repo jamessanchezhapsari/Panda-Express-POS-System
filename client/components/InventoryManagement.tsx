@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Inventory management component with CRUD dialogs.
+ * Provides inventory viewing, adding, editing, and deletion.
+ * @module components/InventoryManagement
+ */
+
 import { useState, useImperativeHandle, forwardRef } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -27,14 +33,26 @@ import { API_ENDPOINTS } from "../config";
 import { authFetch } from "../utils/authFetch";
 import { SmallCheckbox } from "./SmallCheckbox";
 
+/**
+ * Props for the InventoryManagement component.
+ * @interface InventoryManagementProps
+ */
 interface InventoryManagementProps {
+  /** Current inventory items to display and manage. */
   inventory: InventoryItem[];
+  /** Callback to refresh the inventory list after changes. */
   onRefresh: () => void;
+  /** Handler for surfacing error messages to the parent component. */
   onError: (message: string) => void;
+  /** Handler for surfacing success messages to the parent component. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Methods exposed to parent components to control the dialog.
+ */
 export interface InventoryManagementHandle {
+  /** Opens the dialog to add a new inventory item. */
   openAddDialog: () => void;
   viewItem: (itemId: number) => void;
   editItem: (item: InventoryItem) => void;

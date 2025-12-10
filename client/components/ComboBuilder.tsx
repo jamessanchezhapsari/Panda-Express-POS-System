@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Combo builder dialog component.
+ * Allows users to customize combo meals by selecting sides and entrees.
+ * @module components/ComboBuilder
+ */
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -7,24 +13,52 @@ import { Product } from "./ProductCard";
 import { Check } from "lucide-react";
 import { calculateComboPrice, isPremiumItem, formatPremiumCharge } from "@/utils/premiumCalculations";
 
+/**
+ * Props for the ComboBuilder dialog component.
+ * @interface ComboBuilderProps
+ */
 interface ComboBuilderProps {
+  /** Whether the dialog is currently visible. */
   open: boolean;
+  /** Callback to close the dialog and reset selections. */
   onClose: () => void;
+  /** Combo product being configured. */
   combo: Product;
+  /** Available side options for the combo. */
   sides: Product[];
+  /** Available entree options for the combo. */
   entrees: Product[];
+  /** Handler invoked when a configured combo should be added to the cart. */
   onAddToCart: (combo: Product, selections: ComboSelection) => void;
+  /** Indicates that selections should update an existing cart item. */
   editMode?: boolean;
+  /** Pre-selected options when editing an existing combo. */
   initialSelections?: ComboSelection;
+  /** Handler invoked when updating an existing combo in the cart. */
   onUpdateCart?: (selections: ComboSelection) => void;
 }
 
+/**
+ * Selected options for a combo order.
+ */
 export interface ComboSelection {
+  /** Legacy single-side selection retained for backwards compatibility. */
   side: Product | null;  // For backwards compatibility with single-side combos
+  /** All side selections when multiple sides are supported. */
   sides: Product[];      // For multi-side combos
+  /** List of chosen entrees. */
   entrees: Product[];
 }
 
+/**
+ * Combo builder dialog component for customizing combo meals.
+ * Allows selection of sides and entrees based on the combo type configuration.
+ * Supports both creating new combos and editing existing ones.
+ * Shows premium item indicators and calculates total price with premium charges.
+ *
+ * @param {ComboBuilderProps} props - Component props.
+ * @returns {JSX.Element} The combo builder dialog.
+ */
 export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
   const [selectedSides, setSelectedSides] = useState<Product[]>([]);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
