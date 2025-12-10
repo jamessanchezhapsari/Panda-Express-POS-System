@@ -160,6 +160,8 @@ export function OrdersTab({
   };
 
   const handleEditOrder = (orderId: string) => {
+    console.log("OrdersTab handleEditOrder called with orderId:", orderId);
+    console.log("onEditOrder exists?", !!onEditOrder);
     if (onEditOrder) {
       onEditOrder(orderId);
       setOrderDetailsOpen(false);

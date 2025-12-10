@@ -310,7 +310,10 @@ export function OrderDetailsDialog({
             {canEdit && (
               <Button
                 variant="outline"
-                onClick={() => onEdit(String(orderDetails.id))}
+                onClick={() => {
+                  console.log("Edit Order button clicked, orderDetails.id:", orderDetails.id);
+                  onEdit(String(orderDetails.id));
+                }}
                 className="gap-2"
               >
                 <Edit2 className="w-4 h-4" />
