@@ -26,7 +26,11 @@ const BASE = API_BASE_URL;
 // Stable reference for event listener cleanup
 let handleInteractionCallback: ((event: Event) => void) | null = null;
 
+/**
+ * Props for the kiosk flow manager page.
+ */
 interface KioskFlowManagerProps {
+  /** Callback invoked when the user navigates back to the gateway screen. */
   onBackToGateway: () => void;
 }
 

@@ -3,7 +3,11 @@ import { CashierLogin } from "@/components/CashierLogin";
 import { User } from "../types";
 import { API_BASE_URL } from "@/config";
 
+/**
+ * Props for the cashier login page.
+ */
 interface LoginPageProps {
+  /** Handler called after successful authentication. */
   onLogin: (user: User) => void;
 }
 

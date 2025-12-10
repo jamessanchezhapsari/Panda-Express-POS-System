@@ -1,14 +1,26 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
+/**
+ * Accessibility preferences tracked for kiosk experiences.
+ */
 interface AccessibilityContextType {
+  /** Enables high contrast colors. */
   highContrast: boolean;
+  /** Sets whether high contrast mode is active. */
   setHighContrast: (value: boolean) => void;
+  /** Toggles color-blind friendly palette. */
   colorBlindMode: boolean;
+  /** Sets whether color-blind mode is active. */
   setColorBlindMode: (value: boolean) => void;
+  /** Index of the currently selected text size. */
   textSize: number;
+  /** Updates the text size preference. */
   setTextSize: (value: number) => void;
+  /** Display labels corresponding to text sizes. */
   textSizeLabels: string[];
+  /** Maximum allowed text size index. */
   maxTextSize: number;
+  /** Restores all accessibility preferences to defaults. */
   resetToDefaults: () => void;
 }
 

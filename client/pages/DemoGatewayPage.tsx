@@ -3,8 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Store, UserCog, Languages, Accessibility } from "lucide-react";
 import pandaLogo from "../assets/panda-logo.svg";
 
+/**
+ * Props for the demo gateway landing page.
+ */
 interface DemoGatewayPageProps {
+  /** Handler invoked when the kiosk experience is selected. */
   onSelectKiosk: () => void;
+  /** Handler invoked when the employee login is selected. */
   onSelectCashier: () => void;
 }
 

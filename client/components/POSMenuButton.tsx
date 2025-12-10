@@ -1,8 +1,13 @@
 import { Button } from "./ui/button";
 import { Product } from "./ProductCard";
 
+/**
+ * Props for a menu button in the POS interface.
+ */
 interface POSMenuButtonProps {
+  /** Product the button represents. */
   product: Product;
+  /** Handler called when the product is added to the cart. */
   onAdd: () => void;
 }
 

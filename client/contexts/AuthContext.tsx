@@ -4,10 +4,17 @@ import { toast } from "sonner";
 import { User } from "../types";
 import { API_ENDPOINTS } from "../config";
 
+/**
+ * Authentication context containing the current user and session actions.
+ */
 interface AuthContextType {
+  /** Currently authenticated user or null if logged out. */
   user: User | null;
+  /** Stores the user and triggers post-login navigation. */
   login: (user: User) => void;
+  /** Clears the session and logs the user out. */
   logout: () => void;
+  /** Indicates whether authentication state is loading. */
   isLoading: boolean;
 }
 

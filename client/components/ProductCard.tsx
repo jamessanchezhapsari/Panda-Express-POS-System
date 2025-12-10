@@ -3,25 +3,46 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card"
 import { Badge } from "./ui/badge";
 import { Plus, Minus } from "lucide-react";
 
+/**
+ * Menu product displayed for purchase.
+ */
 export interface Product {
+  /** Unique identifier used to track the item. */
   id: string;
+  /** Public-facing name of the product. */
   name: string;
+  /** Short description shown beneath the title. */
   description: string;
+  /** Base price before any modifiers. */
   price: number;
+  /** Category grouping such as entree, side, or combo. */
   category: string;
+  /** URL for the product image. */
   image: string;
+  /** Indicates if the product should be highlighted as popular. */
   popular?: boolean;
+  /** Whether the product can currently be ordered. */
   availability?: boolean;
+  /** Optional configuration defining how many entrees and sides a combo supports. */
   comboConfig?: {
+    /** Number of entrees allowed in the combo. */
     num_entrees: number;
+    /** Number of sides allowed in the combo. */
     num_sides: number;
   };
 }
 
+/**
+ * Props accepted by the ProductCard UI component.
+ */
 interface ProductCardProps {
+  /** Product to render. */
   product: Product;
+  /** Current quantity of this product in the cart. */
   quantity: number;
+  /** Handler invoked when the user adds a product. */
   onAdd: () => void;
+  /** Handler invoked when the user removes a product. */
   onRemove: () => void;
 }
 

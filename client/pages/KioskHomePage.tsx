@@ -10,10 +10,17 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { translatePage } from "@/utils/translate";
 
+/**
+ * Props for the kiosk home page that lists categories and combos.
+ */
 interface KioskHomePageProps {
+  /** Current cart contents for displaying the item count. */
   cart: CartItem[];
+  /** Handler invoked when a menu category is chosen. */
   onSelectCategory: (category: string) => void;
+  /** Opens the cart sheet for review. */
   onViewCart: () => void;
+  /** Returns the user to the gateway selection screen. */
   onBackToGateway: () => void;
 }
 

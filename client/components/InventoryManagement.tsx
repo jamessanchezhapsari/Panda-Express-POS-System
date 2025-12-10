@@ -24,14 +24,25 @@ import { Plus, Edit, Trash2 } from "lucide-react";
 import { InventoryItem } from "../types";
 import { API_ENDPOINTS } from "../config";
 
+/**
+ * Props for the inventory management dialog component.
+ */
 interface InventoryManagementProps {
+  /** Current inventory items to display and manage. */
   inventory: InventoryItem[];
+  /** Callback to refresh the inventory list after changes. */
   onRefresh: () => void;
+  /** Handler for surfacing error messages to the parent component. */
   onError: (message: string) => void;
+  /** Handler for surfacing success messages to the parent component. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Methods exposed to parent components to control the dialog.
+ */
 export interface InventoryManagementHandle {
+  /** Opens the dialog to add a new inventory item. */
   openAddDialog: () => void;
 }
 

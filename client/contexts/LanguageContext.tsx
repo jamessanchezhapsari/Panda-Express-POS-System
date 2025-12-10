@@ -1,8 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { translatePage } from "../utils/translate";
 
+/**
+ * Language context used to manage kiosk translations.
+ */
 interface LanguageContextType {
+  /** Two-letter code for the active language. */
   currentLang: string;
+  /** Sets the active language and triggers translation. */
   setLanguage: (lang: string) => Promise<void>;
 }
 

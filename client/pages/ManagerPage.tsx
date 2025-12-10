@@ -4,11 +4,19 @@ import { Order, User } from "../types";
 import { Product } from "@/components/ProductCard";
 import { API_ENDPOINTS } from "../config";
 
+/**
+ * Props for the manager dashboard wrapper page.
+ */
 interface ManagerPageProps {
+  /** Authenticated manager account. */
   user: User;
+  /** Orders to display within the dashboard. */
   orders: Order[];
+  /** Handler to return to the cashier interface. */
   onClose: () => void;
+  /** Callback triggered to reset daily sales metrics. */
   onResetDailySales: () => void;
+  /** Logs the manager out of the application. */
   onLogout: () => void;
 }
 

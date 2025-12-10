@@ -14,25 +14,47 @@ import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { API_ENDPOINTS } from "@/config";
 import { translatePage } from "@/utils/translate";
 
+/**
+ * Configuration describing a combo type option returned by the API.
+ */
 interface ComboType {
+  /** Unique identifier for the combo type. */
   id: number;
+  /** Display name shown to guests. */
   name: string;
+  /** Number of entrees the combo includes. */
   num_entrees: number;
+  /** Number of sides the combo includes. */
   num_sides: number;
+  /** Base price of the combo before upgrades. */
   base_price: number;
 }
 
+/**
+ * Props for the kiosk build-item sheet.
+ */
 interface BuildItemSheetProps {
+  /** Whether the sheet is currently open. */
   open: boolean;
+  /** Callback to close the sheet. */
   onClose: () => void;
+  /** Combo type selected by the user. */
   comboType: "bowl" | "plate" | "bigger-plate" | "family-meal";
+  /** Handler invoked when the user confirms their selections. */
   onAddToCart: (selections: ComboSelection) => void;
 }
 
+/**
+ * Selected sides, entrees, and quantity for a combo order.
+ */
 export interface ComboSelection {
+  /** Legacy single-side field used by older flows. */
   side?: Product; // for backward compatibility
+  /** Collection of sides when multiple selections are supported. */
   sides?: Product[]; // support multi-side combos (family meal)
+  /** Entrees chosen for the combo. */
   entrees: Product[];
+  /** Quantity of the configured combo to add. */
   quantity: number;
 }
 
