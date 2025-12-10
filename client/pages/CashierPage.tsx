@@ -465,7 +465,6 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
   };
 
   const handleEditOrderFromHistory = async (orderId: string) => {
-    console.log("handleEditOrderFromHistory called with orderId:", orderId);
     try {
       // Fetch the order details from the unfinished orders endpoint
       const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
@@ -474,13 +473,10 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       }
 
       const unfinishedOrders = await response.json();
-      console.log("Fetched unfinished orders:", unfinishedOrders);
       const orderIdNum = parseInt(orderId);
       const orderToEdit = unfinishedOrders.find((o: UnfinishedOrder) => {
-        console.log(`Comparing order id ${o.id} (type: ${typeof o.id}) with ${orderId} (parsed: ${orderIdNum})`);
         return o.id === orderIdNum || String(o.id) === String(orderId);
       });
-      console.log("Order to edit:", orderToEdit);
 
       if (!orderToEdit) {
         alert("Order not found or is not in 'In Progress' status");
