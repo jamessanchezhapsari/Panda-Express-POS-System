@@ -20,7 +20,7 @@ export const API_ENDPOINTS = {
     CREATE: `${API_BASE_URL}/api/order`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
-    UNFINISHED: `${API_BASE_URL}/api/order/unfinished`,
+    UNFINISHED: `${API_BASE_URL}/api/order/kitchen/unfinished`,
     STATUS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/status`,
     DETAILS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/details`,
     CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
       if (params.limit) searchParams.append("limit", params.limit.toString());
       return `${API_BASE_URL}/api/order/search?${searchParams.toString()}`;
     },
+    LASTCOMPLETED: `${API_BASE_URL}/api/order/kitchen/lastcompleted`
   },
   MENU_ITEMS: {
     ALL: `${API_BASE_URL}/api/menu-items`,
@@ -74,6 +75,7 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/manager/productuse/${startTime}/${endTime}`,
     TOP_ITEMS: (startTime: string, endTime: string) =>
       `${API_BASE_URL}/api/manager/topitems/${startTime}/${endTime}`,
+    CASH_TOTALS: `${API_BASE_URL}/api/manager/cashtotals`,
     INVENTORY: `${API_BASE_URL}/api/manager/inventory`,
     RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
     RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
@@ -117,7 +119,6 @@ export const API_ENDPOINTS = {
   },
   KIOSK: {
     ACTIVE_KIOSKS: `${API_BASE_URL}/api/kiosk/active-kiosks`,
-    LIMITED_TIME: `${API_BASE_URL}/api/kiosk/limited-time`,
   },
   KITCHEN: {
     ORDERS: `${API_BASE_URL}/api/kitchen/orders`,

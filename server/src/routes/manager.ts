@@ -228,6 +228,46 @@ router.get("/zreport/", async (req, res) => {
   }
 });
 
+
+// List Cash Order Total per employee for their shift
+router.get("/cashtotals/", async (req, res) => {
+
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get Cash Totals`);
+
+  try {
+    console.log(`  Querying hourly sales for current day...`);
+    const result = await pool.query<XReport>(
+      `SELECT 
+          e.id AS id,
+          e.name AS name,
+          SUM(p.amount) AS total_cash_received
+      FROM payment p
+      INNER JOIN "order" o 
+          ON p.order_id = o.id
+      INNER JOIN employee e
+          ON o.employee_id = e.id
+      WHERE p.payment_type = 'cash'
+        AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
+        AND e.id IS NOT NULL
+      GROUP BY e.id
+      ORDER BY e.id ASC;`
+    );
+
+    console.log(`  [OK] Query successful`);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching cash totals:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to cash totals" });
+  }
+
+
+});
+
+
+
 // List Restock History
 router.get("/restockhistory/", async (req, res) => {
   const timestamp = new Date().toISOString();

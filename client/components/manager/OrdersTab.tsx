@@ -235,6 +235,25 @@ export function OrdersTab({
     setDeleteDialogOpen(true);
   };
 
+  const handleUndoComplete = async (orderID: string) => {
+
+    const res = await fetch(API_ENDPOINTS.ORDER.STATUS(orderID), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "In Progress" })
+      })
+
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      console.log("Order Undo:", orderID);
+
+  }
+
   const processDeleteOrder = async () => {
     if (!orderToDelete) return;
 
@@ -399,6 +418,20 @@ export function OrdersTab({
                     <span className="font-semibold">${order.total.toFixed(2)}</span>
                   </div>
                   <div className="flex gap-2">
+
+
+                    {(order.orderDetails.notes === "completed" && (order.orderDetails.name.match(/^Employee/) == null)) && (<Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleUndoComplete(order.id)}
+                      className="gap-1 hover:opacity-90"
+                      style={{ backgroundColor: '#c72208ff', color: 'white' }}
+                    >
+                      Undo Completion
+                    </Button>)}
+                    
+
+
                     <Button
                       variant="outline"
                       size="sm"

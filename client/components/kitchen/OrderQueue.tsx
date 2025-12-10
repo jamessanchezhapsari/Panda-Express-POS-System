@@ -320,6 +320,50 @@ export default function KitchenDisplay(): JSX.Element {
     }
   }
 
+  async function undoOrder() {
+    try{
+
+      const lastOrder = await fetch(API_ENDPOINTS.ORDER.LASTCOMPLETED, {
+        method: "GET",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      })
+
+      if(!lastOrder.ok){
+        let body: any;
+        try { body = await lastOrder.json(); } catch { body = await lastOrder.text(); }
+        throw new Error(`Status update failed: ${lastOrder.status} ${lastOrder.statusText} - ${JSON.stringify(body)}`);
+      }
+      
+
+      const lastOrder_data = await lastOrder.json();
+        console.log("Last Completed:", lastOrder_data);
+
+      let orderId = lastOrder_data.id;
+
+
+      const res = await fetch(API_ENDPOINTS.ORDER.STATUS(orderId), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "In Progress" })
+      })
+
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      console.log("Order Undo:", orderId);
+
+    } catch(err){
+      console.error("Failed to undo order completion:", err);
+      setError((err as Error)?.message ?? "Failed to undo order completion");
+    }
+
+  }
+
   return (
     <div className="h-screen flex flex-col bg-background">
       <header className="border-b bg-background">
@@ -328,7 +372,18 @@ export default function KitchenDisplay(): JSX.Element {
             <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
             <h1 className="text-xl font-semibold">Kitchen Display System</h1>
           </div>
+
           <div className="flex items-center gap-2">
+
+            {/* Button at top-right */}
+              <Button
+                onClick={() => undoOrder()}
+                className="hover:opacity-90"
+                style={{ backgroundColor: '#c72208ff', color: 'white' }}
+              >
+                Undo
+              </Button>
+
             <span className="text-sm text-muted-foreground">
               {orders.length} {orders.length === 1 ? 'order' : 'orders'} in queue
             </span>

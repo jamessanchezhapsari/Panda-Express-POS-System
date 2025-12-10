@@ -30,13 +30,14 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Eye, Edit } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems, CashTotals } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
 import { Order } from "./manager/types";
 import { ZReportDialog } from "./manager/ZReportDialog";
 import { ProductUseDialog } from "./manager/ProductUseDialog";
+import { TopItemsDialog } from "./manager/TopItemsDialog";
 import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
@@ -75,7 +76,7 @@ export function ManagerDashboard({
   const [dateTo, setDateTo] = useState(formatDate(today));
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'restockreport' | 'restockhistory'>('orders');
+  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'cash' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'topitems' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
   const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
@@ -86,6 +87,8 @@ export function ManagerDashboard({
   const [xReportData, setXReportData] = useState<XReport[]>([]);
   const [zReportData, setZReportData] = useState<XReport[]>([]);
   const [productUseData, setProductUseData] = useState<ProductUse[]>([]);
+  const [topItemsData, setTopItemsData] = useState<TopItems[]>([]);
+  const [cashTotalsData, setCashTotalsData] = useState<CashTotals[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
   const [restockReport, setRestockReport] = useState<Inventory[]>([]);
@@ -423,6 +426,27 @@ export function ManagerDashboard({
     }
   };
 
+  const fetchTopItems = async () => {
+    console.log('[ManagerDashboard] Fetching top items...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch top items');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Top items data:', data.length, 'items');
+      setTopItemsData(data);
+      setActiveReport('topitems');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch top items');
+      console.error('[ManagerDashboard] Error fetching top items:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const fetchZReport = async () => {
     console.log('[ManagerDashboard] Fetching Z-Report...');
     setIsLoading(true);
@@ -443,6 +467,29 @@ export function ManagerDashboard({
       setIsLoading(false);
     }
   };
+
+  const fetchCashTotals = async () => {
+
+    console.log('[ManagerDashboard] Fetching Cash Totals...');
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await authFetch(API_ENDPOINTS.MANAGER.CASH_TOTALS, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch Cash Totals');
+      const data = await response.json();
+      console.log('[ManagerDashboard] Cash Totals data:', data);
+      setCashTotalsData(data);
+      setActiveReport('cash');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to fetch Cash Totals');
+      console.error('[ManagerDashboard] Error fetching Cash Totals:', err);
+    } finally {
+      setIsLoading(false);
+    }
+
+  }
 
   const fetchRestockReport = async () => {
     console.log('[ManagerDashboard] Fetching restock report...');
@@ -895,19 +942,24 @@ export function ManagerDashboard({
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
+                  onClick={fetchTopItems}
+                  disabled={isLoading}
+                >
+                  Top Items
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-9 px-3 text-sm"
                   onClick={handleXReportOpen}
                   disabled={isLoading}
                 >
                   X-Report
                 </Button>
                 <Button variant="outline" className="h-9 px-3 text-sm" onClick={handleZReportRequest}>Z-Report</Button>
-              </div>
 
-              {error && (
-                <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
-                  {error}
-                </div>
-              )}
+                <Button variant="outline" className="h-9 px-3 text-sm" onClick={fetchCashTotals}>Cash Totals</Button>
+
+              </div>
 
               <Separator />
 
@@ -1059,9 +1111,8 @@ export function ManagerDashboard({
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead className="w-16">Rank</TableHead>
-                              <TableHead>Item Name</TableHead>
                               <TableHead>Item ID</TableHead>
+                              <TableHead>Item Name</TableHead>
                               <TableHead>Category</TableHead>
                               <TableHead className="text-right">Quantity Sold</TableHead>
                             </TableRow>
@@ -1075,17 +1126,16 @@ export function ManagerDashboard({
                               </TableRow>
                             ) : (
                               <>
-                                {salesByItem.map((item, index) => (
+                                {salesByItem.map((item) => (
                                   <TableRow key={item.item_id}>
-                                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
-                                    <TableCell>{item.item_name}</TableCell>
                                     <TableCell>{item.item_id}</TableCell>
+                                    <TableCell>{item.item_name}</TableCell>
                                     <TableCell className="capitalize">{item.category}</TableCell>
                                     <TableCell className="text-right">{item.qty_sold}</TableCell>
                                   </TableRow>
                                 ))}
                                 <TableRow className="border-t-2 font-semibold">
-                                  <TableCell colSpan={4}>Total Items Sold</TableCell>
+                                  <TableCell colSpan={3}>Total Items Sold</TableCell>
                                   <TableCell className="text-right">
                                     {salesByItem.reduce((sum, item) => sum + Number(item.qty_sold), 0)}
                                   </TableCell>
@@ -1216,6 +1266,66 @@ export function ManagerDashboard({
                   </>
                 )}
 
+
+                {activeReport === 'cash' && (
+                  <>
+                    <div className="flex justify-between items-center mb-4">
+                      <h3> Cash Totals Per Employee (Today)</h3>
+                      <Button variant="outline" size="sm" onClick={() => setActiveReport('orders')}>
+                        Close Report
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Cash totals for the current day grouped by employee {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    <ScrollArea className="h-[calc(100vh-320px)]">
+                      {isLoading ? (
+                        <div className="flex items-center justify-center p-8">
+                          <RefreshCw className="w-8 h-8 animate-spin" />
+                        </div>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Employee ID</TableHead>
+                              <TableHead>Name</TableHead>
+                              <TableHead className="text-right">Cash Tendered</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {cashTotalsData.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={3} className="text-center text-muted-foreground">
+                                  No cash orders tendered.
+                                </TableCell>
+                              </TableRow>
+                            ) : (
+                              <>
+                                {cashTotalsData.map((data) => (
+                                  <TableRow key={data.id}>
+                                    <TableCell>{data.id}</TableCell>
+                                    <TableCell>{data.name}</TableCell>
+                                    <TableCell className="text-right">${Number(data.total_cash_received).toFixed(2)}</TableCell>
+                                  </TableRow>
+                                ))}
+                                <TableRow className="border-t-2 font-semibold">
+                                  <TableCell>Total Cash</TableCell>
+                                  <TableCell>
+                                    {}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    ${cashTotalsData.reduce((sum, h) => sum + Number(h.total_cash_received), 0).toFixed(2)}
+                                  </TableCell>
+                                </TableRow>
+                              </>
+                            )}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </ScrollArea>
+                  </>
+                )}
+
                 <ProductUseDialog
                   isActive={activeReport === 'productuse'}
                   productUseData={productUseData}
@@ -1225,6 +1335,14 @@ export function ManagerDashboard({
                   onClose={() => setActiveReport('orders')}
                 />
 
+                <TopItemsDialog
+                  isActive={activeReport === 'topitems'}
+                  topItemsData={topItemsData}
+                  dateFrom={dateFrom}
+                  dateTo={dateTo}
+                  isLoading={isLoading}
+                  onClose={() => setActiveReport('orders')}
+                />
               </div>
             </div>
           </TabsContent>
@@ -1365,6 +1483,12 @@ export function ManagerDashboard({
                   {successMessage && (
                     <div className="bg-green-500/15 text-green-600 px-4 py-2 rounded-md mb-4">
                       {successMessage}
+                    </div>
+                  )}
+
+                  {error && (
+                    <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">
+                      {error}
                     </div>
                   )}
 
