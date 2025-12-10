@@ -241,16 +241,17 @@ export function OrdersTab({
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "In Progress":
+    const statusLower = status?.toLowerCase();
+    switch (statusLower) {
+      case "in progress":
         return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">In Progress</Badge>;
-      case "Completed":
+      case "completed":
         return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Completed</Badge>;
-      case "Cancelled":
+      case "cancelled":
         return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">Cancelled</Badge>;
-      case "Refunded":
+      case "refunded":
         return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">Refunded</Badge>;
-      case "Partially Refunded":
+      case "partially refunded":
         return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">Partial Refund</Badge>;
       default:
         return <Badge>{status}</Badge>;
@@ -258,31 +259,15 @@ export function OrdersTab({
   };
 
   // Can cancel & refund for In Progress orders, or just refund for Completed
-  const canCancelRefund = (status: string) => status === "In Progress" || status === "Completed";
+  const canCancelRefund = (status: string) => {
+    const statusLower = status?.toLowerCase();
+    return statusLower === "in progress" || statusLower === "completed";
+  };
 
   const handleDeleteOrder = (orderId: string) => {
     setOrderToDelete(orderId);
     setDeleteDialogOpen(true);
   };
-
-  const handleUndoComplete = async (orderID: string) => {
-
-    const res = await fetch(API_ENDPOINTS.ORDER.STATUS(orderID), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ status: "In Progress" })
-      })
-
-      if (!res.ok) {
-        let body: any;
-        try { body = await res.json(); } catch { body = await res.text(); }
-        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
-      }
-
-      console.log("Order Undo:", orderID);
-
-  }
 
   const processDeleteOrder = async () => {
     if (!orderToDelete) return;
@@ -448,20 +433,6 @@ export function OrdersTab({
                     <span className="font-semibold">${order.total.toFixed(2)}</span>
                   </div>
                   <div className="flex gap-2">
-
-
-                    {(order.orderDetails.notes === "completed" && (order.orderDetails.name.match(/^Employee/) == null)) && (<Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleUndoComplete(order.id)}
-                      className="gap-1 hover:opacity-90"
-                      style={{ backgroundColor: '#c72208ff', color: 'white' }}
-                    >
-                      Undo Completion
-                    </Button>)}
-                    
-
-
                     <Button
                       variant="outline"
                       size="sm"
@@ -499,6 +470,7 @@ export function OrdersTab({
         onEdit={handleEditOrder}
         onDelete={handleDeleteOrder}
         userRole={userRole}
+        onRefresh={searchActive ? handleSearch : onFetchRecentOrders}
       />
 
       {/* Cancel & Refund Dialog */}

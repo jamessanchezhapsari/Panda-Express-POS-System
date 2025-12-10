@@ -317,7 +317,7 @@ export default function KitchenDisplay(): JSX.Element {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ status: "completed" })
+        body: JSON.stringify({ status: "Completed" })
       });
 
       if (!res.ok) {
@@ -341,7 +341,7 @@ export default function KitchenDisplay(): JSX.Element {
   async function undoOrder() {
     try{
 
-      const lastOrder = await fetch(API_ENDPOINTS.ORDER.LASTCOMPLETED, {
+      const lastOrder = await authFetch(API_ENDPOINTS.ORDER.LASTCOMPLETED, {
         method: "GET",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -352,7 +352,7 @@ export default function KitchenDisplay(): JSX.Element {
         try { body = await lastOrder.json(); } catch { body = await lastOrder.text(); }
         throw new Error(`Status update failed: ${lastOrder.status} ${lastOrder.statusText} - ${JSON.stringify(body)}`);
       }
-      
+
 
       const lastOrder_data = await lastOrder.json();
         console.log("Last Completed:", lastOrder_data);
@@ -360,7 +360,7 @@ export default function KitchenDisplay(): JSX.Element {
       let orderId = lastOrder_data.id;
 
 
-      const res = await fetch(API_ENDPOINTS.ORDER.STATUS(orderId), {
+      const res = await authFetch(API_ENDPOINTS.ORDER.STATUS(orderId), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

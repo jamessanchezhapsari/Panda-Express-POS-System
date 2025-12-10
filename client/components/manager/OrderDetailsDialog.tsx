@@ -27,9 +27,11 @@ import {
   RefreshCw,
   AlertCircle,
   Trash2,
+  Undo,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
+import { toast } from "sonner";
 
 /**
  * Item within a combo order.
@@ -139,6 +141,8 @@ interface OrderDetailsDialogProps {
   onDelete: (orderId: string) => void;
   /** User role for permission checks. */
   userRole?: "admin" | "manager" | "cashier";
+  /** Handler to refresh the order list after undo. */
+  onRefresh?: () => Promise<void>;
 }
 
 /**
@@ -157,10 +161,12 @@ export function OrderDetailsDialog({
   onEdit,
   onDelete,
   userRole,
+  onRefresh,
 }: OrderDetailsDialogProps) {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isUndoing, setIsUndoing] = useState(false);
 
   useEffect(() => {
     if (open && orderId) {
@@ -197,15 +203,15 @@ export function OrderDetailsDialog({
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case "In Progress":
+    switch (status?.toLowerCase()) {
+      case "in progress":
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
-      case "Completed":
+      case "completed":
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
-      case "Cancelled":
+      case "cancelled":
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
-      case "Refunded":
-      case "Partially Refunded":
+      case "refunded":
+      case "partially refunded":
         return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200";
       default:
         return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
@@ -222,8 +228,50 @@ export function OrderDetailsDialog({
     }
   };
 
-  const canEdit = orderDetails?.order_status === "In Progress";
-  const canCancelRefund = orderDetails?.order_status === "In Progress" || orderDetails?.order_status === "Completed";
+  const handleUndoComplete = async () => {
+    if (!orderId || !orderDetails) return;
+
+    setIsUndoing(true);
+    try {
+      const url = API_ENDPOINTS.ORDER.STATUS(orderId);
+      console.log("Undo Complete - Order ID:", orderId);
+      console.log("Undo Complete - URL:", url);
+
+      const res = await authFetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "In Progress" })
+      });
+
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        console.error("Undo Complete failed:", { status: res.status, statusText: res.statusText, body });
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      toast.success(`Order #${orderId} has been marked as "In Progress"`);
+
+      // Refresh order details
+      await fetchOrderDetails();
+
+      // Refresh the order list
+      if (onRefresh) {
+        await onRefresh();
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to undo order completion");
+    } finally {
+      setIsUndoing(false);
+    }
+  };
+
+  const statusLower = orderDetails?.order_status?.toLowerCase();
+  const canEdit = statusLower === "in progress";
+  const canCancelRefund = statusLower === "in progress" || statusLower === "completed";
+  const canUndoComplete = statusLower === "completed" &&
+    (!orderDetails?.customer_name || !orderDetails.customer_name.match(/^Employee/));
   const isManager = userRole === "manager" || userRole === "admin";
 
   return (
@@ -386,6 +434,17 @@ export function OrderDetailsDialog({
               >
                 <Edit2 className="w-4 h-4" />
                 Edit Order
+              </Button>
+            )}
+            {canUndoComplete && (
+              <Button
+                variant="outline"
+                onClick={handleUndoComplete}
+                disabled={isUndoing}
+                className="gap-2 text-white bg-[#c72208ff] hover:bg-[#a01d07ff] hover:text-white"
+              >
+                <Undo className="w-4 h-4" />
+                {isUndoing ? "Undoing..." : "Undo Complete"}
               </Button>
             )}
             {isManager && canCancelRefund && (

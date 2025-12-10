@@ -1285,7 +1285,7 @@ export function ManagerDashboard({
                       </Button>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Cash totals for the current day grouped by employee {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                      Cash totals for the current day grouped by employee up to {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                     </p>
                     <ScrollArea className="h-[calc(100vh-320px)]">
                       {isLoading ? (

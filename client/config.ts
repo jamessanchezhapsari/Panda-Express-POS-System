@@ -35,13 +35,14 @@ export const API_ENDPOINTS = {
     CREATE: `${API_BASE_URL}/api/order`,
     BY_ID: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     RECENT: (limit: number) => `${API_BASE_URL}/api/order/recent/${limit}`,
-    UNFINISHED: `${API_BASE_URL}/api/order/kitchen/unfinished`,
+    UNFINISHED: `${API_BASE_URL}/api/order/unfinished`,
     STATUS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/status`,
     DETAILS: (id: string | number) => `${API_BASE_URL}/api/order/${id}/details`,
     CANCEL: (id: string | number) => `${API_BASE_URL}/api/order/${id}/cancel`,
     REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
     EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
+    LASTCOMPLETED: `${API_BASE_URL}/api/order/lastcompleted`,
     SEARCH: (params: {
       order_id?: string;
       date_from?: string;
@@ -57,7 +58,6 @@ export const API_ENDPOINTS = {
       if (params.limit) searchParams.append("limit", params.limit.toString());
       return `${API_BASE_URL}/api/order/search?${searchParams.toString()}`;
     },
-    LASTCOMPLETED: `${API_BASE_URL}/api/order/kitchen/lastcompleted`
   },
   MENU_ITEMS: {
     ALL: `${API_BASE_URL}/api/menu-items`,
