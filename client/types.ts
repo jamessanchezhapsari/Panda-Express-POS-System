@@ -216,6 +216,12 @@ export interface TopItems {
   quantity: number;
 }
 
+export interface CashTotals {
+  id: number;
+  name: string;
+  total_cash_received: number;
+}
+
 /**
  * Ingredient definition describing the amount and measurement unit.
  */
