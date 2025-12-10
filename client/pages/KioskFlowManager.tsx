@@ -311,6 +311,13 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     startSuccessRedirectTimer(duration);
   }, [successOpen, clearLoginIdleTimeout, startSuccessRedirectTimer]);
 
+  useEffect(() => {
+    if (successOpen && !loginEngaged && !redirectTimeoutId) {
+      const duration = customer ? 12000 : 25000;
+      startSuccessRedirectTimer(duration);
+    }
+  }, [successOpen, loginEngaged, redirectTimeoutId, startSuccessRedirectTimer, customer]);
+
   // Clear any pending timeouts when their ids change and on unmount
   useEffect(() => {
     return () => {
@@ -993,6 +1000,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         pointsEarned={pointsEarned}
         onLoginActivity={handleSuccessLoginActivity}
         onLoginFlowComplete={handleLoginFlowComplete}
+        onFinish={handleSuccessRedirect}
       />
 
       {/* Inactivity Modal */}

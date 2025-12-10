@@ -56,6 +56,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Re-enter your password": { es: "Vuelve a ingresar tu contraseña", fr: "Ressaisissez votre mot de passe", zh: "重新输入您的密码" },
   "Creating...": { es: "Creando...", fr: "Création...", zh: "创建中..." },
   "Already have an account?": { es: "¿Ya tienes una cuenta?", fr: "Vous avez déjà un compte?", zh: "已经有帐户了？" },
+  "Finish": { es: "Finalizar", fr: "Terminer", zh: "完成" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -73,9 +74,10 @@ interface SuccessSheetProps {
   pointsEarned?: number;
   onLoginActivity?: () => void;
   onLoginFlowComplete?: () => void;
+  onFinish: () => void;
 }
 
-export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTime, customerName, pointsEarned, onLoginActivity, onLoginFlowComplete }: SuccessSheetProps) {
+export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTime, customerName, pointsEarned, onLoginActivity, onLoginFlowComplete, onFinish }: SuccessSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
@@ -429,6 +431,16 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                     {translateDynamicString("Please wait for your order number to be called. Pick up your order at the counter when ready.", currentLang)}
                   </p>
                 </Card>
+
+                <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    onClick={() => handleTTSClick("finish-btn", translateDynamicString("Finish", currentLang), onFinish)}
+                  >
+                    {translateDynamicString("Finish", currentLang)}
+                  </Button>
+                </div>
               </div>
 
               {/* Right Column - Login Section */}
