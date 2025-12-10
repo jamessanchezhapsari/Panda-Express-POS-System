@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Manager dashboard page component.
+ * Provides access to reports, inventory, employees, and system management.
+ * @module pages/ManagerPage
+ */
+
 import { useState, useEffect } from "react";
 import { ManagerDashboard } from "@/components/ManagerDashboard";
 import { Order, User } from "../types";
@@ -6,7 +12,8 @@ import { API_ENDPOINTS } from "../config";
 import { authFetch } from "../utils/authFetch";
 
 /**
- * Props for the manager dashboard wrapper page.
+ * Props for the ManagerPage component.
+ * @interface ManagerPageProps
  */
 interface ManagerPageProps {
   /** Authenticated manager account. */
@@ -23,6 +30,19 @@ interface ManagerPageProps {
   onEditOrder?: (orderId: string) => void;
 }
 
+/**
+ * Manager dashboard page component.
+ * Provides a comprehensive management interface including:
+ * - Sales reports (X-Report, Z-Report)
+ * - Inventory management
+ * - Employee management
+ * - Order history and management
+ * - Kiosk and kitchen display management
+ * - Menu item and pricing management
+ *
+ * @param {ManagerPageProps} props - Component props.
+ * @returns {JSX.Element} The manager dashboard page.
+ */
 export function ManagerPage({ user, orders, onClose, onResetDailySales, onLogout, onEditOrder }: ManagerPageProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);

@@ -1,9 +1,15 @@
 /**
- * Premium Entree Calculation Utilities (Client-side)
- * Centralized logic for calculating premium charges on combo orders
+ * @fileoverview Premium entree calculation utilities for the client.
+ * Provides functions to calculate premium charges on combo orders.
+ * @module utils/premiumCalculations
  */
 
+/**
+ * Product interface for menu items.
+ * @interface Product
+ */
 export interface Product {
+  /** Unique product identifier */
   id: string;
   name: string;
   category: string;

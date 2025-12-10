@@ -1,13 +1,31 @@
+/**
+ * @fileoverview Translation API routes using Google Cloud Translate.
+ * Provides batch translation for multi-language support.
+ * @module routes/translate
+ */
+
 import express from "express";
 import Translate from "@google-cloud/translate";
 
-// Create Google Translate client (will throw if key is missing when used)
+/** @type {Translate.v2.Translate} Google Translate client instance */
 const translate = new Translate.v2.Translate({
-  key: process.env.GOOGLE_API_KEY || undefined, // API key stored in env
+  key: process.env.GOOGLE_API_KEY || undefined,
 });
 
 const router = express.Router();
 
+/**
+ * POST /api/translate/batch
+ * Batch translates an array of text strings to the target language.
+ *
+ * @route POST /batch
+ * @param {Object} req.body - Translation request.
+ * @param {string[]} req.body.texts - Array of strings to translate.
+ * @param {string} req.body.targetLang - Target language code (e.g., 'es', 'zh').
+ * @returns {Object} 200 - { translations: string[] }.
+ * @returns {Object} 400 - Invalid texts array or missing targetLang.
+ * @returns {Object} 500 - Missing API key or translation failed.
+ */
 router.post("/batch", async (req, res) => {
   const start = Date.now();
   // Minimal request debug info (avoid logging PII/content in production)

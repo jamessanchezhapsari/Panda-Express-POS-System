@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Orders management tab for the manager dashboard.
+ * Provides order search, filtering, viewing, cancellation, and refund functionality.
+ * @module components/manager/OrdersTab
+ */
+
 import { useState } from "react";
 import { RefreshCw, Eye, XCircle, DollarSign, Search, X, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -30,6 +36,10 @@ import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 import { toast } from "sonner";
 
+/**
+ * Props for the OrdersTab component.
+ * @interface OrdersTabProps
+ */
 interface OrdersTabProps {
   recentOrders: Order[];
   isLoading: boolean;
@@ -38,6 +48,20 @@ interface OrdersTabProps {
   onEditOrder?: (orderId: string) => void;
 }
 
+/**
+ * Orders management tab component for the manager dashboard.
+ * Provides:
+ * - Order search by ID, date range, and status
+ * - Order history table with pagination
+ * - Order details viewing
+ * - Order cancellation with manager approval
+ * - Order refund processing (full and partial)
+ * - Order deletion (admin/manager only)
+ * - Edit order capability for in-progress orders
+ *
+ * @param {OrdersTabProps} props - Component props.
+ * @returns {JSX.Element} The orders management tab.
+ */
 export function OrdersTab({
   recentOrders,
   isLoading,

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Combo builder dialog component.
+ * Allows users to customize combo meals by selecting sides and entrees.
+ * @module components/ComboBuilder
+ */
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -8,7 +14,8 @@ import { Check } from "lucide-react";
 import { calculateComboPrice, isPremiumItem, formatPremiumCharge } from "@/utils/premiumCalculations";
 
 /**
- * Props for the combo builder dialog component.
+ * Props for the ComboBuilder dialog component.
+ * @interface ComboBuilderProps
  */
 interface ComboBuilderProps {
   /** Whether the dialog is currently visible. */
@@ -43,6 +50,15 @@ export interface ComboSelection {
   entrees: Product[];
 }
 
+/**
+ * Combo builder dialog component for customizing combo meals.
+ * Allows selection of sides and entrees based on the combo type configuration.
+ * Supports both creating new combos and editing existing ones.
+ * Shows premium item indicators and calculates total price with premium charges.
+ *
+ * @param {ComboBuilderProps} props - Component props.
+ * @returns {JSX.Element} The combo builder dialog.
+ */
 export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
   const [selectedSides, setSelectedSides] = useState<Product[]>([]);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);

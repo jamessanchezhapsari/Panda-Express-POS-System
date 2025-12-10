@@ -1,15 +1,28 @@
+/**
+ * @fileoverview System settings routes.
+ * Manages application-wide settings like weather location.
+ * @module routes/system-settings
+ */
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const r = Router();
 
-// Default weather location (College Station, TX)
+/** @constant {string} Default weather city */
 const DEFAULT_WEATHER_CITY = "College Station, TX";
+/** @constant {string} Default weather latitude */
 const DEFAULT_WEATHER_LAT = "30.6280";
+/** @constant {string} Default weather longitude */
 const DEFAULT_WEATHER_LON = "-96.3344";
 
-// Initialize system_settings table if it doesn't exist
+/**
+ * Ensures the system_settings table exists and has default values.
+ * Called on module load.
+ * @async
+ * @returns {Promise<void>}
+ */
 async function ensureSystemSettingsTable() {
   try {
     await pool.query(`
@@ -40,7 +53,15 @@ async function ensureSystemSettingsTable() {
 // Ensure table exists on module load
 ensureSystemSettingsTable();
 
-// Get all system settings - Public (kiosks need to read weather location)
+/**
+ * GET /api/system-settings
+ * Retrieves all system settings as a key-value object.
+ * Public endpoint (kiosks need to read weather location).
+ *
+ * @route GET /
+ * @returns {Object} 200 - Settings object { weather_city, weather_lat, weather_lon, ... }.
+ * @returns {Object} 500 - Failed to fetch settings.
+ */
 r.get("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [SYSTEM-SETTINGS] Fetching all settings`);
@@ -69,7 +90,17 @@ r.get("/", async (req, res) => {
   }
 });
 
-// Get a specific setting - Public
+/**
+ * GET /api/system-settings/:key
+ * Retrieves a specific setting by key.
+ * Public endpoint.
+ *
+ * @route GET /:key
+ * @param {string} req.params.key - Setting key.
+ * @returns {Object} 200 - { value: string }.
+ * @returns {Object} 404 - Setting not found.
+ * @returns {Object} 500 - Failed to fetch setting.
+ */
 r.get("/:key", async (req, res) => {
   const timestamp = new Date().toISOString();
   const { key } = req.params;
@@ -104,7 +135,17 @@ r.get("/:key", async (req, res) => {
   }
 });
 
-// Update settings - Manager/Admin only
+/**
+ * PATCH /api/system-settings
+ * Updates one or more system settings.
+ * Requires manager or admin role.
+ *
+ * @route PATCH /
+ * @param {Object} req.body - Key-value pairs to update.
+ * @returns {Object} 200 - All settings after update.
+ * @returns {Object} 400 - No valid settings to update.
+ * @returns {Object} 500 - Failed to update settings.
+ */
 r.patch("/", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [SYSTEM-SETTINGS] Updating settings`);
@@ -152,7 +193,16 @@ r.patch("/", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Geocoding endpoint - search for cities using Nominatim
+/**
+ * GET /api/system-settings/geocode/search
+ * Searches for cities using OpenStreetMap Nominatim.
+ * Used for weather location autocomplete.
+ *
+ * @route GET /geocode/search
+ * @param {string} req.query.q - Search query (min 2 characters).
+ * @returns {Array} 200 - Array of { display_name, lat, lon }.
+ * @returns {Object} 500 - Geocoding failed.
+ */
 r.get("/geocode/search", async (req, res) => {
   const timestamp = new Date().toISOString();
   const query = req.query.q as string;

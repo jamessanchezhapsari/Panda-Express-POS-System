@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Database connection module for PostgreSQL.
+ * Provides a connection pool and query utilities for database operations.
+ * @module db
+ */
+
 import { Pool } from "pg";
 import { ENV } from "./env.js";
 
@@ -8,6 +14,11 @@ console.log(
 );
 console.log("SSL Enabled:", ENV.DB_SSL);
 
+/**
+ * PostgreSQL connection pool instance.
+ * Configured with SSL settings based on environment.
+ * @type {Pool}
+ */
 export const pool = new Pool({
   connectionString: ENV.DATABASE_URL,
   ssl: ENV.DB_SSL ? { rejectUnauthorized: false } : undefined,
@@ -38,7 +49,20 @@ pool.query("SELECT NOW()", (err, res) => {
   }
 });
 
-// Wrapper function to log queries (optional - can be used for debugging)
+/**
+ * Executes a database query with detailed logging for debugging.
+ * Logs query start, SQL text, parameters, duration, and row count.
+ * @async
+ * @param {string} text - The SQL query string to execute.
+ * @param {any[]} [params] - Optional array of query parameters.
+ * @returns {Promise<import('pg').QueryResult>} The query result from PostgreSQL.
+ * @throws {Error} Re-throws any database errors after logging.
+ * @example
+ * const result = await queryWithLogging(
+ *   'SELECT * FROM users WHERE id = $1',
+ *   [userId]
+ * );
+ */
 export const queryWithLogging = async (text: string, params?: any[]) => {
   const start = Date.now();
   const queryId = Math.random().toString(36).substring(7);

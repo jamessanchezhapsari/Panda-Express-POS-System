@@ -1,8 +1,18 @@
+/**
+ * @fileoverview Kiosk status context provider for real-time kiosk monitoring.
+ * Tracks kiosk lock state and displays blocking overlays when disabled.
+ * @module contexts/KioskStatusContext
+ */
+
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 import { AlertTriangle, Lock, Wrench, WifiOff, XCircle } from "lucide-react";
 
+/**
+ * Possible kiosk status values.
+ * @typedef {('active'|'locked'|'maintenance'|'offline'|'invalid')} KioskStatus
+ */
 type KioskStatus = "active" | "locked" | "maintenance" | "offline" | "invalid";
 
 interface Kiosk {
@@ -24,6 +34,13 @@ interface KioskStatusContextType {
 
 const KioskStatusContext = createContext<KioskStatusContextType | null>(null);
 
+/**
+ * Hook to access the kiosk status context.
+ * Must be used within a KioskStatusProvider.
+ *
+ * @returns {KioskStatusContextType} Kiosk status data and checkStatus function.
+ * @throws {Error} If used outside of KioskStatusProvider.
+ */
 export function useKioskStatus() {
   const context = useContext(KioskStatusContext);
   if (!context) {
@@ -37,6 +54,16 @@ interface KioskStatusProviderProps {
   kioskId: number;
 }
 
+/**
+ * Provider component that monitors kiosk status in real-time.
+ * Uses WebSocket for live updates and HTTP polling as fallback.
+ * Displays a blocking overlay when the kiosk is locked, in maintenance, or offline.
+ *
+ * @param {Object} props - Component props.
+ * @param {ReactNode} props.children - Child components to wrap.
+ * @param {number} props.kioskId - ID of the kiosk to monitor.
+ * @returns {JSX.Element} The provider wrapper with blocking overlay if needed.
+ */
 export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderProps) {
   const [status, setStatus] = useState<KioskStatus>("active");
   const [isLoading, setIsLoading] = useState(true);

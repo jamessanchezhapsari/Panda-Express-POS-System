@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Order management routes.
+ * Handles order creation, editing, status updates, cancellation, and refunds.
+ * @module routes/order
+ */
+
 import express from "express";
 import pool from "../db.js";
 import { Order, MenuItem } from "../types.js";
@@ -14,7 +20,22 @@ import {
 
 const router = express.Router();
 
-// Create a new order - No auth required since employee_id is provided in body
+/**
+ * POST /api/order
+ * Creates a new order with combos, items, and payment.
+ * Validates inventory availability, calculates premium charges, and updates stock.
+ *
+ * @route POST /
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.employee_id - ID of the employee creating the order.
+ * @param {number} req.body.order_type - Order type (1: dine-in, 2: to-go).
+ * @param {Object} req.body.order - Order details.
+ * @param {Array} req.body.order.items - Array of combo objects with items.
+ * @param {Object} req.body.order.payment - Payment method info.
+ * @returns {Object} 201 - Success with order_id.
+ * @returns {Object} 400 - Missing required fields or invalid order_type.
+ * @returns {Object} 500 - Failed to create order.
+ */
 router.post("/", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Create new order`);
@@ -269,7 +290,19 @@ router.post("/", async (req, res) => {
   }
 });
 
-// Edit an existing order - restricted to authenticated users (cashier/manager)
+/**
+ * PUT /api/order/:id
+ * Edits an existing order (only for In Progress orders).
+ * Reverses inventory changes and re-applies new items.
+ *
+ * @route PUT /:id
+ * @param {string} req.params.id - Order ID to edit.
+ * @param {Object} req.body - Updated order data.
+ * @returns {Object} 200 - Success with order_id.
+ * @returns {Object} 400 - Missing required fields or order not editable.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to edit order.
+ */
 router.put("/:id", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Edit order`);
@@ -550,7 +583,15 @@ router.put("/:id", requireAuth(), async (req, res) => {
   }
 });
 
-// Get all unfinished orders (status == In Progress)
+/**
+ * GET /api/order/unfinished
+ * Retrieves all orders with "In Progress" status for kitchen display.
+ * Includes combo items and standalone items with customer names.
+ *
+ * @route GET /unfinished
+ * @returns {Array} 200 - Array of unfinished orders with items.
+ * @returns {Object} 500 - Failed to fetch orders.
+ */
 router.get("/unfinished", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get unfinished orders`);
@@ -644,7 +685,16 @@ router.get("/unfinished", async (req, res) => {
   }
 });
 
-// Get X most recent orders
+/**
+ * GET /api/order/recent/:limit
+ * Retrieves the most recent orders up to the specified limit.
+ *
+ * @route GET /recent/:limit
+ * @param {string} req.params.limit - Maximum number of orders to return.
+ * @returns {Array} 200 - Array of recent orders.
+ * @returns {Object} 400 - Invalid limit parameter.
+ * @returns {Object} 500 - Failed to fetch orders.
+ */
 router.get("/recent/:limit", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get recent orders`);
@@ -679,7 +729,19 @@ router.get("/recent/:limit", async (req, res) => {
   }
 });
 
-// Search orders by ID or date range
+/**
+ * GET /api/order/search
+ * Searches orders by ID, date range, and/or status.
+ *
+ * @route GET /search
+ * @param {string} [req.query.order_id] - Specific order ID to find.
+ * @param {string} [req.query.date_from] - Start date for range search (YYYY-MM-DD).
+ * @param {string} [req.query.date_to] - End date for range search (YYYY-MM-DD).
+ * @param {string} [req.query.status] - Filter by order status.
+ * @param {number} [req.query.limit=100] - Maximum results to return.
+ * @returns {Array} 200 - Array of matching orders.
+ * @returns {Object} 500 - Failed to search orders.
+ */
 router.get("/search", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Search orders`);
@@ -751,7 +813,19 @@ router.get("/search", async (req, res) => {
   }
 });
 
-// Update order status
+/**
+ * PATCH /api/order/:id/status
+ * Updates the status of an order (e.g., In Progress → Completed).
+ *
+ * @route PATCH /:id/status
+ * @param {string} req.params.id - Order ID to update.
+ * @param {Object} req.body - Request body.
+ * @param {string} req.body.status - New order status.
+ * @returns {Object} 200 - Updated order object.
+ * @returns {Object} 400 - Missing status.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to update status.
+ */
 router.patch("/:id/status", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Update order status`);
@@ -798,7 +872,16 @@ router.patch("/:id/status", async (req, res) => {
   }
 });
 
-// Get order details with items for viewing/editing
+/**
+ * GET /api/order/:id/details
+ * Retrieves detailed order information including all combos, items, and payment.
+ *
+ * @route GET /:id/details
+ * @param {string} req.params.id - Order ID.
+ * @returns {Object} 200 - Order details with combos, items, and payment info.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to fetch details.
+ */
 router.get("/:id/details", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get order details`);
@@ -911,7 +994,23 @@ router.get("/:id/details", async (req, res) => {
   }
 });
 
-// Cancel order with manager approval (manager/admin only)
+/**
+ * POST /api/order/:id/cancel
+ * Cancels an order with manager approval. Optionally restores inventory.
+ * Only works for orders that are not already cancelled or completed.
+ *
+ * @route POST /:id/cancel
+ * @param {string} req.params.id - Order ID to cancel.
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.manager_id - ID of approving manager.
+ * @param {string} [req.body.reason] - Reason for cancellation.
+ * @param {boolean} [req.body.restore_inventory=true] - Whether to restore inventory.
+ * @returns {Object} 200 - Success confirmation with details.
+ * @returns {Object} 400 - Order already cancelled or completed.
+ * @returns {Object} 403 - Invalid manager credentials.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to cancel order.
+ */
 router.post(
   "/:id/cancel",
   requireAuth(["manager", "admin"]),
@@ -1043,7 +1142,25 @@ router.post(
   }
 );
 
-// Process refund for order (manager/admin only)
+/**
+ * POST /api/order/:id/refund
+ * Processes a full or partial refund for an order.
+ * Requires manager approval. Can optionally restore inventory.
+ *
+ * @route POST /:id/refund
+ * @param {string} req.params.id - Order ID to refund.
+ * @param {Object} req.body - Request body.
+ * @param {number} req.body.manager_id - ID of approving manager.
+ * @param {number} [req.body.refund_amount] - Amount to refund (required for partial).
+ * @param {string} [req.body.reason] - Reason for refund.
+ * @param {string} [req.body.refund_type='full'] - 'full' or 'partial'.
+ * @param {boolean} [req.body.restore_inventory=false] - Whether to restore inventory.
+ * @returns {Object} 200 - Success confirmation with refund details.
+ * @returns {Object} 400 - Invalid refund or already refunded.
+ * @returns {Object} 403 - Invalid manager credentials.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to process refund.
+ */
 router.post(
   "/:id/refund",
   requireAuth(["manager", "admin"]),
@@ -1221,7 +1338,21 @@ router.post(
   }
 );
 
-// Edit order items (before completion)
+/**
+ * PATCH /api/order/:id/edit
+ * Edits order items for an In Progress order.
+ * Restores original inventory and applies new item deductions.
+ *
+ * @route PATCH /:id/edit
+ * @param {string} req.params.id - Order ID to edit.
+ * @param {Object} req.body - Request body.
+ * @param {Array} req.body.items - New array of combo/item objects.
+ * @param {number} [req.body.employee_id] - Employee making the edit.
+ * @returns {Object} 200 - Success with new total.
+ * @returns {Object} 400 - Invalid items or order not editable.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to edit order.
+ */
 router.patch("/:id/edit", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Edit order`);
@@ -1428,7 +1559,18 @@ router.patch("/:id/edit", async (req, res) => {
   }
 });
 
-// Delete order from history (manager/admin only) - hard delete
+/**
+ * DELETE /api/order/:id
+ * Permanently deletes an order from history (hard delete).
+ * Removes all related records (combos, items, payments).
+ * Requires manager or admin role.
+ *
+ * @route DELETE /:id
+ * @param {string} req.params.id - Order ID to delete.
+ * @returns {Object} 200 - Success confirmation.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to delete order.
+ */
 router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Delete order from history`);
@@ -1495,7 +1637,17 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 });
 
-// Get order by ID (catch-all parameterized route should come last)
+/**
+ * GET /api/order/:id
+ * Retrieves a single order by ID.
+ * Requires authentication.
+ *
+ * @route GET /:id
+ * @param {string} req.params.id - Order ID.
+ * @returns {Object} 200 - Order object.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to fetch order.
+ */
 router.get("/:id", requireAuth(), async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Get order by ID`);
@@ -1532,7 +1684,19 @@ router.get("/:id", requireAuth(), async (req, res) => {
   }
 });
 
-// Claim points for an order retroactively (kiosk guest orders)
+/**
+ * PATCH /api/order/:id/claim-points
+ * Associates a guest kiosk order with a customer account and awards points.
+ * Requires customer authentication via c_tok cookie.
+ *
+ * @route PATCH /:id/claim-points
+ * @param {string} req.params.id - Order ID to claim.
+ * @returns {Object} 200 - Success with points earned and total.
+ * @returns {Object} 400 - Order already claimed by another customer.
+ * @returns {Object} 401 - Customer authentication required.
+ * @returns {Object} 404 - Order not found.
+ * @returns {Object} 500 - Failed to claim points.
+ */
 router.patch("/:id/claim-points", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [ORDER] Claim points for order`);

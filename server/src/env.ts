@@ -1,3 +1,22 @@
+/**
+ * @fileoverview Environment configuration module.
+ * Centralizes all environment variables and configuration settings.
+ * @module env
+ */
+
+/**
+ * Application environment configuration object.
+ * Contains all environment variables with defaults for development.
+ * @constant
+ * @type {Object}
+ * @property {number} PORT - Server port number (default: 8080).
+ * @property {string} DATABASE_URL - PostgreSQL connection string.
+ * @property {string} AUTH_SECRET - Secret key for JWT token signing.
+ * @property {string} COOKIE_NAME - Name of the session cookie.
+ * @property {boolean} COOKIE_SECURE - Whether cookies should be secure (HTTPS only).
+ * @property {string[]} FRONTEND_ORIGINS - Allowed CORS origins for frontend.
+ * @property {boolean} DB_SSL - Whether to use SSL for database connections.
+ */
 export const ENV = {
   PORT: Number(process.env.PORT || 8080),
   DATABASE_URL: process.env.DATABASE_URL || "",

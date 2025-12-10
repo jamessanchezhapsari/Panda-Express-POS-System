@@ -1,16 +1,46 @@
+/**
+ * @fileoverview Session timeout hook for automatic session management.
+ * Tracks user activity and refreshes JWT tokens before expiry.
+ * @module hooks/useSessionTimeout
+ */
+
 import { useEffect, useRef, useCallback } from "react";
 import { API_ENDPOINTS } from "../config";
 import { authFetch, setAuthToken } from "../utils/authFetch";
 
-const INACTIVITY_TIMEOUT = 14 * 60 * 1000; // 14 minutes (refresh before 15min expiry)
-const WARNING_BEFORE_TIMEOUT = 60 * 1000; // 1 minute warning
+/** @constant {number} Inactivity timeout in milliseconds (14 minutes) */
+const INACTIVITY_TIMEOUT = 14 * 60 * 1000;
+/** @constant {number} Time before timeout to show warning (1 minute) */
+const WARNING_BEFORE_TIMEOUT = 60 * 1000;
 
+/**
+ * Options for the useSessionTimeout hook.
+ * @interface UseSessionTimeoutOptions
+ */
 interface UseSessionTimeoutOptions {
+  /** Callback when session is about to expire */
   onSessionExpiring?: () => void;
+  /** Callback when session has expired */
   onSessionExpired?: () => void;
+  /** Whether the timeout tracking is active */
   enabled?: boolean;
 }
 
+/**
+ * Custom hook for managing session timeouts with automatic token refresh.
+ * Tracks user activity (mouse, keyboard, touch) and refreshes the session
+ * before the 15-minute JWT expiry. Shows a warning 1 minute before timeout.
+ *
+ * @param {UseSessionTimeoutOptions} options - Configuration options.
+ * @returns {{ refreshSession: Function, resetTimers: Function }} Session control functions.
+ *
+ * @example
+ * useSessionTimeout({
+ *   onSessionExpiring: () => toast.warning('Session expiring soon'),
+ *   onSessionExpired: () => navigate('/login'),
+ *   enabled: !!user,
+ * });
+ */
 export function useSessionTimeout({
   onSessionExpiring,
   onSessionExpired,

@@ -1,8 +1,15 @@
+/**
+ * @fileoverview Language context provider for kiosk multi-language support.
+ * Manages language selection and page translation using Google Translate API.
+ * @module contexts/LanguageContext
+ */
+
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { translatePage } from "../utils/translate";
 
 /**
- * Language context used to manage kiosk translations.
+ * Language context type definition.
+ * @interface LanguageContextType
  */
 interface LanguageContextType {
   /** Two-letter code for the active language. */
@@ -13,6 +20,14 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+/**
+ * Provider component that manages language state for the kiosk.
+ * Persists language selection to localStorage and auto-translates on change.
+ *
+ * @param {Object} props - Component props.
+ * @param {React.ReactNode} props.children - Child components to wrap.
+ * @returns {JSX.Element} The provider wrapper.
+ */
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [currentLang, setCurrentLang] = useState(() => {
     // Initialize from localStorage
@@ -45,6 +60,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Hook to access the language context.
+ * Must be used within a LanguageProvider.
+ *
+ * @returns {LanguageContextType} Language context with currentLang and setLanguage.
+ * @throws {Error} If used outside of LanguageProvider.
+ *
+ * @example
+ * const { currentLang, setLanguage } = useLanguage();
+ * await setLanguage('es'); // Switch to Spanish
+ */
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) {

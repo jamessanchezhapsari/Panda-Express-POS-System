@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Authentication context provider for employee sessions.
+ * Manages login state, session timeout, and automatic token refresh.
+ * @module contexts/AuthContext
+ */
+
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,7 +13,8 @@ import { useSessionTimeout } from "../hooks/useSessionTimeout";
 import { authFetch, setAuthToken, clearAuthToken, getAuthToken } from "../utils/authFetch";
 
 /**
- * Authentication context containing the current user and session actions.
+ * Authentication context type definition.
+ * @interface AuthContextType
  */
 interface AuthContextType {
   /** Currently authenticated user or null if logged out. */
@@ -22,6 +29,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Provider component that manages employee authentication state.
+ * Handles session restoration from localStorage, automatic token refresh,
+ * and 15-minute session timeout with activity tracking.
+ *
+ * @param {Object} props - Component props.
+ * @param {ReactNode} props.children - Child components to wrap.
+ * @returns {JSX.Element} The provider wrapper.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -117,6 +133,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Hook to access the authentication context.
+ * Must be used within an AuthProvider.
+ *
+ * @returns {AuthContextType} Authentication context with user, login, logout, and isLoading.
+ * @throws {Error} If used outside of AuthProvider.
+ *
+ * @example
+ * const { user, login, logout } = useAuth();
+ * if (!user) return <LoginPage />;
+ */
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

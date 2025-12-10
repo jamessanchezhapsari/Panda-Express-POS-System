@@ -1,8 +1,23 @@
+/**
+ * @fileoverview Keyboard navigation hooks for accessibility.
+ * Provides hooks for arrow key navigation, focus trapping, and grid navigation.
+ * @module hooks/useKeyboardNavigation
+ */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Custom hook for managing keyboard navigation within a container.
  * Supports arrow key navigation, Enter/Space activation, and focus trapping.
+ *
+ * @param {Object} [options] - Configuration options.
+ * @param {boolean} [options.wrap=true] - Whether navigation wraps around.
+ * @param {boolean} [options.horizontal=false] - Use left/right instead of up/down.
+ * @param {boolean} [options.trapFocus=false] - Trap focus within container.
+ * @param {string} [options.selector] - CSS selector for focusable elements.
+ * @param {Function} [options.onActivate] - Callback when item is activated.
+ * @param {Function} [options.onFocusChange] - Callback when focus changes.
+ * @returns {{ containerRef, focusedIndex, focusElement, getFocusableElements }}
  */
 export function useKeyboardNavigation(options?: {
   /** Whether navigation wraps around from last to first item */
@@ -164,7 +179,15 @@ export function useKeyboardNavigation(options?: {
 
 /**
  * Hook for managing focus within a modal/dialog.
- * Automatically focuses the first element and traps focus.
+ * Automatically focuses the first focusable element when opened
+ * and traps focus within the container. Restores focus when closed.
+ *
+ * @param {boolean} isOpen - Whether the modal is currently open.
+ * @returns {React.RefObject<HTMLDivElement>} Ref to attach to the modal container.
+ *
+ * @example
+ * const containerRef = useFocusTrap(isModalOpen);
+ * return <div ref={containerRef}>...modal content...</div>;
  */
 export function useFocusTrap(isOpen: boolean) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -242,6 +265,15 @@ export function useFocusTrap(isOpen: boolean) {
 /**
  * Hook for grid-based keyboard navigation (2D navigation).
  * Useful for product grids, category tiles, etc.
+ * Supports arrow key navigation in all four directions.
+ *
+ * @param {Object} options - Configuration options.
+ * @param {number} options.columns - Number of columns in the grid.
+ * @param {number} options.itemCount - Total number of items.
+ * @param {boolean} [options.wrap=true] - Whether navigation wraps around.
+ * @param {Function} [options.onActivate] - Callback when item is activated.
+ * @param {Function} [options.onFocusChange] - Callback when focus changes.
+ * @returns {{ containerRef, focusedIndex, focusElement, getGridItemProps }}
  */
 export function useGridNavigation(options: {
   columns: number;
@@ -392,6 +424,13 @@ export function useGridNavigation(options: {
 /**
  * Hook to handle skip links for accessibility.
  * Allows users to skip repetitive navigation and jump to main content.
+ *
+ * @param {string} targetId - ID of the element to skip to.
+ * @returns {{ onClick, onKeyDown }} Event handlers for the skip link.
+ *
+ * @example
+ * const skipLinkProps = useSkipLink('main-content');
+ * return <a {...skipLinkProps}>Skip to main content</a>;
  */
 export function useSkipLink(targetId: string) {
   const handleSkip = useCallback(

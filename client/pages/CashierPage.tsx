@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Cashier point-of-sale page component.
+ * Provides a full-featured POS interface for creating and managing orders.
+ * Includes combo building, cart management, checkout, and order history.
+ * @module pages/CashierPage
+ */
+
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,7 +57,8 @@ const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
 };
 
 /**
- * Props for the cashier-facing point-of-sale page.
+ * Props for the CashierPage component.
+ * @interface CashierPageProps
  */
 interface CashierPageProps {
   /** Authenticated cashier using the POS. */
@@ -63,6 +71,19 @@ interface CashierPageProps {
   onOrderComplete: (order: Order) => void;
 }
 
+/**
+ * Cashier point-of-sale page component.
+ * Provides a complete POS interface with:
+ * - Menu browsing by category
+ * - Combo meal builder
+ * - Shopping cart with item management
+ * - Checkout with multiple payment methods
+ * - Order history and in-progress order viewing
+ * - Order editing for in-progress orders
+ *
+ * @param {CashierPageProps} props - Component props.
+ * @returns {JSX.Element} The cashier POS interface.
+ */
 export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: CashierPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();

@@ -1,14 +1,33 @@
-// In its own "middleware" folder bc, this function is used
-// across many routes.  (multipurpose)
+/**
+ * @fileoverview Authentication middleware for protected routes.
+ * Provides JWT token verification and role-based access control.
+ * @module middleware/auth
+ */
 
 import jwt from "jsonwebtoken";
 import { ENV } from "../env.js";
 import { Request, Response, NextFunction } from "express";
 
-// requireAuth can take one, multiple, or 0 arguments
-// ex. requireAuth()
-// requireAuth("manager")
-// requireAuth(["manager", "admin"])
+/**
+ * Express middleware factory that requires authentication and optionally specific roles.
+ * Checks for JWT token in cookies first, then falls back to Authorization header.
+ *
+ * @param {string | string[]} [roles] - Optional role(s) required for access.
+ *   Can be a single role string, array of allowed roles, or omitted for any authenticated user.
+ * @returns {Function} Express middleware function.
+ *
+ * @example
+ * // Any authenticated user
+ * router.get('/profile', requireAuth(), handler);
+ *
+ * @example
+ * // Manager only
+ * router.post('/reports', requireAuth('manager'), handler);
+ *
+ * @example
+ * // Manager or admin
+ * router.delete('/user', requireAuth(['manager', 'admin']), handler);
+ */
 export function requireAuth(roles?: string | string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     const timestamp = new Date().toISOString();

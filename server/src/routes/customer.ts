@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Customer authentication routes.
+ * Handles customer registration, login (email/password and Google OAuth), and session management.
+ * @module routes/customer
+ */
+
 import { Router } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -5,10 +11,18 @@ import { pool } from "../db.js";
 import { OAuth2Client } from "google-auth-library";
 
 const r = Router();
+/** @constant {string} Cookie name for customer sessions */
 const CUSTOMER_COOKIE = "c_tok";
+/** @constant {string} Secret for JWT token signing */
 const AUTH_SECRET = process.env.AUTH_SECRET!;
+/** @type {OAuth2Client} Google OAuth client instance */
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+/**
+ * Sets a JWT cookie for customer authentication.
+ * @param {Response} res - Express response object.
+ * @param {object} payload - JWT payload data.
+ */
 function setCookie(res: any, payload: object) {
   const token = jwt.sign(payload, AUTH_SECRET, { expiresIn: "30d" });
   res.cookie(CUSTOMER_COOKIE, token, {
@@ -20,6 +34,13 @@ function setCookie(res: any, payload: object) {
   });
 }
 
+/**
+ * Middleware that requires customer authentication.
+ * Verifies JWT token from c_tok cookie and attaches customer to request.
+ * @param {Request} req - Express request object.
+ * @param {Response} res - Express response object.
+ * @param {Function} next - Express next function.
+ */
 function requireCustomer(req: any, res: any, next: any) {
   const token = req.cookies?.[CUSTOMER_COOKIE];
   if (!token) return res.status(401).json({ error: "unauthorized" });
@@ -38,6 +59,20 @@ function requireCustomer(req: any, res: any, next: any) {
   }
 }
 
+/**
+ * POST /api/customer/register
+ * Registers a new customer account and logs them in.
+ *
+ * @route POST /register
+ * @param {Object} req.body - Registration data.
+ * @param {string} req.body.email - Customer email.
+ * @param {string} req.body.password - Password (min 8 characters).
+ * @param {string} req.body.full_name - Customer's full name.
+ * @returns {Object} 201 - Created customer with session cookie.
+ * @returns {Object} 400 - Missing fields or password too short.
+ * @returns {Object} 409 - Email already exists.
+ * @returns {Object} 500 - Registration failed.
+ */
 r.post("/register", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [CUSTOMER] Registration attempt`);
@@ -124,6 +159,18 @@ r.post("/register", async (req, res) => {
   }
 });
 
+/**
+ * POST /api/customer/login
+ * Authenticates a customer with email and password.
+ *
+ * @route POST /login
+ * @param {Object} req.body - Login credentials.
+ * @param {string} req.body.email - Customer email.
+ * @param {string} req.body.password - Customer password.
+ * @returns {Object} 200 - Customer data with session cookie.
+ * @returns {Object} 400 - Missing credentials.
+ * @returns {Object} 401 - Invalid credentials.
+ */
 r.post("/login", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [CUSTOMER] Login attempt`);
@@ -192,7 +239,14 @@ r.post("/login", async (req, res) => {
   });
 });
 
-// Expose Google OAuth client ID so frontend can initialize Sign-In even without build-time env
+/**
+ * GET /api/customer/google-client-id
+ * Returns the Google OAuth client ID for frontend initialization.
+ *
+ * @route GET /google-client-id
+ * @returns {Object} 200 - { clientId: string }.
+ * @returns {Object} 404 - Google client ID not configured.
+ */
 r.get("/google-client-id", (_req, res) => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
@@ -201,7 +255,18 @@ r.get("/google-client-id", (_req, res) => {
   res.json({ clientId });
 });
 
-//// Google Authentication
+/**
+ * POST /api/customer/login/google
+ * Authenticates a customer using Google OAuth.
+ * Creates account if customer doesn't exist.
+ *
+ * @route POST /login/google
+ * @param {Object} req.body - Google credentials.
+ * @param {string} req.body.credential - Google ID token.
+ * @returns {Object} 200 - Customer data with session cookie.
+ * @returns {Object} 400 - Missing credential or no email from Google.
+ * @returns {Object} 401 - Invalid Google token.
+ */
 r.post("/login/google", async (req, res) => {
   const { credential } = req.body;
 
@@ -265,6 +330,13 @@ r.post("/login/google", async (req, res) => {
   });
 });
 
+/**
+ * POST /api/customer/logout
+ * Logs out the current customer by clearing the session cookie.
+ *
+ * @route POST /logout
+ * @returns {Object} 200 - { ok: true }.
+ */
 r.post("/logout", (_req, res) => {
   res.clearCookie(CUSTOMER_COOKIE, {
     httpOnly: true,
@@ -275,6 +347,14 @@ r.post("/logout", (_req, res) => {
   res.json({ ok: true });
 });
 
+/**
+ * GET /api/customer/me
+ * Returns the currently authenticated customer's information.
+ *
+ * @route GET /me
+ * @returns {Object} 200 - { customer: CustomerData }.
+ * @returns {Object} 401 - Not authenticated.
+ */
 r.get("/me", requireCustomer, (req: any, res) => {
   res.json({ customer: req.customer });
 });

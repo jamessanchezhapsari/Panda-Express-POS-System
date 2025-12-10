@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Authentication routes for employee login/logout.
+ * Handles JWT token generation, session management, and token refresh.
+ * @module routes/auth
+ */
+
 import { Router } from "express";
 import { pool } from "../db.js";
 import bcrypt from "bcrypt";
@@ -8,6 +14,20 @@ const r = Router();
 
 const ENV_COOKIE_NAME = ENV.COOKIE_NAME;
 
+/**
+ * POST /api/auth/login
+ * Authenticates an employee using employee ID and password.
+ * Sets a session cookie and returns user info with JWT token.
+ *
+ * @route POST /login
+ * @param {Object} req.body - Request body.
+ * @param {string|number} req.body.employee_id - Employee's numeric ID.
+ * @param {string} req.body.password - Employee's password.
+ * @returns {Object} 200 - User object and JWT token.
+ * @returns {Object} 400 - Missing required fields.
+ * @returns {Object} 401 - Invalid credentials or inactive account.
+ * @returns {Object} 500 - Server error.
+ */
 r.post("/login", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [AUTH] Login attempt`);
@@ -110,6 +130,13 @@ r.post("/login", async (req, res) => {
   }
 });
 
+/**
+ * POST /api/auth/logout
+ * Logs out the current user by clearing the session cookie.
+ *
+ * @route POST /logout
+ * @returns {Object} 200 - Success confirmation { ok: true }.
+ */
 r.post("/logout", (_req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [AUTH] Logout request`);
@@ -126,6 +153,15 @@ r.post("/logout", (_req, res) => {
   res.json({ ok: true });
 });
 
+/**
+ * GET /api/auth/me
+ * Returns the currently authenticated user's information.
+ * Checks cookie first, then Authorization header for token.
+ *
+ * @route GET /me
+ * @returns {Object} 200 - Current user object with id, email, name, and role.
+ * @returns {Object} 401 - No valid token found or token verification failed.
+ */
 r.get("/me", (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [AUTH] Get current user request`);
@@ -171,7 +207,15 @@ r.get("/me", (req, res) => {
   }
 });
 
-// Refresh token endpoint - extends session if user is still active
+/**
+ * POST /api/auth/refresh
+ * Refreshes the JWT token to extend the session.
+ * Issues a new token with fresh 15-minute expiry.
+ *
+ * @route POST /refresh
+ * @returns {Object} 200 - Success with new token and expiry info.
+ * @returns {Object} 401 - Token expired or invalid.
+ */
 r.post("/refresh", (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [AUTH] Token refresh request`);
