@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Form components with React Hook Form integration.
+ * Provides form field, label, message, and description components.
+ * Based on Shadcn UI form primitive.
+ * @module components/ui/form
+ */
+
 "use client";
 
 import * as React from "react";
@@ -16,6 +23,7 @@ import {
 import { cn } from "./utils";
 import { Label } from "./label";
 
+/** Form provider component from React Hook Form. */
 const Form = FormProvider;
 
 type FormFieldContextValue<

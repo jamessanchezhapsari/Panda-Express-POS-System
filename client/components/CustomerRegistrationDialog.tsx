@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Customer registration dialog for loyalty program.
+ * Allows new customers to create accounts and earn points.
+ * @module components/CustomerRegistrationDialog
+ */
+
 import { useState, FormEvent } from "react";
 import {
   Dialog,
@@ -11,25 +17,48 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_BASE_URL } from "@/config";
 
+/**
+ * Props for the CustomerRegistrationDialog component.
+ * @interface CustomerRegistrationDialogProps
+ */
 interface CustomerRegistrationDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to control dialog visibility. */
   onOpenChange: (open: boolean) => void;
+  /** Handler called on successful registration. */
   onSuccess: (customer: { id: number; email: string; full_name: string; points: number }) => void;
+  /** Handler to switch to login view. */
   onSwitchToLogin?: () => void;
+  /** Optional translation strings for i18n. */
   translations?: {
+    /** Dialog title. */
     title: string;
+    /** Dialog description. */
     description: string;
+    /** Full name field label. */
     fullNameLabel: string;
+    /** Full name field placeholder. */
     fullNamePlaceholder: string;
+    /** Email field label. */
     emailLabel: string;
+    /** Email field placeholder. */
     emailPlaceholder: string;
+    /** Password field label. */
     passwordLabel: string;
+    /** Password field placeholder. */
     passwordPlaceholder: string;
+    /** Confirm password label. */
     confirmPasswordLabel: string;
+    /** Confirm password placeholder. */
     confirmPasswordPlaceholder: string;
+    /** Create account button text. */
     createAccountButton: string;
+    /** Creating account button text. */
     creatingButton: string;
+    /** Have account text. */
     haveAccountText: string;
+    /** Sign in link text. */
     signInLink: string;
   };
 }

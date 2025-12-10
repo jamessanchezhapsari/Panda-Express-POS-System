@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk selection dialog for choosing which kiosk to use.
+ * Displays available kiosks and allows selection.
+ * @module components/KioskSelectionDialog
+ */
+
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -10,19 +16,41 @@ import { Button } from "@/components/ui/button";
 import { Store, Loader2 } from "lucide-react";
 import { API_ENDPOINTS } from "@/config";
 
+/**
+ * Kiosk device for selection.
+ * @interface Kiosk
+ */
 interface Kiosk {
+  /** Kiosk ID. */
   id: number;
+  /** Display name. */
   name: string;
+  /** Physical location. */
   location: string | null;
+  /** Current status. */
   status: string;
 }
 
+/**
+ * Props for the KioskSelectionDialog component.
+ * @interface KioskSelectionDialogProps
+ */
 interface KioskSelectionDialogProps {
+  /** Whether dialog is open. */
   open: boolean;
+  /** Handler to close dialog. */
   onClose: () => void;
+  /** Handler when kiosk is selected. */
   onSelectKiosk: (kioskId: number) => void;
 }
 
+/**
+ * Dialog for selecting which kiosk to use.
+ * Fetches available kiosks and displays them for selection.
+ *
+ * @param {KioskSelectionDialogProps} props - Component props.
+ * @returns {JSX.Element} The kiosk selection dialog.
+ */
 export function KioskSelectionDialog({
   open,
   onClose,

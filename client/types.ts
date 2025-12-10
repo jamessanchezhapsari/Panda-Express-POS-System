@@ -139,13 +139,24 @@ export interface Employee {
   password: string;
 }
 
+/**
+ * Kiosk device configuration and status.
+ * @interface Kiosk
+ */
 export interface Kiosk {
+  /** Unique identifier for the kiosk. */
   id: number;
+  /** Display name for the kiosk. */
   name: string;
+  /** Physical location description. */
   location: string | null;
+  /** Current operational status. */
   status: "active" | "locked" | "maintenance" | "offline";
+  /** ISO timestamp of last heartbeat. */
   last_ping: string;
+  /** ISO timestamp when kiosk was created. */
   created_at: string;
+  /** ISO timestamp of last update. */
   updated_at: string;
 }
 

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu board sheet for displaying full menu.
+ * Shows all menu items organized by category with prices.
+ * @module components/MenuBoardSheet
+ */
+
 import { useEffect, useState } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -10,21 +16,37 @@ import { getMenuItemImage } from "@/utils/menuImages";
 import pandaLogo from "../assets/panda-logo.svg";
 import gingerBreadImage from "../assets/gingerbread-cream-cheese-rangoon.jpg";
 
+/**
+ * Props for the MenuBoardSheet component.
+ * @interface MenuBoardSheetProps
+ */
 interface MenuBoardSheetProps {
+  /** Whether the sheet is open. */
   open: boolean;
+  /** Handler to close the sheet. */
   onClose: () => void;
 }
 
+/**
+ * Menu item data structure.
+ * @interface MenuItem
+ */
 interface MenuItem {
+  /** Unique item identifier. */
   id: string;
+  /** Display name. */
   name: string;
+  /** Item price. */
   price: number;
+  /** Item category. */
   category: string;
+  /** Image URL. */
   image: string;
+  /** Optional description. */
   description?: string;
 }
 
-// Combo images mapping
+/** Image URLs for combo types. */
 const comboImageMap: Record<string, string> = {
   bowl: "https://olo-images-live.imgix.net/72/7288570f72a54140a41afdcfbd0e8980.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=5c543defe38946e36a8694d0b149fda4",
   plate: "https://olo-images-live.imgix.net/dd/dd91fc53f7124f86ae7833eede4a802f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=b08d9fd5cc269c84f2b223298752819d",

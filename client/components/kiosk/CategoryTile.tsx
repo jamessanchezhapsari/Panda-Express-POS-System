@@ -1,13 +1,34 @@
+/**
+ * @fileoverview Category tile component for kiosk menu navigation.
+ * Displays a clickable tile for combo types and categories.
+ * @module components/kiosk/CategoryTile
+ */
+
 import { Card } from "../ui/card";
 import { ImageWithFallback } from "../ui/image-with-fallback";
 
+/**
+ * Props for the CategoryTile component.
+ * @interface CategoryTileProps
+ */
 interface CategoryTileProps {
+  /** Category display name. */
   name: string;
+  /** Category description. */
   description: string;
+  /** Image URL for the category. */
   image: string;
+  /** Click handler. */
   onClick: () => void;
 }
 
+/**
+ * Category tile for kiosk menu navigation.
+ * Displays image, name, and description with hover effects.
+ *
+ * @param {CategoryTileProps} props - Component props.
+ * @returns {JSX.Element} The category tile.
+ */
 export function CategoryTile({ name, description, image, onClick }: CategoryTileProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {

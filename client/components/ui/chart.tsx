@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Chart components built on Recharts.
+ * Provides themed chart containers, tooltips, and legends.
+ * Based on Shadcn UI chart primitive.
+ * @module components/ui/chart
+ */
+
 "use client";
 
 import * as React from "react";
@@ -5,9 +12,13 @@ import * as RechartsPrimitive from "recharts";
 
 import { cn } from "./utils";
 
-// Format: { THEME_NAME: CSS_SELECTOR }
+/** Theme selectors for light and dark mode. */
 const THEMES = { light: "", dark: ".dark" } as const;
 
+/**
+ * Chart configuration for series colors and labels.
+ * @typedef ChartConfig
+ */
 export type ChartConfig = {
   [k in string]: {
     label?: React.ReactNode;

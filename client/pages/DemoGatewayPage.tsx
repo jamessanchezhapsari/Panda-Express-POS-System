@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Demo gateway landing page for role selection.
+ * Provides entry points for kiosk, cashier, kitchen, and menu displays.
+ * @module pages/DemoGatewayPage
+ */
+
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,17 +13,27 @@ import pandaLogo from "../assets/panda-logo.svg";
 import { KioskSelectionDialog } from "@/components/KioskSelectionDialog";
 
 /**
- * Props for the demo gateway landing page.
+ * Props for the DemoGatewayPage component.
+ * @interface DemoGatewayPageProps
  */
 interface DemoGatewayPageProps {
   /** Handler invoked when the kiosk experience is selected. */
   onSelectKiosk: () => void;
   /** Handler invoked when the employee login is selected. */
   onSelectCashier: () => void;
+  /** Handler for kitchen display selection. */
   onSelectKitchen: () => void;
+  /** Handler for menu board selection. */
   onSelectMenu: () => void;
 }
 
+/**
+ * Demo gateway landing page for role/mode selection.
+ * Allows users to choose between kiosk, login, kitchen, or menu board.
+ *
+ * @param {DemoGatewayPageProps} props - Component props.
+ * @returns {JSX.Element} The gateway page.
+ */
 export function DemoGatewayPage({ onSelectKiosk, onSelectCashier, onSelectKitchen, onSelectMenu }: DemoGatewayPageProps) {
   const [kioskDialogOpen, setKioskDialogOpen] = useState(false);
   const startOrderHandler = useTTSButton(() => setKioskDialogOpen(true), "Start Order");

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Floating cart button for kiosk interface.
+ * Shows item count and total price with click to view cart.
+ * @module components/kiosk/CartButton
+ */
+
 import { Button } from "../ui/button";
 import { ShoppingCart } from "lucide-react";
 import { Badge } from "../ui/badge";
@@ -5,12 +11,20 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useTTSButton } from "../../hooks/useTTSButton";
 
+/**
+ * Props for the CartButton component.
+ * @interface CartButtonProps
+ */
 interface CartButtonProps {
+  /** Number of items in cart. */
   itemCount: number;
+  /** Total price of cart. */
   total: number;
+  /** Click handler to view cart. */
   onClick: () => void;
 }
 
+/** Translation strings for cart button. */
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "View Cart": { es: "Ver Carrito", fr: "Voir le Panier", zh: "查看购物车" },
 };

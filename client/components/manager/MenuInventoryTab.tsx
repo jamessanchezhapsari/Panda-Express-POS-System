@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu items table tab for the manager dashboard.
+ * Displays menu items with availability controls and edit actions.
+ * @module components/manager/MenuInventoryTab
+ */
+
 import { Button } from "../ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { ScrollArea } from "../ui/scroll-area";
@@ -8,16 +14,37 @@ import { Switch } from "../ui/switch";
 import { Input } from "../ui/input";
 import { Badge } from "../ui/badge";
 
+/**
+ * Props for the MenuInventoryTab component.
+ * @interface MenuInventoryTabProps
+ */
 interface MenuInventoryTabProps {
+  /** List of menu products to display. */
   products: Product[];
+  /** Map of product ID to availability status. */
   menuAvailability: Record<string, boolean>;
+  /** Handler to open add item dialog. */
   onAddItem: () => void;
+  /** Handler to open delete item dialog. */
   onDeleteItem: () => void;
+  /** Handler to edit a menu item. */
   onEditItem: (item: Product) => void;
+  /** Handler to edit item ingredients. */
   onEditIngredients: (itemId: string) => void;
+  /** Handler to toggle item availability. */
   onToggleMenuAvailability: (id: string) => void;
 }
 
+/**
+ * Menu items table tab for the manager dashboard.
+ * Displays all menu items with:
+ * - ID, name, category, and price
+ * - Availability toggle
+ * - Edit and ingredients buttons
+ *
+ * @param {MenuInventoryTabProps} props - Component props.
+ * @returns {JSX.Element} The menu inventory tab.
+ */
 export function MenuInventoryTab({
   products,
   menuAvailability,

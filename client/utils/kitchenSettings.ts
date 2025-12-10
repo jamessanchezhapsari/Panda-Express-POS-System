@@ -1,9 +1,10 @@
 /**
- * Kitchen Settings Utility
- * Manages kitchen display settings including priority weights and audio preferences
+ * @fileoverview Kitchen display settings and priority calculation utilities.
+ * Manages settings for order priority weights, audio preferences, and prep times.
+ * @module utils/kitchenSettings
  */
 
-// Hardcoded bottleneck items - wok-based dishes that require longer prep time
+/** Wok-based dishes that require longer prep time. */
 export const BOTTLENECK_ITEMS = [
   "Beijing Beef",
   "Kung Pao Chicken",
@@ -17,7 +18,7 @@ export const BOTTLENECK_ITEMS = [
   "Honey Sesame Chicken Breast",
 ];
 
-// Estimated prep times by category (in minutes)
+/** Estimated prep times by category (in minutes). */
 export const PREP_TIME_BY_CATEGORY: Record<string, number> = {
   entree: 5,
   side: 3,
@@ -26,33 +27,47 @@ export const PREP_TIME_BY_CATEGORY: Record<string, number> = {
   dessert: 2,
 };
 
-// Default prep time for unknown categories
+/** Default prep time for unknown categories. */
 export const DEFAULT_PREP_TIME = 4;
 
-// Bottleneck item additional prep time (in minutes)
+/** Bottleneck item additional prep time (in minutes). */
 export const BOTTLENECK_PREP_TIME = 3;
 
+/**
+ * Priority weights for order sorting.
+ * @interface KitchenPriorityWeights
+ */
 export interface KitchenPriorityWeights {
-  ageWeight: number; // Score per minute of age
-  dineInBonus: number; // Bonus for dine-in orders
-  bottleneckBonus: number; // Bonus for orders with bottleneck items
-  prepTimeMultiplier: number; // Multiplier for prep time score
+  /** Score per minute of age. */
+  ageWeight: number;
+  /** Bonus for dine-in orders. */
+  dineInBonus: number;
+  /** Bonus for orders with bottleneck items. */
+  bottleneckBonus: number;
+  /** Multiplier for prep time score. */
+  prepTimeMultiplier: number;
 }
 
+/**
+ * Kitchen display settings.
+ * @interface KitchenSettings
+ */
 export interface KitchenSettings {
+  /** Whether audio alerts are enabled. */
   audioEnabled: boolean;
+  /** Priority weights for order sorting. */
   priorityWeights: KitchenPriorityWeights;
 }
 
-// Default priority weights
+/** Default priority weights configuration. */
 export const DEFAULT_PRIORITY_WEIGHTS: KitchenPriorityWeights = {
-  ageWeight: 2, // 2 points per minute
-  dineInBonus: 20, // 20 point bonus for dine-in
-  bottleneckBonus: 15, // 15 point bonus for bottleneck items
-  prepTimeMultiplier: 1.5, // 1.5x multiplier for prep time
+  ageWeight: 2,
+  dineInBonus: 20,
+  bottleneckBonus: 15,
+  prepTimeMultiplier: 1.5,
 };
 
-// Default settings
+/** Default kitchen settings. */
 export const DEFAULT_KITCHEN_SETTINGS: KitchenSettings = {
   audioEnabled: true,
   priorityWeights: DEFAULT_PRIORITY_WEIGHTS,

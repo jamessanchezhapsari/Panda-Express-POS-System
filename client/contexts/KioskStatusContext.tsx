@@ -15,20 +15,39 @@ import { AlertTriangle, Lock, Wrench, WifiOff, XCircle } from "lucide-react";
  */
 type KioskStatus = "active" | "locked" | "maintenance" | "offline" | "invalid";
 
+/**
+ * Kiosk device information.
+ * @interface Kiosk
+ */
 interface Kiosk {
+  /** Unique kiosk identifier. */
   id: number;
+  /** Display name of the kiosk. */
   name: string;
+  /** Physical location description. */
   location: string;
+  /** Current operational status. */
   status: KioskStatus;
+  /** ISO timestamp of last heartbeat. */
   last_ping: string | null;
 }
 
+/**
+ * Kiosk status context value shape.
+ * @interface KioskStatusContextType
+ */
 interface KioskStatusContextType {
+  /** ID of the monitored kiosk. */
   kioskId: number;
+  /** Current kiosk status. */
   status: KioskStatus;
+  /** Whether status is being fetched. */
   isLoading: boolean;
+  /** Error message if status check failed. */
   error: string | null;
+  /** Whether the kiosk ID is valid. */
   isValid: boolean;
+  /** Function to manually refresh status. */
   checkStatus: () => Promise<void>;
 }
 
@@ -49,8 +68,14 @@ export function useKioskStatus() {
   return context;
 }
 
+/**
+ * Props for the KioskStatusProvider component.
+ * @interface KioskStatusProviderProps
+ */
 interface KioskStatusProviderProps {
+  /** Child components to wrap. */
   children: ReactNode;
+  /** ID of the kiosk to monitor. */
   kioskId: number;
 }
 
@@ -221,10 +246,21 @@ export function KioskStatusProvider({ children, kioskId }: KioskStatusProviderPr
   );
 }
 
+/**
+ * Props for the KioskBlockedOverlay component.
+ * @interface KioskBlockedOverlayProps
+ */
 interface KioskBlockedOverlayProps {
+  /** Current blocking status to display. */
   status: KioskStatus;
 }
 
+/**
+ * Full-screen blocking overlay displayed when kiosk is unavailable.
+ * Shows status-specific icon, title, and message.
+ * @param {KioskBlockedOverlayProps} props - Component props.
+ * @returns {JSX.Element} The blocking overlay UI.
+ */
 function KioskBlockedOverlay({ status }: KioskBlockedOverlayProps) {
   const statusConfig: Record<Exclude<KioskStatus, "active">, { icon: React.ReactNode; title: string; message: string; bgColor: string }> = {
     locked: {

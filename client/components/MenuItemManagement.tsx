@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu item management component with CRUD dialogs.
+ * Provides add, edit, and delete functionality for menu items.
+ * @module components/MenuItemManagement
+ */
+
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -25,13 +31,27 @@ import { API_ENDPOINTS } from "../config";
 import { authFetch } from "../utils/authFetch";
 import { Product } from "./ProductCard";
 
+/**
+ * Props for the MenuItemManagement component.
+ * @interface MenuItemManagementProps
+ */
 interface MenuItemManagementProps {
+  /** Current menu items. */
   menuItems: Product[];
+  /** Handler to refresh menu items. */
   onRefresh: () => void;
+  /** Handler for error notifications. */
   onError: (message: string) => void;
+  /** Handler for success notifications. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Menu item management with add, edit, and delete dialogs.
+ *
+ * @param {MenuItemManagementProps} props - Component props.
+ * @returns {JSX.Element} The menu management UI.
+ */
 export function MenuItemManagement({
   menuItems,
   onRefresh,

@@ -1,14 +1,36 @@
+/**
+ * @fileoverview Quantity stepper component for item counts.
+ * Provides increment/decrement buttons with keyboard support.
+ * @module components/kiosk/QuantityStepper
+ */
+
 import { Button } from "../ui/button";
 import { Minus, Plus } from "lucide-react";
 
+/**
+ * Props for the QuantityStepper component.
+ * @interface QuantityStepperProps
+ */
 interface QuantityStepperProps {
+  /** Current quantity value. */
   value: number;
+  /** Handler when value changes. */
   onChange: (value: number) => void;
+  /** Minimum allowed value. */
   min?: number;
+  /** Maximum allowed value. */
   max?: number;
+  /** Accessibility label. */
   label?: string;
 }
 
+/**
+ * Quantity stepper with plus/minus buttons.
+ * Supports keyboard navigation for accessibility.
+ *
+ * @param {QuantityStepperProps} props - Component props.
+ * @returns {JSX.Element} The quantity stepper.
+ */
 export function QuantityStepper({ value, onChange, min = 1, max = 10, label = "Quantity" }: QuantityStepperProps) {
   const handleKeyDown = (e: React.KeyboardEvent, delta: number) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {

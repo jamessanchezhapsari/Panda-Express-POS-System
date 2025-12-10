@@ -1,46 +1,102 @@
+/**
+ * @fileoverview API documentation page component.
+ * Displays auto-generated JSDoc documentation for the codebase.
+ * @module pages/DocsPage
+ */
+
 import { useEffect, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 
+/**
+ * Member of a class, interface, or type.
+ * @interface Member
+ */
 interface Member {
+  /** Name of the member. */
   name: string;
+  /** JSDoc description of the member. */
   description: string;
+  /** Type signature if applicable. */
   signature?: string;
+  /** Kind of member (method, property, etc.). */
   kind?: string;
 }
 
+/**
+ * Top-level declaration in a source file.
+ * @interface Declaration
+ */
 interface Declaration {
+  /** Name of the declaration. */
   name: string;
+  /** JSDoc description. */
   description: string;
+  /** Kind of declaration (Function, Class, Interface, etc.). */
   kind: string;
+  /** Type or function signature. */
   signature?: string;
+  /** Members if this is a class or interface. */
   members?: Member[];
+  /** Whether this declaration is exported. */
   exported: boolean;
 }
 
+/**
+ * Documentation for a single source file.
+ * @interface FileDoc
+ */
 interface FileDoc {
+  /** Path to the source file. */
   filePath: string;
+  /** Declarations found in the file. */
   declarations: Declaration[];
 }
 
+/**
+ * Documentation scope (frontend or backend).
+ * @interface Scope
+ */
 interface Scope {
+  /** Unique scope identifier. */
   id: string;
+  /** Display name for the scope. */
   name: string;
+  /** Files within this scope. */
   files: FileDoc[];
 }
 
+/**
+ * Root documentation data structure.
+ * @interface DocsData
+ */
 interface DocsData {
+  /** ISO timestamp when docs were generated. */
   generated: string;
+  /** Documentation scopes (client, server). */
   scopes: Scope[];
 }
 
+/**
+ * Navigation tree node for file browser.
+ * @interface TreeNode
+ */
 interface TreeNode {
+  /** Whether this is a directory or file. */
   type: "dir" | "file";
+  /** Display name of the node. */
   name: string;
+  /** Child nodes for directories. */
   children?: TreeNode[];
+  /** Full file path for file nodes. */
   filePath?: string;
 }
 
+/**
+ * Builds a navigation tree from a flat list of file docs.
+ * @param {FileDoc[]} files - Array of file documentation objects.
+ * @returns {TreeNode[]} Hierarchical tree structure.
+ */
 function buildNavTree(files: FileDoc[]): TreeNode[] {
   const root: TreeNode[] = [];
 
@@ -71,10 +127,24 @@ function buildNavTree(files: FileDoc[]): TreeNode[] {
   return root;
 }
 
+/**
+ * Generates a unique anchor ID for a file section.
+ * @param {string} scopeId - The scope identifier.
+ * @param {string} filePath - The file path.
+ * @returns {string} Sanitized anchor ID.
+ */
 function anchorId(scopeId: string, filePath: string): string {
   return `${scopeId}-${filePath.replace(/[^a-zA-Z0-9]/g, "-")}`;
 }
 
+/**
+ * Recursive navigation tree component for the file browser.
+ * @param {Object} props - Component props.
+ * @param {TreeNode[]} props.nodes - Tree nodes to render.
+ * @param {string} props.scopeId - Current scope ID.
+ * @param {Function} props.onNavigate - Navigation handler.
+ * @returns {JSX.Element} The navigation tree UI.
+ */
 function NavTree({ nodes, scopeId, onNavigate }: { nodes: TreeNode[]; scopeId: string; onNavigate: (id: string) => void }) {
   return (
     <ul className="space-y-0.5">
@@ -109,6 +179,13 @@ function NavTree({ nodes, scopeId, onNavigate }: { nodes: TreeNode[]; scopeId: s
   );
 }
 
+/**
+ * Renders a list of class/interface members.
+ * @param {Object} props - Component props.
+ * @param {Member[]} props.members - Members to display.
+ * @param {string} props.filePath - Parent file path for context.
+ * @returns {JSX.Element} The member list UI.
+ */
 function MemberList({ members, filePath }: { members: Member[]; filePath: string }) {
   if (!members?.length) {
     return <p className="text-sm text-gray-400 italic">No documented members.</p>;
@@ -143,6 +220,13 @@ function MemberList({ members, filePath }: { members: Member[]; filePath: string
   );
 }
 
+/**
+ * Renders a single declaration card with description and signature.
+ * @param {Object} props - Component props.
+ * @param {Declaration} props.decl - Declaration to display.
+ * @param {string} props.filePath - Parent file path for context.
+ * @returns {JSX.Element} The declaration card UI.
+ */
 function DeclarationCard({ decl, filePath }: { decl: Declaration; filePath: string }) {
   const description =
     !decl.description || decl.description === "No description provided."
@@ -173,6 +257,13 @@ function DeclarationCard({ decl, filePath }: { decl: Declaration; filePath: stri
   );
 }
 
+/**
+ * Renders a documentation section for a single file.
+ * @param {Object} props - Component props.
+ * @param {FileDoc} props.file - File documentation to display.
+ * @param {string} props.scopeId - Scope ID for anchor generation.
+ * @returns {JSX.Element} The file section UI.
+ */
 function FileSection({ file, scopeId }: { file: FileDoc; scopeId: string }) {
   return (
     <section id={anchorId(scopeId, file.filePath)} className="bg-white border border-gray-200 rounded-lg p-5 scroll-mt-6">
@@ -192,6 +283,11 @@ function FileSection({ file, scopeId }: { file: FileDoc; scopeId: string }) {
   );
 }
 
+/**
+ * Documentation page component displaying auto-generated API docs.
+ * Fetches docs.json and renders a navigable documentation browser.
+ * @returns {JSX.Element} The documentation page UI.
+ */
 export function DocsPage() {
   const [data, setData] = useState<DocsData | null>(null);
   const [loading, setLoading] = useState(true);

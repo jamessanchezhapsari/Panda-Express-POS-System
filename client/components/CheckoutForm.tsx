@@ -60,6 +60,7 @@ export interface OrderDetails {
   paymentMethod?: string;
   /** Amount tendered when paying with cash. */
   amountTendered?: number;
+  /** Whether the order is dine-in or to-go. */
   orderType?: "dine-in" | "to-go";
 }
 

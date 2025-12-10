@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kitchen display status management component.
+ * Controls kitchen display lock state and priority settings.
+ * @module components/manager/KitchenStatusManagement
+ */
+
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -19,19 +25,44 @@ import {
 } from "../../utils/kitchenSettings";
 import { playTestSound } from "../../utils/kitchenAudio";
 
+/**
+ * Kitchen display status data from the API.
+ * @interface KitchenStatusData
+ */
 export interface KitchenStatusData {
+  /** Status record ID. */
   id: number;
+  /** Current operational status. */
   status: "active" | "locked" | "maintenance" | "offline";
+  /** Last heartbeat timestamp. */
   last_ping: string;
+  /** Creation timestamp. */
   created_at: string;
+  /** Last update timestamp. */
   updated_at: string;
 }
 
+/**
+ * Props for the KitchenStatusManagement component.
+ * @interface KitchenStatusManagementProps
+ */
 interface KitchenStatusManagementProps {
+  /** Handler for error notifications. */
   onError: (message: string) => void;
+  /** Handler for success notifications. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Kitchen display management panel for the manager dashboard.
+ * Provides controls for:
+ * - Viewing and changing kitchen display status
+ * - Configuring audio settings
+ * - Adjusting priority weights for order sorting
+ *
+ * @param {KitchenStatusManagementProps} props - Component props.
+ * @returns {JSX.Element} The kitchen status management panel.
+ */
 export function KitchenStatusManagement({ onError, onSuccess }: KitchenStatusManagementProps) {
   const [kitchenStatus, setKitchenStatus] = useState<KitchenStatusData | null>(null);
   const [isLoading, setIsLoading] = useState(false);

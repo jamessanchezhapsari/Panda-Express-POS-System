@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Inventory management component with CRUD dialogs.
+ * Provides inventory viewing, adding, editing, and deletion.
+ * @module components/InventoryManagement
+ */
+
 import { useState, useImperativeHandle, forwardRef } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -28,7 +34,8 @@ import { authFetch } from "../utils/authFetch";
 import { SmallCheckbox } from "./SmallCheckbox";
 
 /**
- * Props for the inventory management dialog component.
+ * Props for the InventoryManagement component.
+ * @interface InventoryManagementProps
  */
 interface InventoryManagementProps {
   /** Current inventory items to display and manage. */
