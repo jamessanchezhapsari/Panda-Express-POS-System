@@ -100,6 +100,11 @@ npm run start:server        # runs compiled backend (ensure you built first)
 npx serve dist
 ```
 
+## Documentation (/docs)
+- Generate fresh docs for every TypeScript/TSX file (client + server): `npm run docs`
+- Output lives at `client/public/docs/index.html` and is published automatically at `/docs` in the app
+- Docs include every top-level file, class, function, type, enum, and exported variable with JSDoc details when present
+
 ## Deployment (Render)
 - Two services defined in `render.yaml`:
   - `pos-system-client` (static) → build `npm install && npm run build:client`, publish `dist`

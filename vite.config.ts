@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(__dirname, "client") },
   },
+  publicDir: "client/public",
   build: {
     outDir: "dist",
     emptyOutDir: true,
