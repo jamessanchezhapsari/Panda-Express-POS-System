@@ -99,6 +99,7 @@ export function MenuBoardPage() {
     { id: 0, name: "Grilled Teriyaki Chicken", category: "entree", price: 9.20, availability: true },
     { id: 0, name: "Mushroom Chicken", category: "entree", price: 9.20, availability: true },
     { id: 0, name: "Honey Walnut Shrimp", category: "entree", price: 10.70, availability: true },
+    { id: 0, name: "String Bean Chicken", category: "entree", price: 9.20, availability: true },
   ];
 
   const displaySides = sides.length > 0 ? sides : [
@@ -245,7 +246,7 @@ export function MenuBoardPage() {
                 <p className="text-gray-600 font-medium text-sm">$4.60</p>
               </div>
               <div className="grid grid-cols-2 gap-3 flex-1 min-h-0">
-                {displaySides.map(item => (
+                {displaySides.slice(0, 4).map(item => (
                   <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
                       <img
@@ -269,7 +270,7 @@ export function MenuBoardPage() {
                 <p className="text-gray-600 font-medium text-sm">$2.10</p>
               </div>
               <div className="grid grid-cols-3 gap-3 flex-1 min-h-0">
-                {displayAppetizers.map(item => (
+                {displayAppetizers.slice(0, 3).map(item => (
                   <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
                       <img
@@ -292,7 +293,7 @@ export function MenuBoardPage() {
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Drinks</h2>
               </div>
               <div className="flex justify-around items-end pb-0.5 flex-1 min-h-0">
-                {displayDrinks.map(item => (
+                {displayDrinks.slice(0, 2).map(item => (
                   <div key={item.id || item.name} className="flex flex-col items-center text-center group h-full min-h-0 justify-end">
                     <div className="flex-1 w-full flex items-center justify-center min-h-0 mb-0.5">
                       <img
