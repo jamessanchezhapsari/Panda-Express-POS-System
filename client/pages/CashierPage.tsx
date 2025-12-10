@@ -306,11 +306,11 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
       const premiumCount = entrees.filter(e => isPremiumEntree(e, products.filter(p => p.category === "entrees"))).length;
       const actualPrice = comboProduct.price + premiumCount * PREMIUM_CHARGE;
 
-      newCart.push({
-        product: { ...comboProduct, price: actualPrice },
-        quantity: 1,
-        comboSelections: { sides, entrees }
-      });
+        newCart.push({
+          product: { ...comboProduct, price: actualPrice },
+          quantity: 1,
+          comboSelections: { side: sides[0], sides, entrees }
+        });
     });
 
     // Standalone items
@@ -451,8 +451,7 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             const sideId = parseInt(side.id.replace(/[^0-9]/g, ""));
             comboItems.push({
               menu_item_id: sideId,
-              quantity: 1,
-              is_half_portion: isHalfAndHalf
+              quantity: 1
             });
           });
 
@@ -535,6 +534,81 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
     }
   };
 
+  const handleEditOrderFromHistory = async (orderId: string) => {
+    try {
+      // Fetch the order details from the unfinished orders endpoint
+      const response = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+      if (!response.ok) {
+        throw new Error("Failed to fetch order details");
+      }
+
+      const unfinishedOrders = await response.json();
+      const orderToEdit = unfinishedOrders.find((o: UnfinishedOrder) => o.id === parseInt(orderId));
+
+      if (!orderToEdit) {
+        alert("Order not found or is not in 'In Progress' status");
+        return;
+      }
+
+      // Build cart from order
+      const newCart: CartItem[] = [];
+
+      // Helper function to map name to product
+      const mapNameToProduct = (name: string): Product | undefined => {
+        return products.find(p => p.name.toLowerCase() === name.toLowerCase());
+      };
+
+      // Combos
+      orderToEdit.combos?.forEach((combo: any) => {
+        const comboProduct = products.find(p => p.id === `combo${combo.combo_type_id}`);
+        if (!comboProduct) {
+          console.warn("Combo product not found for combo_type_id", combo.combo_type_id);
+          return;
+        }
+
+        const sides: Product[] = [];
+        const entrees: Product[] = [];
+
+        combo.items.forEach((item: any) => {
+          const target =
+            item.type?.toLowerCase().includes("side") ? sides : entrees;
+          const prod = mapNameToProduct(item.name);
+          if (!prod) return;
+          const qty = item.quantity || 1;
+          for (let i = 0; i < qty; i++) {
+            target.push(prod);
+          }
+        });
+
+        const premiumCount = entrees.filter(e => isPremiumEntree(e, products.filter(p => p.category === "entrees"))).length;
+        const actualPrice = comboProduct.price + premiumCount * PREMIUM_CHARGE;
+
+        newCart.push({
+          product: { ...comboProduct, price: actualPrice },
+          quantity: 1,
+          comboSelections: { side: sides[0], sides, entrees }
+        });
+      });
+
+      // Standalone items
+      orderToEdit.items?.forEach((item: any) => {
+        const prod = mapNameToProduct(item.name);
+        if (!prod) return;
+        const qty = item.quantity || 1;
+        newCart.push({ product: prod, quantity: qty });
+      });
+
+      setCart(newCart);
+      setEditingOrderId(orderToEdit.id);
+
+      // Switch back to POS view
+      setShowOrderHistory(false);
+    } catch (err) {
+      console.error("Error loading order for editing:", err);
+      alert(`Failed to load order: ${err instanceof Error ? err.message : "Please try again."}`);
+    }
+  };
+
   const categories = [
     { value: "combos", label: "Combos" },
     { value: "entrees", label: "Entrees" },
@@ -605,7 +679,8 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
             recentOrders={recentOrders}
             isLoading={ordersLoading}
             onFetchRecentOrders={fetchRecentOrders}
-            userRole={user.role}
+            userRole={user.role === "cook" ? undefined : user.role}
+            onEditOrder={handleEditOrderFromHistory}
           />
         </div>
       ) : (

@@ -35,6 +35,7 @@ interface OrdersTabProps {
   isLoading: boolean;
   onFetchRecentOrders: () => Promise<void>;
   userRole?: "admin" | "manager" | "cashier";
+  onEditOrder?: (orderId: string) => void;
 }
 
 export function OrdersTab({
@@ -42,6 +43,7 @@ export function OrdersTab({
   isLoading,
   onFetchRecentOrders,
   userRole,
+  onEditOrder,
 }: OrdersTabProps) {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderDetailsOpen, setOrderDetailsOpen] = useState(false);
@@ -158,9 +160,13 @@ export function OrdersTab({
   };
 
   const handleEditOrder = (orderId: string) => {
-    // For now, show a message that editing is available through the kitchen/cashier interface
-    toast.info("Order editing is available through the cashier interface for in-progress orders.");
-    setOrderDetailsOpen(false);
+    if (onEditOrder) {
+      onEditOrder(orderId);
+      setOrderDetailsOpen(false);
+    } else {
+      toast.info("Order editing is available through the cashier interface for in-progress orders.");
+      setOrderDetailsOpen(false);
+    }
   };
 
   const processCancelRefund = async (
