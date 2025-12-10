@@ -43,6 +43,7 @@ function setCookie(res: any, payload: object) {
     maxAge: 30 * 24 * 60 * 60 * 1000,
     path: "/",
   });
+  return token;
 }
 
 function requireCustomer(req: any, res: any, next: any) {
@@ -284,9 +285,9 @@ r.post("/login", async (req, res) => {
   }
 
   console.log(`  [OK] Password verified`);
-  setCookie(res, { id: u.user_id, role: "customer", email: u.email, full_name: u.full_name, points: u.points });
+  const token = setCookie(res, { id: u.user_id, role: "customer", email: u.email, full_name: u.full_name, points: u.points });
   console.log(`  [SUCCESS] Login successful`);
-  res.json({ customer: { id: u.user_id, email: u.email, full_name: u.full_name, points: u.points } });
+  res.json({ token, customer: { id: u.user_id, email: u.email, full_name: u.full_name, points: u.points } });
 });
 
 // Expose Google OAuth client ID so frontend can initialize Sign-In even without build-time env
@@ -348,7 +349,7 @@ r.post("/login/google", async (req, res) => {
   }
 
   // 4. Log user in (same as password method)
-  setCookie(res, {
+  const token = setCookie(res, {
     id: user.user_id,
     role: "customer",
     email,
@@ -356,7 +357,7 @@ r.post("/login/google", async (req, res) => {
     points: user.points,
   });
 
-  res.json({ customer: {
+  res.json({ token, customer: {
     id: user.user_id,
     email,
     full_name: user.full_name,

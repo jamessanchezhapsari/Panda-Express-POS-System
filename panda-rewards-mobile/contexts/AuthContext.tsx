@@ -8,6 +8,7 @@ type AuthContextValue = {
   token: string | null;
   isLoading: boolean;
   loginWithCredentials: (params: { email: string; password: string }) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   debugLogin: () => Promise<void>;
@@ -94,6 +95,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [persistSession]);
 
+  const loginWithGoogle = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+
+      // Fetch client ID from backend to avoid hardcoding in the app
+      const clientIdRes = await api.get('/api/customer/google-client-id');
+      const webClientId: string | undefined = clientIdRes.data?.clientId;
+
+      if (!webClientId) {
+        throw new Error('Google Client ID is not configured on the server');
+      }
+
+      GoogleSignin.configure({
+        webClientId,
+        offlineAccess: false,
+      });
+
+      await GoogleSignin.hasPlayServices();
+      const userInfo = await GoogleSignin.signIn();
+
+      const res = await api.post('/api/customer/login/google', {
+        credential: userInfo.data.idToken,
+      });
+
+      const incomingToken: string | undefined = res.data?.token;
+      const customer: Customer = {
+        id: String(res.data.customer.id),
+        name: res.data.customer.full_name,
+        email: res.data.customer.email,
+        points: res.data.customer.points ?? 0,
+      };
+
+      await persistSession(incomingToken ?? null, customer);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [persistSession]);
+
   const debugLogin = useCallback(async () => {
     const demoToken = `debug-${Date.now()}`;
     await persistSession(demoToken, {
@@ -129,11 +169,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       token,
       isLoading,
       loginWithCredentials,
+      loginWithGoogle,
       logout,
       refreshProfile,
       debugLogin,
     }),
-    [user, token, isLoading, loginWithCredentials, logout, refreshProfile, debugLogin]
+    [user, token, isLoading, loginWithCredentials, loginWithGoogle, logout, refreshProfile, debugLogin]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

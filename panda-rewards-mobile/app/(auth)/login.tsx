@@ -13,19 +13,22 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import axios, { isAxiosError } from 'axios';
+import { AntDesign } from '@expo/vector-icons';
 
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { loginWithCredentials, isLoading } = useAuth();
+  const { loginWithCredentials, loginWithGoogle, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [secure, setSecure] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     setError(null);
+    setGoogleError(null);
     try {
       await loginWithCredentials({ email, password });
       router.replace('/(tabs)');
@@ -39,6 +42,21 @@ export default function LoginScreen() {
       } else {
         setError('Something went wrong. Please try again.');
       }
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    setGoogleError(null);
+    try {
+      await loginWithGoogle();
+      router.replace('/(tabs)');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Google Sign-In failed. Please try again.';
+      setGoogleError(message);
     }
   };
 
@@ -86,6 +104,22 @@ export default function LoginScreen() {
               disabled={!email || !password || isLoading}
               style={[styles.primaryButton, (!email || !password || isLoading) && styles.buttonDisabled]}>
               {isLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign in</Text>}
+            </TouchableOpacity>
+
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>OR</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            {googleError && <Text style={styles.error}>{googleError}</Text>}
+
+            <TouchableOpacity
+              onPress={handleGoogleSignIn}
+              disabled={isLoading}
+              style={[styles.googleButton, isLoading && styles.buttonDisabled]}>
+              <AntDesign name="google" size={20} color="#4285F4" style={styles.googleIcon} />
+              <Text style={styles.googleButtonText}>Continue with Google</Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => setError('')} style={styles.secondaryLink}>
@@ -188,6 +222,41 @@ const styles = StyleSheet.create({
   secondaryText: {
     color: '#5F6368',
     fontWeight: '600',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 20,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E0E0E0',
+  },
+  dividerText: {
+    marginHorizontal: 12,
+    color: '#5F6368',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  googleButton: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#D0D5DD',
+    borderRadius: 999,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  googleIcon: {
+    marginRight: 8,
+  },
+  googleButtonText: {
+    color: '#1F1F1F',
+    fontWeight: '600',
+    fontSize: 16,
   },
 });
 
