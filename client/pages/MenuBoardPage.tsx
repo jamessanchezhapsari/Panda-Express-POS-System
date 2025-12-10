@@ -37,11 +37,14 @@ export function MenuBoardPage() {
         const res = await authFetch(API_ENDPOINTS.KIOSK.LIMITED_TIME, { credentials: "include" });
         if (res.ok) {
           const items = await res.json();
+          console.log("Seasonal items from API:", items);
           // Convert price to number since API returns it as string
           const transformedItems = items.map((item: any) => ({
             ...item,
-            price: Number(item.price)
+            price: Number(item.price),
+            image_url: item.image_url // Explicitly preserve image_url
           }));
+          console.log("Transformed seasonal items:", transformedItems);
           setSeasonalItems(transformedItems);
         }
       } catch (error) {
@@ -127,8 +130,8 @@ export function MenuBoardPage() {
       <main className="flex-1 p-1.5 overflow-hidden">
         <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-1.5 h-full">
 
-          {/* Left Column (3 cols) */}
-          <div className="lg:col-span-3 flex flex-col gap-1.5 h-full">
+          {/* Left Column (2 cols) */}
+          <div className="lg:col-span-2 flex flex-col gap-1.5 h-full">
             {/* Pick Your Meal */}
             <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm flex-[3] flex flex-col min-h-0">
               <h2 className="text-[#D12030] font-bold text-base mb-1 uppercase tracking-wide border-b pb-0.5 shrink-0">Pick Your Meal</h2>
@@ -209,14 +212,14 @@ export function MenuBoardPage() {
             </div>
           </div>
 
-          {/* Middle Column (5 cols) - Entrees */}
-          <div className="lg:col-span-5 border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white h-full flex flex-col overflow-hidden">
+          {/* Middle Column (7 cols) - Entrees */}
+          <div className="lg:col-span-7 border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white h-full flex flex-col overflow-hidden">
             <div className="text-center mb-1 shrink-0">
               <h2 className="text-[#D12030] font-bold text-2xl uppercase tracking-wide mb-0.5">Entrees</h2>
               <p className="text-gray-600 text-sm font-medium">$5.40 À La Carte</p>
             </div>
-            <div className="grid grid-cols-2 gap-x-2 gap-y-1 flex-1 min-h-0 overflow-hidden">
-              {displayEntrees.slice(0, 8).map(item => (
+            <div className="grid grid-cols-3 gap-x-2 gap-y-1 flex-1 min-h-0 overflow-hidden">
+              {displayEntrees.slice(0, 9).map(item => (
                 <div key={item.id || item.name} className="flex flex-col items-center text-center group cursor-default h-full min-h-0">
                   <div className="relative mb-0.5 flex-1 w-full flex items-center justify-center min-h-0">
                     <img
@@ -233,10 +236,10 @@ export function MenuBoardPage() {
             </div>
           </div>
 
-          {/* Right Column (4 cols) - Sides, Appetizers, Drinks */}
-          <div className="lg:col-span-4 flex flex-col gap-1.5 h-full">
+          {/* Right Column (3 cols) - Sides, Appetizers, Drinks */}
+          <div className="lg:col-span-3 flex flex-col gap-1 h-full">
             {/* Sides */}
-            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[2] flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm bg-white flex-[1.8] flex flex-col min-h-0">
               <div className="mb-1 shrink-0">
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Sides</h2>
                 <p className="text-gray-600 font-medium text-sm">$4.60</p>
@@ -260,7 +263,7 @@ export function MenuBoardPage() {
             </div>
 
             {/* Appetizers */}
-            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-[1.5] flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm bg-white flex-[1.3] flex flex-col min-h-0">
               <div className="mb-1 shrink-0">
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Appetizers</h2>
                 <p className="text-gray-600 font-medium text-sm">$2.10</p>
@@ -284,7 +287,7 @@ export function MenuBoardPage() {
             </div>
 
             {/* Drinks */}
-            <div className="border-2 border-gray-200 rounded-xl p-2 shadow-sm bg-white flex-1 flex flex-col min-h-0">
+            <div className="border-2 border-gray-200 rounded-xl p-1.5 shadow-sm bg-white flex-[0.9] flex flex-col min-h-0">
               <div className="mb-0.5 shrink-0">
                 <h2 className="text-[#D12030] font-bold text-xl uppercase tracking-wide">Drinks</h2>
               </div>

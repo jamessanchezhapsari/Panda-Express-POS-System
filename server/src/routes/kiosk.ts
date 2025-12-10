@@ -42,7 +42,7 @@ r.get("/menu", async (_req, res) => {
 
 r.get("/limited-time", async (_req, res) => {
   const q = `
-    select id, name, category, price, is_seasonal
+    select id, name, category, price, is_seasonal, image_url
     from menu_item
     where availability = true
       and is_seasonal = true
