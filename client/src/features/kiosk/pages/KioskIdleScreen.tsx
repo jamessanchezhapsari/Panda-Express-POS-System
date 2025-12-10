@@ -525,6 +525,9 @@ export function KioskIdleScreen() {
       }
       resetAccessibility();
       resetTTS();
+      // Close any open modals
+      setShowSeasonalModal(false);
+      setShowEntreeChoiceModal(false);
     };
 
     const handleInteraction = () => {
