@@ -18,6 +18,48 @@ const AUTH_SECRET = process.env.AUTH_SECRET!;
 /** @type {OAuth2Client} Google OAuth client instance */
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+type QRSessionStatus = "pending" | "claimed" | "expired";
+interface QRSession {
+  code: string;
+  status: QRSessionStatus;
+  kioskId?: string | null;
+  expiresAt: number;
+  customer?: {
+    id: number;
+    email?: string;
+    full_name?: string;
+    points?: number;
+  };
+}
+
+const QR_SESSION_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+const qrSessions = new Map<string, QRSession>();
+
+function cleanupExpiredQrSessions() {
+  const now = Date.now();
+  for (const [code, session] of qrSessions.entries()) {
+    if (session.status === "claimed") continue;
+    if (session.expiresAt <= now) {
+      qrSessions.set(code, { ...session, status: "expired" });
+    }
+  }
+}
+
+function generateUniqueCode(): string {
+  let code = "";
+  do {
+    code = Math.random().toString(36).slice(2, 10).toUpperCase();
+  } while (qrSessions.has(code));
+  return code;
+}
+
+function formatDisplayCode(code: string): string {
+  const clean = code.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  const short = clean.slice(-6);
+  const parts = short.match(/.{1,3}/g);
+  return parts ? parts.join("-") : short;
+}
+
 /**
  * Sets a JWT cookie for customer authentication.
  * @param {Response} res - Express response object.
@@ -42,7 +84,15 @@ function setCookie(res: any, payload: object) {
  * @param {Function} next - Express next function.
  */
 function requireCustomer(req: any, res: any, next: any) {
-  const token = req.cookies?.[CUSTOMER_COOKIE];
+  let token = req.cookies?.[CUSTOMER_COOKIE];
+
+  if (!token) {
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.slice(7);
+    }
+  }
+
   if (!token) return res.status(401).json({ error: "unauthorized" });
   try {
     const decoded = jwt.verify(token, AUTH_SECRET) as {
@@ -367,6 +417,100 @@ r.post("/logout", (_req, res) => {
  */
 r.get("/me", requireCustomer, (req: any, res) => {
   res.json({ customer: req.customer });
+});
+
+/**
+ * POST /api/customer/qr-login/session
+ * Creates a short-lived QR login session for kiosk sign-in.
+ */
+r.post("/qr-login/session", (req, res) => {
+  cleanupExpiredQrSessions();
+
+  const kioskId = req.body?.kioskId ?? null;
+  const code = generateUniqueCode();
+  const expiresAt = Date.now() + QR_SESSION_DURATION_MS;
+
+  qrSessions.set(code, {
+    code,
+    status: "pending",
+    kioskId,
+    expiresAt,
+  });
+
+  res.json({
+    code,
+    displayCode: formatDisplayCode(code),
+    expiresAt: new Date(expiresAt).toISOString(),
+  });
+});
+
+/**
+ * GET /api/customer/qr-login/session/:code/status
+ * Returns current status of a QR login session. Sets customer cookie when claimed.
+ */
+r.get("/qr-login/session/:code/status", (req, res) => {
+  const rawCode = String(req.params.code || "").trim().toUpperCase();
+  cleanupExpiredQrSessions();
+
+  const session = qrSessions.get(rawCode);
+  if (!session) {
+    return res.status(404).json({ status: "expired" });
+  }
+
+  if (session.status === "expired") {
+    return res.json({ status: "expired" });
+  }
+
+  if (session.status === "claimed" && session.customer) {
+    setCookie(res, {
+      id: session.customer.id,
+      role: "customer",
+      email: session.customer.email,
+      full_name: session.customer.full_name,
+      points: session.customer.points,
+    });
+    return res.json({
+      status: "claimed",
+      customer: session.customer,
+    });
+  }
+
+  return res.json({
+    status: session.status,
+    expiresAt: new Date(session.expiresAt).toISOString(),
+    code: session.code,
+    displayCode: formatDisplayCode(session.code),
+  });
+});
+
+/**
+ * POST /api/customer/qr-login/claim
+ * Claims a QR login session for the authenticated customer.
+ */
+r.post("/qr-login/claim", requireCustomer, (req: any, res) => {
+  const rawCode = String(req.body?.code || "").trim().toUpperCase();
+  if (!rawCode) {
+    return res.status(400).json({ error: "missing_code" });
+  }
+
+  cleanupExpiredQrSessions();
+  const session = qrSessions.get(rawCode);
+  if (!session) {
+    return res.status(404).json({ error: "session_not_found" });
+  }
+
+  if (session.expiresAt <= Date.now()) {
+    qrSessions.set(rawCode, { ...session, status: "expired" });
+    return res.status(400).json({ error: "session_expired" });
+  }
+
+  qrSessions.set(rawCode, {
+    ...session,
+    status: "claimed",
+    customer: req.customer,
+  });
+
+  res.json({ ok: true });
 });
 
 export default r;

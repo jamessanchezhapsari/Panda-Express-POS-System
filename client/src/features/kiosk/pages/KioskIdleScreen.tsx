@@ -5,7 +5,7 @@
  */
 
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
-import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
+import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, ShieldCheck } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
@@ -19,6 +19,7 @@ import { authFetch } from "../../../../utils/authFetch";
 import { translatePage, getTranslatedText as translateText } from "../../../../utils/translate";
 import { getMenuItemImage } from "../../../../utils/menuImages";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
+import { QRLoginDialog } from "@/components/kiosk/QRLoginDialog";
 import { CustomerRegistrationDialog } from "@/components/CustomerRegistrationDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -79,6 +80,7 @@ export function KioskIdleScreen() {
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [showQRLogin, setShowQRLogin] = useState(false);
   const [limitedTimeItems, setLimitedTimeItems] = useState<Array<{ id: number; name: string; category: string; price: number; is_seasonal: boolean }>>([]);
   const [currentLimitedTimeIndex, setCurrentLimitedTimeIndex] = useState(0);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
@@ -741,6 +743,25 @@ export function KioskIdleScreen() {
               </div>
             </button>
 
+            <button
+              onClick={() => setShowQRLogin(true)}
+              className="group relative w-full h-28 bg-white border-4 border-[#C8102E]/20 rounded-3xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.1)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.15)] transition-all duration-300 hover:scale-[1.02]"
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/5 via-white to-[#C8102E]/5 opacity-70" />
+              <div className="relative h-full flex items-center justify-between px-8">
+                <div className="flex items-center gap-4">
+                  <div className="bg-[#C8102E] text-white rounded-full p-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                    <ShieldCheck className="w-8 h-8" />
+                  </div>
+                  <div className="text-left">
+                    <div className="text-2xl font-semibold text-neutral-900" data-i18n>Sign in with Mobile</div>
+                    <div className="text-sm text-neutral-600" data-i18n>Scan to link rewards to this kiosk</div>
+                  </div>
+                </div>
+                <ChevronRight className="w-12 h-12 text-[#C8102E] group-hover:translate-x-2 transition-all duration-300" />
+              </div>
+            </button>
+
             <div className="grid grid-cols-2 gap-4">
               <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
@@ -942,6 +963,12 @@ export function KioskIdleScreen() {
           haveAccountText: getTranslatedText("Already have an account?"),
           signInLink: getTranslatedText("Sign In"),
         }}
+      />
+
+      <QRLoginDialog
+        open={showQRLogin}
+        onClose={() => setShowQRLogin(false)}
+        kioskId={kioskId ?? null}
       />
 
       {/* Seasonal Item Modal - "Would you like to try X?" */}
