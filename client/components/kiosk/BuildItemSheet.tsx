@@ -53,6 +53,8 @@ interface BuildItemSheetProps {
   onAddToCart: (selections: ComboSelection) => void;
   prePopulatedSides?: Product[];
   prePopulatedEntrees?: Product[];
+  /** Optional override to force the combo price (e.g., rewards at $0). */
+  rewardPriceOverride?: number;
 }
 
 /**
@@ -125,7 +127,7 @@ function getTranslatedProductName(productName: string, lang: string): string {
   return productName;
 }
 
-export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopulatedSides, prePopulatedEntrees }: BuildItemSheetProps) {
+export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopulatedSides, prePopulatedEntrees, rewardPriceOverride }: BuildItemSheetProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedSides, setSelectedSides] = useState<Product[]>([]);
   const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
@@ -591,7 +593,7 @@ export function BuildItemSheet({ open, onClose, comboType, onAddToCart, prePopul
   };
 
   const calculateTotal = () => {
-    const base_price = Number(comboConfig.base_price);
+    const base_price = rewardPriceOverride !== undefined ? rewardPriceOverride : Number(comboConfig.base_price);
     const priceWithPremium = calculateComboPrice(base_price, selectedEntrees);
     return priceWithPremium * quantity;
   };

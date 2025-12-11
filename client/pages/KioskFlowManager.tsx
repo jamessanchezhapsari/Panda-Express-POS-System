@@ -16,6 +16,7 @@ import { CheckoutSheet } from "@/components/kiosk/CheckoutSheet";
 import { SuccessSheet } from "@/components/kiosk/SuccessSheet";
 import { InactivityModal } from "@/components/kiosk/InactivityModal";
 import { QuickAddSheet } from "@/components/kiosk/QuickAddSheet";
+import { RewardsSheet } from "@/components/kiosk/RewardsSheet";
 import { CartItem, Product } from "../types";
 import { toast } from "sonner";
 import { useCustomer } from "../contexts/CustomerContext";
@@ -164,6 +165,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const { currentLang, setLanguage } = useLanguage();
   const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
   const { textToSpeechEnabled, resetToDefaults: resetTTSToDefaults } = useTextToSpeech();
+  const [rewardsOpen, setRewardsOpen] = useState(false);
 
   const processedNavigationState = useRef(false);
   const [preSelectedSeasonalItem, setPreSelectedSeasonalItem] = useState<Product | null>(null);
@@ -314,8 +316,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [processingOrder, setProcessingOrder] = useState(false);
-  const [rewardClaimed, setRewardClaimed] = useState(false);
-  const [buildingReward, setBuildingReward] = useState(false);
+  const [rewardClaimed, setRewardClaimed] = useState(false); // bowl reward
+  const [rangoonRewardClaimed, setRangoonRewardClaimed] = useState(false);
+  const [buildingReward, setBuildingReward] = useState(false); // legacy builder flow
 
   // Upsell state tracking - track which upsell types have been shown
   const [shownUpsells, setShownUpsells] = useState<Set<string>>(new Set());
@@ -452,6 +455,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setPointsEarned(0);
     setPointsSpent(0);
     setRewardClaimed(false);
+    setRangoonRewardClaimed(false);
     setBuildingReward(false);
     setShowInactivityModal(false);
     setCurrentComboType(null);
@@ -724,25 +728,79 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     }
   };
 
-  const handleClaimReward = () => {
+  const openRewards = () => {
+    if (!customer) {
+      toast.info("Please sign in to view rewards.");
+      return;
+    }
+    setRewardsOpen(true);
+  };
+
+  const applyRewardToCart = (reward: "bowl" | "crab-rangoon") => {
     if (!customer) {
       toast.info("Please sign in to redeem rewards.");
       return;
     }
 
-    if (customer.points < 10_000) {
-      toast.info("You need 10,000 points for a free bowl.");
+    const cost = reward === "bowl" ? 10_000 : 5_000;
+    if (customer.points < cost) {
+      toast.info(`You need ${cost.toLocaleString()} points for this reward.`);
       return;
     }
 
-    if (rewardClaimed || buildingReward) {
-      toast.info("Reward already applied to this order.");
+    if (reward === "bowl" && rewardClaimed) {
+      toast.info("Free bowl reward already applied.");
+      return;
+    }
+    if (reward === "crab-rangoon" && rangoonRewardClaimed) {
+      toast.info("Crab Rangoon reward already applied.");
       return;
     }
 
-    setCurrentComboType("bowl");
-    setBuildingReward(true);
-    setBuildItemOpen(true);
+    const updatedCart = [...cart];
+
+    const findTargetIndex = () => {
+      if (reward === "bowl") {
+        return updatedCart.findIndex(
+          (item) =>
+            item.product.category === "combos" &&
+            (String(item.product.id).toLowerCase().includes("combo1") ||
+              item.product.name.toLowerCase().includes("bowl"))
+        );
+      }
+      // crab rangoons
+      return updatedCart.findIndex(
+        (item) =>
+          String(item.product.id).toLowerCase().includes("rangoon") ||
+          item.product.name.toLowerCase().includes("rangoon")
+      );
+    };
+
+    const idx = findTargetIndex();
+    if (idx === -1) {
+      toast.info("Add the qualifying item to your cart before redeeming this reward.");
+      return;
+    }
+
+    // Apply free price to the targeted line
+    const target = updatedCart[idx];
+    const updatedTarget: CartItem = {
+      ...target,
+      product: { ...target.product, price: 0 },
+      isReward: true,
+      rewardType: reward === "bowl" ? "bowl" : "crab-rangoon",
+    };
+    updatedCart[idx] = updatedTarget;
+    setCart(updatedCart);
+
+    if (reward === "bowl") {
+      setRewardClaimed(true);
+      toast.success("Free bowl reward applied to your cart!");
+    } else {
+      setRangoonRewardClaimed(true);
+      toast.success("Free Crab Rangoons reward applied to your cart!");
+    }
+    setRewardsOpen(false);
   };
 
   const handleAddComboToCart = (selections: ComboSelection) => {
@@ -887,7 +945,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       const item = prev[index];
       const next = prev.filter((_, i) => i !== index);
       if (item?.isReward) {
-        setRewardClaimed(false);
+        if (item.rewardType === "bowl") {
+          setRewardClaimed(false);
+        }
+        if (item.rewardType === "crab-rangoon") {
+          setRangoonRewardClaimed(false);
+        }
       }
       return next;
     });
@@ -905,7 +968,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       return;
     }
     setProcessingOrder(true);
-    const rewardApplied = rewardClaimed;
+      const rewardApplied = rewardClaimed || rangoonRewardClaimed;
+      const rewardPointsSpent = (rewardClaimed ? 10_000 : 0) + (rangoonRewardClaimed ? 5_000 : 0);
 
     const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
     const tip = 0;
@@ -952,7 +1016,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           // Only add standalone items for non-combo products
           items.push({
             menu_item_id: Number(String(item.product.id).replace(/\D/g, "")),
-            qty: quantity
+            qty: quantity,
+            is_reward: !!item.isReward
           });
         } else {
           // Skip combos without proper selections (shouldn't happen but prevents incorrect data)
@@ -980,7 +1045,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           subtotal_for_points: subtotal,
           receipt_email: email,
           payment_method: paymentMethod,
-          reward_redeemed: rewardApplied,
+          reward_redeemed: rewardClaimed,
+          reward_spent: rewardPointsSpent,
         })
       });
 
@@ -997,7 +1063,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       const data = await res.json();
       const newOrderNumber = String(data.order_id ?? fallbackOrderNumber);
       const earned = data.points_earned || Math.round(subtotal * 100 || 0);
-      const spent = data.points_spent || (rewardApplied ? 10_000 : 0);
+      const spent = data.points_spent || rewardPointsSpent;
 
       setOrderNumber(newOrderNumber);
       setOrderId(data.order_id);
@@ -1066,6 +1132,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setPointsEarned(0);
     setPointsSpent(0);
     setRewardClaimed(false);
+    setRangoonRewardClaimed(false);
     setBuildingReward(false);
 
     // Logout customer after order completion (simulating real kiosk)
@@ -1081,6 +1148,20 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     resetToDefaults();
   };
 
+  const appliedRewardsList = useMemo(() => {
+    const list: string[] = [];
+    if (rewardClaimed) list.push("bowl");
+    if (rangoonRewardClaimed) list.push("crab-rangoon");
+    return list;
+  }, [rewardClaimed, rangoonRewardClaimed]);
+
+  const rewardLabel = useMemo(() => {
+    const labels: string[] = [];
+    if (rewardClaimed) labels.push("Free Bowl (10,000 pts)");
+    if (rangoonRewardClaimed) labels.push("Free Crab Rangoons (5,000 pts)");
+    return labels.join(" + ");
+  }, [rewardClaimed, rangoonRewardClaimed]);
+
   return (
     <div className={`kiosk ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
       <KioskMenuPage
@@ -1088,9 +1169,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         onSelectCategory={handleSelectCategory}
         onViewCart={handleViewCart}
         onBackToGateway={navigateToGateway}
-        canClaimReward={!!customer && customer.points >= 10_000}
-        rewardClaimed={rewardClaimed}
-        onClaimReward={handleClaimReward}
+        onOpenRewards={openRewards}
+        appliedRewards={appliedRewardsList}
       />
 
       {/* Build Item Sheet */}
@@ -1107,6 +1187,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           onAddToCart={handleAddComboToCart}
           prePopulatedSides={prePopulateData?.sides}
           prePopulatedEntrees={prePopulateData?.entrees}
+          rewardPriceOverride={buildingReward ? 0 : undefined}
         />
       )}
 
@@ -1128,6 +1209,14 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           preSelectedProduct={preSelectedSeasonalItem}
         />
       )}
+
+      <RewardsSheet
+        open={rewardsOpen}
+        onClose={() => setRewardsOpen(false)}
+        currentPoints={customer?.points ?? 0}
+        onRedeem={applyRewardToCart}
+        appliedRewards={appliedRewardsList as ("bowl" | "crab-rangoon")[]}
+      />
 
       {/* Cart Sheet */}
       <CartSheet
@@ -1160,7 +1249,8 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         cart={cart}
         processing={processingOrder}
         onComplete={handleCompleteCheckout}
-        rewardApplied={rewardClaimed}
+        rewardApplied={rewardClaimed || rangoonRewardClaimed}
+        rewardLabel={rewardLabel}
       />
 
       {/* Success Sheet */}

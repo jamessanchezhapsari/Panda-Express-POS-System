@@ -127,9 +127,10 @@ r.post("/orders", async (req, res) => {
       subtotal_for_points,
       payment_method,
       reward_redeemed = false,
+      reward_spent = 0,
     } = req.body as any;
 
-    const rewardCost = reward_redeemed ? 10_000 : 0;
+    const rewardCost = Math.max(0, Number(reward_spent) || (reward_redeemed ? 10_000 : 0));
 
     console.log(`  Received items:`, JSON.stringify(items, null, 2));
     console.log(`  Order Type: ${order_type}`);
@@ -153,6 +154,11 @@ r.post("/orders", async (req, res) => {
       });
     }
 
+    if (rewardCost > 0 && !customer_id) {
+      console.log(`  [FAIL] Reward requested without authenticated customer`);
+      return res.status(400).json({ error: "reward_requires_login" });
+    }
+
     await client.query("begin");
     console.log(`  Transaction started`);
 
@@ -172,6 +178,7 @@ r.post("/orders", async (req, res) => {
     console.log(`  Order created with ID: ${orderId}`);
 
     let rewardCombos = 0;
+    let rewardLines = 0;
 
     for (const item of items) {
       // Handle combo orders
@@ -192,6 +199,7 @@ r.post("/orders", async (req, res) => {
         const isReward = !!item.is_reward;
         if (isReward) {
           rewardCombos += 1;
+          rewardLines += 1;
           if (item.combo_type_id !== 1) {
             throw new Error("Reward can only be applied to Bowl combo");
           }
@@ -302,8 +310,12 @@ r.post("/orders", async (req, res) => {
 
         const unitPrice = Number(priceRes.rows[0].price);
         const qty = item.qty || 1;
-        const itemTotal = unitPrice * qty;
-        total += itemTotal;
+        if (item.is_reward) {
+          rewardLines += 1;
+        }
+
+        const lineTotal = item.is_reward ? 0 : unitPrice * qty;
+        total += lineTotal;
 
         const insItem = `
           insert into order_item(order_id, menu_item_id, qty, unit_price)
@@ -313,7 +325,7 @@ r.post("/orders", async (req, res) => {
           orderId,
           item.menu_item_id,
           qty,
-          unitPrice,
+          item.is_reward ? 0 : unitPrice,
         ]);
 
         // Deduct inventory for individual menu item
@@ -341,6 +353,10 @@ r.post("/orders", async (req, res) => {
       throw new Error("Reward combo detected but reward_redeemed flag not set");
     }
 
+    if (rewardCost > 0 && rewardLines === 0) {
+      throw new Error("Reward points spent but no reward items found");
+    }
+
     // Use total_price from frontend if provided (includes tax and tip), otherwise use calculated total
     if (total_price !== undefined && total_price > 0) {
       total = Math.round(total_price * 100) / 100;
@@ -351,8 +367,8 @@ r.post("/orders", async (req, res) => {
     }
 
     // Validate order total is greater than zero
-    if (total <= 0) {
-      console.log(`  [FAIL] Order total must be greater than zero`);
+    if (total <= 0 && rewardCost === 0) {
+      console.log(`  [FAIL] Order total must be greater than zero (no reward)`);
       await client.query("rollback");
       return res.status(400).json({
         error: "invalid_total",

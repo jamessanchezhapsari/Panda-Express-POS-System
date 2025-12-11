@@ -35,9 +35,8 @@ interface KioskMenuPageProps {
   onViewCart: () => void;
   /** Returns the user to the gateway selection screen. */
   onBackToGateway: () => void;
-  canClaimReward: boolean;
-  rewardClaimed: boolean;
-  onClaimReward: () => void;
+  onOpenRewards: () => void;
+  appliedRewards: string[];
 }
 
 /**
@@ -70,9 +69,8 @@ export function KioskMenuPage({
   onSelectCategory,
   onViewCart,
   onBackToGateway,
-  canClaimReward,
-  rewardClaimed,
-  onClaimReward,
+  onOpenRewards,
+  appliedRewards,
 }: KioskMenuPageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
     bowl: "$8.50+",
@@ -214,6 +212,18 @@ export function KioskMenuPage({
     translatePage(currentLang);
   }, [currentLang, comboCards.length, categoryCards.length]);
 
+  const translateComboName = useCallback((name: string) => {
+    if (currentLang === "en") return name;
+    const map: Record<string, Record<string, string>> = {
+      "bowl": { es: "Tazón", fr: "Bol", zh: "碗" },
+      "plate": { es: "Plato", fr: "Assiette", zh: "盘" },
+      "bigger plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大盘" },
+      "family meal": { es: "Comida Familiar", fr: "Repas Familial", zh: "家庭套餐" },
+    };
+    const key = name.toLowerCase();
+    return map[key]?.[currentLang] || name;
+  }, [currentLang]);
+
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const total = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const { customer } = useCustomer();
@@ -310,17 +320,15 @@ export function KioskMenuPage({
                 <p className="text-xs text-gray-600" data-i18n>Earned Points</p>
                 <p className="text-2xl font-bold text-red-700">{customer.points}</p>
               </div>
-              {canClaimReward && !rewardClaimed && (
-                <button
-                  className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg shadow transition-colors"
-                  onClick={onClaimReward}
-                >
-                  Claim Free Bowl (10,000 pts)
-                </button>
-              )}
-              {rewardClaimed && (
+              <button
+                className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg shadow transition-colors"
+                onClick={onOpenRewards}
+              >
+                Rewards
+              </button>
+              {appliedRewards.length > 0 && (
                 <div className="bg-green-600 text-white font-semibold px-4 py-2 rounded-lg shadow">
-                  Free Bowl Applied
+                  Rewards applied
                 </div>
               )}
             </div>
@@ -341,7 +349,7 @@ export function KioskMenuPage({
               {comboCards.map((c) => (
                 <div key={`combo-${c.id}`} role="listitem">
                   <CategoryTile
-                    name={c.name}
+                    name={translateComboName(c.name)}
                     description={`${c.description} • ${prices[c.id] ?? c.price ?? ""}`}
                     image={c.image}
                     onClick={() => handleCategoryClick(c.id, c.name, c.description)}

@@ -134,6 +134,7 @@ export const API_ENDPOINTS = {
   },
   KIOSK: {
     ACTIVE_KIOSKS: `${API_BASE_URL}/api/kiosk/active-kiosks`,
+    LIMITED_TIME: `${API_BASE_URL}/api/kiosk/limited-time`,
   },
   KITCHEN: {
     ORDERS: `${API_BASE_URL}/api/kitchen/orders`,

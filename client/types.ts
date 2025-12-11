@@ -12,6 +12,10 @@ export interface CartItem {
   quantity: number;
   /** Optional selected sides and entrees for combo items. */
   comboSelections?: ComboSelection;
+  /** Whether this cart line is a reward (free) item. */
+  isReward?: boolean;
+  /** Identifier for the applied reward, e.g., 'bowl' or 'rangoon'. */
+  rewardType?: "bowl" | "crab-rangoon";
 }
 
 /**

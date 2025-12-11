@@ -122,6 +122,8 @@ export function SuccessSheet({
     onLoginActivity?.();
   }, [loginSuccess, onLoginActivity]);
 
+  const displayName = customer?.full_name?.split(" ")[0] || customerName;
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
@@ -384,6 +386,8 @@ export function SuccessSheet({
   }, [open, googleClientId, notifyLoginActivity]);
 
 
+  const showLoginCard = !customer && !loginSuccess && pointsEarned;
+
   return (
     <Sheet open={open} onOpenChange={() => {}}>
       <SheetContent
@@ -403,8 +407,8 @@ export function SuccessSheet({
         </div>
 
         <div className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
-          <div className="max-w-4xl w-full">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className={`max-w-4xl w-full ${!showLoginCard ? "flex flex-col items-center" : ""}`}>
+            <div className={`grid grid-cols-1 ${showLoginCard ? "lg:grid-cols-2" : ""} gap-6`}>
 
               {/* Left Column - Order Info */}
               <div className="text-center lg:text-left space-y-4">
@@ -424,9 +428,9 @@ export function SuccessSheet({
                       </span>
                     )}
                   </p>
-                ) : customerName && pointsEarned !== undefined ? (
+                ) : displayName && pointsEarned !== undefined ? (
                   <p className="text-muted-foreground text-base">
-                    {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${customerName}`).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
+                    {translateDynamicString("Thank you, for your order. You earned points!", currentLang).replace("Thank you,", `Thank you, ${displayName}`).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
                   </p>
                 ) : (
                   <p className="text-muted-foreground text-base">
@@ -461,7 +465,7 @@ export function SuccessSheet({
 
               {/* Right Column - Login Section */}
 
-              {!customerName && !loginSuccess && pointsEarned && (
+              {showLoginCard && (
                 <div className="flex items-center">
                   <Card className="p-6 w-full border-2 border-green-200 bg-green-50">
                     <h3 className="text-xl font-bold mb-4 text-green-800 text-center">
