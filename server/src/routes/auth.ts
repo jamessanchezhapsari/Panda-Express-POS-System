@@ -6,7 +6,6 @@
 
 import { Router } from "express";
 import { pool } from "../db.js";
-import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { ENV } from "../env.js";
 
@@ -33,29 +32,29 @@ r.post("/login", async (req, res) => {
   console.log(`\n[${timestamp}] [AUTH] Login attempt`);
 
   try {
-    const { employee_id, password } = req.body ?? {};
+    const { pin } = req.body ?? {};
 
-    console.log(`  Employee ID: ${employee_id}`);
-    console.log(`  Password provided: ${password ? "Yes" : "No"}`);
+    console.log(`  PIN provided: ${pin ? "Yes" : "No"}`);
 
-    if (!employee_id || !password) {
+    if (!pin) {
       console.log(`  [FAIL] Missing required fields`);
-      return res.status(400).json({ error: "Missing fields" });
+      return res.status(400).json({ error: "Missing pin" });
     }
 
-    const id = Number(employee_id);
-    if (!Number.isInteger(id) || id <= 0) {
-      console.log(`  [FAIL] Invalid employee ID format: ${employee_id}`);
+    const pinStr = String(pin).trim();
+    const pinIsValid = /^\d{6}$/.test(pinStr);
+    if (!pinIsValid) {
+      console.log(`  [FAIL] Invalid PIN format: ${pin}`);
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    console.log(`  Querying database for employee ID: ${id}`);
+    console.log(`  Querying database for PIN`);
     const q = await pool.query(
-      `SELECT id, name, role, password, active
+      `SELECT id, name, role, active
        FROM employee
-       WHERE id = $1
+       WHERE pin = $1
        LIMIT 1`,
-      [id]
+      [pinStr]
     );
 
     console.log(`  Query returned ${q.rows.length} rows`);
@@ -75,15 +74,7 @@ r.post("/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    console.log(`  Verifying password...`);
-    // Use bcrypt to compare the password with the hashed password in the database
-    const ok = await bcrypt.compare(String(password), u.password);
-
-    if (!ok) {
-      console.log(`  [FAIL] Password verification failed`);
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
-    console.log(`  [OK] Password verified`);
+    console.log(`  [OK] PIN verified`);
     console.log(`  Generating JWT token...`);
 
     const token = jwt.sign(

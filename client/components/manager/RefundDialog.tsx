@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Refund dialog for processing order refunds.
+ * Supports full and partial refunds with manager approval.
+ * @module components/manager/RefundDialog
+ */
+
 import { useState } from "react";
 import {
   Dialog,
@@ -14,15 +20,32 @@ import { Textarea } from "../ui/textarea";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { DollarSign, AlertTriangle } from "lucide-react";
 
+/**
+ * Props for the RefundDialog component.
+ * @interface RefundDialogProps
+ */
 interface RefundDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
+  /** Handler called when refund is confirmed. */
   onRefund: (managerId: number, refundType: "full" | "partial", amount: number, reason: string) => void;
+  /** ID of the order being refunded. */
   orderId: string;
+  /** Total amount of the order. */
   orderTotal: number;
+  /** Whether refund is being processed. */
   isLoading?: boolean;
 }
 
+/**
+ * Refund dialog for processing order refunds.
+ * Allows full or partial refunds with reason tracking.
+ *
+ * @param {RefundDialogProps} props - Component props.
+ * @returns {JSX.Element} The refund dialog.
+ */
 export function RefundDialog({
   open,
   onClose,

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk management component for the manager dashboard.
+ * Provides CRUD operations and status control for kiosk devices.
+ * @module components/manager/KioskManagement
+ */
+
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -27,21 +33,48 @@ import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 import { useManagerWebSocket } from "../../hooks/useManagerWebSocket";
 
+/**
+ * Kiosk device data structure.
+ * @interface Kiosk
+ */
 export interface Kiosk {
+  /** Unique kiosk ID. */
   id: number;
+  /** Display name. */
   name: string;
+  /** Physical location. */
   location: string | null;
+  /** Current operational status. */
   status: "active" | "locked" | "maintenance" | "offline";
+  /** Last heartbeat timestamp. */
   last_ping: string;
+  /** Creation timestamp. */
   created_at: string;
+  /** Last update timestamp. */
   updated_at: string;
 }
 
+/**
+ * Props for the KioskManagement component.
+ * @interface KioskManagementProps
+ */
 interface KioskManagementProps {
+  /** Handler for error notifications. */
   onError: (message: string) => void;
+  /** Handler for success notifications. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Kiosk management panel for the manager dashboard.
+ * Displays all kiosks with status and provides controls for:
+ * - Adding new kiosks
+ * - Changing kiosk status (lock/unlock/maintenance)
+ * - Deleting kiosks
+ *
+ * @param {KioskManagementProps} props - Component props.
+ * @returns {JSX.Element} The kiosk management panel.
+ */
 export function KioskManagement({ onError, onSuccess }: KioskManagementProps) {
   const [kiosks, setKiosks] = useState<Kiosk[]>([]);
   const [isLoading, setIsLoading] = useState(false);

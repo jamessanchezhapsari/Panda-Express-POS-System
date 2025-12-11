@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
     REFUND: (id: string | number) => `${API_BASE_URL}/api/order/${id}/refund`,
     EDIT: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
     DELETE: (id: string | number) => `${API_BASE_URL}/api/order/${id}`,
+    LASTCOMPLETED: `${API_BASE_URL}/api/order/lastcompleted`,
     SEARCH: (params: {
       order_id?: string;
       date_from?: string;
@@ -89,6 +90,7 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/manager/productuse/${startTime}/${endTime}`,
     TOP_ITEMS: (startTime: string, endTime: string) =>
       `${API_BASE_URL}/api/manager/topitems/${startTime}/${endTime}`,
+    CASH_TOTALS: `${API_BASE_URL}/api/manager/cashtotals`,
     INVENTORY: `${API_BASE_URL}/api/manager/inventory`,
     RESTOCK_HISTORY: `${API_BASE_URL}/api/manager/restockhistory`,
     RESTOCK_REPORT: `${API_BASE_URL}/api/manager/restockreport`,
@@ -132,7 +134,6 @@ export const API_ENDPOINTS = {
   },
   KIOSK: {
     ACTIVE_KIOSKS: `${API_BASE_URL}/api/kiosk/active-kiosks`,
-    LIMITED_TIME: `${API_BASE_URL}/api/kiosk/limited-time`,
   },
   KITCHEN: {
     ORDERS: `${API_BASE_URL}/api/kitchen/orders`,

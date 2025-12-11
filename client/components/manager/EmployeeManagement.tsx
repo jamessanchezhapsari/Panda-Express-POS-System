@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Employee management component for the manager dashboard.
+ * Provides CRUD operations for employee records.
+ * @module components/manager/EmployeeManagement
+ */
+
 import { useState } from "react";
 import { Eye, Edit } from "lucide-react";
 import { Button } from "../ui/button";
@@ -12,16 +18,38 @@ import { Employee, User } from "../../types";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
 
+/**
+ * Props for the EmployeeManagement component.
+ * @interface EmployeeManagementProps
+ */
 interface EmployeeManagementProps {
+  /** List of employees to display. */
   employees: Employee[];
+  /** Whether data is being loaded. */
   isLoading: boolean;
+  /** Error message if fetch failed. */
   error: string | null;
+  /** Currently logged in user. */
   currentUser?: User | null;
+  /** Handler to refresh employee list. */
   onFetchEmployees: () => Promise<void>;
+  /** Handler to display error messages. */
   onSetError: (error: string) => void;
+  /** Handler to display success messages. */
   onSetSuccessMessage: (message: string) => void;
 }
 
+/**
+ * Employee management panel for the manager dashboard.
+ * Provides functionality for:
+ * - Viewing all employees
+ * - Adding new employees
+ * - Editing employee details
+ * - Deleting employees (soft delete)
+ *
+ * @param {EmployeeManagementProps} props - Component props.
+ * @returns {JSX.Element} The employee management panel.
+ */
 export function EmployeeManagement({
   employees,
   isLoading,
@@ -37,9 +65,9 @@ export function EmployeeManagement({
   const [showViewEmployeeDialog, setShowViewEmployeeDialog] = useState(false);
   const [showEditEmployeeDialog, setShowEditEmployeeDialog] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [newEmployee, setNewEmployee] = useState({ name: "", role: "", password: "" });
+  const [newEmployee, setNewEmployee] = useState({ name: "", role: "", pin: "" });
   //const [newRole, setNewRole] = useState("");
-  const [editFormData, setEditFormData] = useState({ name: "", role: "", password: "" });
+  const [editFormData, setEditFormData] = useState({ name: "", role: "", pin: "" });
   const [isFetchingEmployee, setIsFetchingEmployee] = useState(false);
 
   const handleViewEmployee = async (employeeId: number) => {
@@ -63,7 +91,7 @@ export function EmployeeManagement({
 
   const handleEditEmployee = (employee: Employee) => {
     setSelectedEmployee(employee);
-    setEditFormData({ name: employee.name, role: employee.role, password: employee.password });
+    setEditFormData({ name: employee.name, role: employee.role, pin: employee.pin });
     setShowEditEmployeeDialog(true);
   };
 
@@ -87,7 +115,7 @@ export function EmployeeManagement({
       await onFetchEmployees();
       setShowEditEmployeeDialog(false);
       setSelectedEmployee(null);
-      setEditFormData({ name: "", role: "", password: "" });
+      setEditFormData({ name: "", role: "", pin: "" });
     } catch (err) {
       onSetError(err instanceof Error ? err.message : "Error updating employee");
     } finally {
@@ -188,11 +216,16 @@ export function EmployeeManagement({
               onChange={(e) => setNewEmployee({ ...newEmployee, role: e.target.value })}
             />
 
-            <Label>Password</Label>
+            <Label>PIN (6 digits)</Label>
             <Input
-              placeholder="New Password"
-              value={newEmployee.password}
-              onChange={(e) => setNewEmployee({ ...newEmployee, password: e.target.value })}
+              placeholder="Enter 6-digit PIN"
+              value={newEmployee.pin}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+                setNewEmployee({ ...newEmployee, pin: value });
+              }}
+              maxLength={6}
+              inputMode="numeric"
             />
 
             <div className="flex justify-end gap-2 pt-4">
@@ -200,7 +233,7 @@ export function EmployeeManagement({
                 variant="outline"
                 onClick={() => {
                   setShowAddEmployeeDialog(false);
-                  setNewEmployee({ name: "", role: "", password: "" });
+                  setNewEmployee({ name: "", role: "", pin: "" });
                 }}
               >
                 Cancel
@@ -208,8 +241,12 @@ export function EmployeeManagement({
               <Button
                 onClick={async () => {
                   try {
-                    if (!newEmployee.name || !newEmployee.role || !newEmployee.password) {
+                    if (!newEmployee.name || !newEmployee.role || !newEmployee.pin) {
                       onSetError("Please provide complete info");
+                      return;
+                    }
+                    if (!/^\d{6}$/.test(newEmployee.pin)) {
+                      onSetError("PIN must be exactly 6 digits");
                       return;
                     }
 
@@ -220,12 +257,15 @@ export function EmployeeManagement({
                       body: JSON.stringify(newEmployee),
                     });
 
-                    if (!res.ok) throw new Error("Failed to add employee");
+                    if (!res.ok) {
+                      const errorData = await res.json().catch(() => ({}));
+                      throw new Error(errorData.error || "Failed to add employee");
+                    }
 
                     onSetSuccessMessage("Employee added successfully!");
                     await onFetchEmployees();
                     setShowAddEmployeeDialog(false);
-                    setNewEmployee({ name: "", role: "", password: "" });
+                    setNewEmployee({ name: "", role: "", pin: "" });
                   } catch (err) {
                     console.error(err);
                     onSetError(err instanceof Error ? err.message : "Error adding employee");
@@ -393,12 +433,17 @@ export function EmployeeManagement({
               </Select>
             </div>
             <div>
-              <Label htmlFor="edit-password">Password</Label>
+              <Label htmlFor="edit-pin">PIN (6 digits)</Label>
               <Input
-                id="edit-password"
-                placeholder="New Password"
-                value={editFormData.password}
-                onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })}
+                id="edit-pin"
+                placeholder="Enter 6-digit PIN"
+                value={editFormData.pin}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+                  setEditFormData({ ...editFormData, pin: value });
+                }}
+                maxLength={6}
+                inputMode="numeric"
               />
             </div>
           </div>
@@ -408,7 +453,7 @@ export function EmployeeManagement({
               onClick={() => {
                 setShowEditEmployeeDialog(false);
                 setSelectedEmployee(null);
-                setEditFormData({ name: "", role: "", password: "" });
+                setEditFormData({ name: "", role: "", pin: "" });
               }}
               disabled={isLoading}
             >

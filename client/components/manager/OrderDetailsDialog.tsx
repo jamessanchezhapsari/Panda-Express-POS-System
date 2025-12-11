@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Order details dialog component for viewing full order information.
+ * Displays combos, items, payment, and provides action buttons.
+ * @module components/manager/OrderDetailsDialog
+ */
+
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -21,63 +27,132 @@ import {
   RefreshCw,
   AlertCircle,
   Trash2,
+  Undo,
 } from "lucide-react";
 import { API_ENDPOINTS } from "../../config";
 import { authFetch } from "../../utils/authFetch";
+import { toast } from "sonner";
 
+/**
+ * Item within a combo order.
+ * @interface OrderItem
+ */
 interface OrderItem {
+  /** Combo-item association ID. */
   combo_item_id: number;
+  /** Menu item ID. */
   menu_item_id: number;
+  /** Display name. */
   name: string;
+  /** Item price. */
   price: number;
+  /** Item category type. */
   type: string;
 }
 
+/**
+ * Standalone item not part of a combo.
+ * @interface StandaloneItem
+ */
 interface StandaloneItem {
+  /** Order-item association ID. */
   order_item_id: number;
+  /** Menu item ID. */
   menu_item_id: number;
+  /** Display name. */
   name: string;
+  /** Item price. */
   price: number;
+  /** Item category type. */
   type: string;
+  /** Quantity ordered. */
   quantity: number;
 }
 
+/**
+ * Combo meal within an order.
+ * @interface OrderCombo
+ */
 interface OrderCombo {
+  /** Unique combo instance ID. */
   combo_id: number;
+  /** Type of combo (Bowl, Plate, etc.). */
   combo_type_id: number;
+  /** Display name of the combo. */
   combo_name: string;
+  /** Total price of the combo. */
   combo_price: number;
+  /** Items within this combo. */
   items: OrderItem[];
 }
 
+/**
+ * Full order details for the dialog.
+ * @interface OrderDetails
+ */
 interface OrderDetails {
+  /** Order ID. */
   id: number;
+  /** Employee who created the order. */
   employee_id: number;
+  /** Customer ID if logged in. */
   customer_id: number | null;
+  /** Customer name if provided. */
   customer_name: string | null;
+  /** Order type code. */
   order_type: number;
+  /** Total price as string. */
   total_price: string;
+  /** Current order status. */
   order_status: string;
+  /** ISO timestamp of order. */
   order_timestamp: string;
+  /** Combo meals in the order. */
   combos: OrderCombo[];
+  /** Standalone items in the order. */
   items?: StandaloneItem[];
+  /** Payment information. */
   payment: {
+    /** Payment ID. */
     id: number;
+    /** Payment method. */
     payment_type: string;
+    /** Payment amount. */
     amount: string;
   } | null;
 }
 
+/**
+ * Props for the OrderDetailsDialog component.
+ * @interface OrderDetailsDialogProps
+ */
 interface OrderDetailsDialogProps {
+  /** Whether the dialog is open. */
   open: boolean;
+  /** Handler to close the dialog. */
   onClose: () => void;
+  /** ID of the order to display. */
   orderId: string | null;
+  /** Handler for cancel/refund action. */
   onCancelRefund: (orderId: string, total: number, status: string) => void;
+  /** Handler for edit action. */
   onEdit: (orderId: string) => void;
+  /** Handler for delete action. */
   onDelete: (orderId: string) => void;
+  /** User role for permission checks. */
   userRole?: "admin" | "manager" | "cashier";
+  /** Handler to refresh the order list after undo. */
+  onRefresh?: () => Promise<void>;
 }
 
+/**
+ * Dialog component for viewing detailed order information.
+ * Fetches and displays order combos, items, payment, and status.
+ * Provides action buttons for editing, canceling, refunding, and deleting.
+ *
+ * @param {OrderDetailsDialogProps} props - Component props.
+ * @returns {JSX.Element} The order details dialog.
+ */
 export function OrderDetailsDialog({
   open,
   onClose,
@@ -86,10 +161,12 @@ export function OrderDetailsDialog({
   onEdit,
   onDelete,
   userRole,
+  onRefresh,
 }: OrderDetailsDialogProps) {
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isUndoing, setIsUndoing] = useState(false);
 
   useEffect(() => {
     if (open && orderId) {
@@ -126,15 +203,15 @@ export function OrderDetailsDialog({
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case "In Progress":
+    switch (status?.toLowerCase()) {
+      case "in progress":
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
-      case "Completed":
+      case "completed":
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
-      case "Cancelled":
+      case "cancelled":
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
-      case "Refunded":
-      case "Partially Refunded":
+      case "refunded":
+      case "partially refunded":
         return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200";
       default:
         return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
@@ -151,8 +228,50 @@ export function OrderDetailsDialog({
     }
   };
 
-  const canEdit = orderDetails?.order_status === "In Progress";
-  const canCancelRefund = orderDetails?.order_status === "In Progress" || orderDetails?.order_status === "Completed";
+  const handleUndoComplete = async () => {
+    if (!orderId || !orderDetails) return;
+
+    setIsUndoing(true);
+    try {
+      const url = API_ENDPOINTS.ORDER.STATUS(orderId);
+      console.log("Undo Complete - Order ID:", orderId);
+      console.log("Undo Complete - URL:", url);
+
+      const res = await authFetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "In Progress" })
+      });
+
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        console.error("Undo Complete failed:", { status: res.status, statusText: res.statusText, body });
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      toast.success(`Order #${orderId} has been marked as "In Progress"`);
+
+      // Refresh order details
+      await fetchOrderDetails();
+
+      // Refresh the order list
+      if (onRefresh) {
+        await onRefresh();
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to undo order completion");
+    } finally {
+      setIsUndoing(false);
+    }
+  };
+
+  const statusLower = orderDetails?.order_status?.toLowerCase();
+  const canEdit = statusLower === "in progress";
+  const canCancelRefund = statusLower === "in progress" || statusLower === "completed";
+  const canUndoComplete = statusLower === "completed" &&
+    (!orderDetails?.customer_name || !orderDetails.customer_name.match(/^Employee/));
   const isManager = userRole === "manager" || userRole === "admin";
 
   return (
@@ -315,6 +434,17 @@ export function OrderDetailsDialog({
               >
                 <Edit2 className="w-4 h-4" />
                 Edit Order
+              </Button>
+            )}
+            {canUndoComplete && (
+              <Button
+                variant="outline"
+                onClick={handleUndoComplete}
+                disabled={isUndoing}
+                className="gap-2 text-white bg-[#c72208ff] hover:bg-[#a01d07ff] hover:text-white"
+              >
+                <Undo className="w-4 h-4" />
+                {isUndoing ? "Undoing..." : "Undo Complete"}
               </Button>
             )}
             {isManager && canCancelRefund && (

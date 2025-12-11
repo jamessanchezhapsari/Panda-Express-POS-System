@@ -1,8 +1,15 @@
+/**
+ * @fileoverview POS menu button component for cashier interface.
+ * Displays product info with add-to-cart action.
+ * @module components/POSMenuButton
+ */
+
 import { Button } from "./ui/button";
 import { Product } from "./ProductCard";
 
 /**
- * Props for a menu button in the POS interface.
+ * Props for the POSMenuButton component.
+ * @interface POSMenuButtonProps
  */
 interface POSMenuButtonProps {
   /** Product the button represents. */
@@ -11,6 +18,13 @@ interface POSMenuButtonProps {
   onAdd: () => void;
 }
 
+/**
+ * POS menu button displaying product with image and price.
+ * Used in the cashier interface for quick product selection.
+ *
+ * @param {POSMenuButtonProps} props - Component props.
+ * @returns {JSX.Element} The POS menu button.
+ */
 export function POSMenuButton({ product, onAdd }: POSMenuButtonProps) {
   return (
     <Button

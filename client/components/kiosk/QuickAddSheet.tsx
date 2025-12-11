@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Quick add sheet for individual item selection.
+ * Displays a category's products for quick ordering without combos.
+ * @module components/kiosk/QuickAddSheet
+ */
+
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Button } from "../ui/button";
@@ -10,17 +16,35 @@ import { useAccessibility } from "@/contexts/AccessibilityContext";
 import { useTextToSpeech } from "@/contexts/TextToSpeechContext";
 import { translatePage, getTranslatedText } from "@/utils/translate";
 
+/**
+ * Props for the QuickAddSheet component.
+ * @interface QuickAddSheetProps
+ */
 interface QuickAddSheetProps {
+  /** Whether the sheet is open. */
   open: boolean;
+  /** Title displayed at the top. */
   title: string;
+  /** Optional subtitle description. */
   subtitle?: string;
+  /** Products available for selection. */
   products: Product[];
+  /** Whether products are loading. */
   loading?: boolean;
+  /** Handler to close the sheet. */
   onClose: () => void;
+  /** Handler when a product is selected. */
   onSelectProduct: (product: Product, quantity: number) => void;
   preSelectedProduct?: Product | null;
 }
 
+/**
+ * Quick add sheet for selecting individual items with quantity.
+ * Used for sides, appetizers, drinks, and a la carte entrees.
+ *
+ * @param {QuickAddSheetProps} props - Component props.
+ * @returns {JSX.Element} The quick add sheet dialog.
+ */
 export function QuickAddSheet({
   open,
   title,

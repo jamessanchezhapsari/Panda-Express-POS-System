@@ -36,15 +36,75 @@ function formatType(typeNode, sourceFile) {
   return typeNode ? typeNode.getText(sourceFile) : "any";
 }
 
-function getJsDoc(node) {
-  const raw = ts.getJSDocCommentsAndTags(node) || [];
-  const commentParts = raw
+function getJsDoc(node, sourceFile) {
+  // First, try to extract from leading comment ranges (most reliable for /** comments)
+  if (sourceFile) {
+    const nodeStart = node.getFullStart();
+    const leadingComments = ts.getLeadingCommentRanges(sourceFile.text, nodeStart) || [];
+
+    for (const range of leadingComments) {
+      if (range.kind === ts.SyntaxKind.MultiLineCommentTrivia) {
+        const commentText = sourceFile.text.slice(range.pos, range.end);
+        // Check if it's a JSDoc comment (starts with /**)
+        if (commentText.startsWith("/**")) {
+          // Extract description: text after /** and before first @tag or */
+          const lines = commentText
+            .slice(3, -2) // Remove /** and */
+            .split("\n")
+            .map(line => line.replace(/^\s*\*\s?/, "").trim()); // Remove leading * and whitespace
+
+          // Get lines before first @tag (excluding @fileoverview content)
+          const descriptionLines = [];
+          let foundFileOverview = false;
+          for (const line of lines) {
+            if (line.startsWith("@fileoverview")) {
+              foundFileOverview = true;
+              continue;
+            }
+            if (line.startsWith("@module")) {
+              continue; // Skip @module tags
+            }
+            if (line.startsWith("@")) {
+              break; // Stop at other @ tags
+            }
+            if (line && !foundFileOverview) {
+              descriptionLines.push(line);
+            } else if (line && foundFileOverview) {
+              // If we found @fileoverview, skip until we hit another section
+              descriptionLines.push(line);
+              foundFileOverview = false;
+            }
+          }
+
+          const content = descriptionLines.join(" ").trim();
+          if (content) {
+            return content;
+          }
+        }
+      }
+    }
+  }
+
+  // Fallback: Get JSDoc comments attached to the node via TypeScript API
+  const jsDocs = ts.getJSDocCommentsAndTags(node) || [];
+  const commentParts = jsDocs
     .map((entry) => {
-      if ("comment" in entry && entry.comment) return entry.comment.toString();
+      // Handle JSDoc comment nodes
+      if (entry.kind === ts.SyntaxKind.JSDoc && entry.comment) {
+        if (typeof entry.comment === "string") return entry.comment;
+        if (Array.isArray(entry.comment)) {
+          return entry.comment.map(part => part.text || "").join("");
+        }
+      }
+      if ("comment" in entry && entry.comment) {
+        if (typeof entry.comment === "string") return entry.comment;
+        return String(entry.comment);
+      }
       if ("text" in entry && entry.text) return ts.displayPartsToString(entry.text);
       return "";
     })
     .filter(Boolean);
+
   const combined = commentParts.join(" ").trim();
   return combined || "No description provided.";
 }
@@ -52,7 +112,7 @@ function getJsDoc(node) {
 function extractMembers(memberNodes, sourceFile) {
   return memberNodes.map((member) => {
     const name = member.name ? member.name.getText(sourceFile) : "(anonymous)";
-    const description = getJsDoc(member);
+    const description = getJsDoc(member, sourceFile);
     let signature = "";
 
     if (ts.isMethodDeclaration(member) || ts.isMethodSignature(member) || ts.isConstructorDeclaration(member)) {
@@ -76,7 +136,7 @@ function extractMembers(memberNodes, sourceFile) {
 function describeDeclaration(node, sourceFile) {
   const common = {
     name: node.name ? node.name.getText(sourceFile) : "(default)",
-    description: getJsDoc(node),
+    description: getJsDoc(node, sourceFile),
   };
 
   if (
@@ -116,7 +176,7 @@ function describeDeclaration(node, sourceFile) {
   if (ts.isEnumDeclaration(node)) {
     const members = node.members.map((member) => ({
       name: member.name.getText(sourceFile),
-      description: getJsDoc(member),
+      description: getJsDoc(member, sourceFile),
     }));
     return { ...common, kind: "Enum", members };
   }
@@ -124,7 +184,7 @@ function describeDeclaration(node, sourceFile) {
   if (ts.isVariableStatement(node)) {
     const declarations = node.declarationList.declarations.map((decl) => {
       const name = decl.name.getText(sourceFile);
-      const description = getJsDoc(decl);
+      const description = getJsDoc(decl, sourceFile);
       const initializer = decl.initializer;
       let kind = "Variable";
       let signature = formatType(decl.type, sourceFile);

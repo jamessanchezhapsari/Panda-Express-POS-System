@@ -241,16 +241,17 @@ export function OrdersTab({
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "In Progress":
+    const statusLower = status?.toLowerCase();
+    switch (statusLower) {
+      case "in progress":
         return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">In Progress</Badge>;
-      case "Completed":
+      case "completed":
         return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Completed</Badge>;
-      case "Cancelled":
+      case "cancelled":
         return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">Cancelled</Badge>;
-      case "Refunded":
+      case "refunded":
         return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">Refunded</Badge>;
-      case "Partially Refunded":
+      case "partially refunded":
         return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">Partial Refund</Badge>;
       default:
         return <Badge>{status}</Badge>;
@@ -258,7 +259,10 @@ export function OrdersTab({
   };
 
   // Can cancel & refund for In Progress orders, or just refund for Completed
-  const canCancelRefund = (status: string) => status === "In Progress" || status === "Completed";
+  const canCancelRefund = (status: string) => {
+    const statusLower = status?.toLowerCase();
+    return statusLower === "in progress" || statusLower === "completed";
+  };
 
   const handleDeleteOrder = (orderId: string) => {
     setOrderToDelete(orderId);
@@ -466,6 +470,7 @@ export function OrdersTab({
         onEdit={handleEditOrder}
         onDelete={handleDeleteOrder}
         userRole={userRole}
+        onRefresh={searchActive ? handleSearch : onFetchRecentOrders}
       />
 
       {/* Cancel & Refund Dialog */}

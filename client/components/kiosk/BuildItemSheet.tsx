@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Combo builder sheet for kiosk ordering.
+ * Allows users to select sides and entrees for combo meals.
+ * @module components/kiosk/BuildItemSheet
+ */
+
 import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { ItemCard } from "./ItemCard";

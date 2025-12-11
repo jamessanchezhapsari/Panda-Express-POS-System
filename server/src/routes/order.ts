@@ -686,6 +686,48 @@ router.get("/unfinished", async (req, res) => {
 });
 
 /**
+ * GET /api/order/lastcompleted
+ * Retrieves the most recently completed order for kitchen undo functionality.
+ *
+ * @route GET /lastcompleted
+ * @returns {Object} 200 - Most recent completed order.
+ * @returns {Object} 404 - No completed orders found.
+ * @returns {Object} 500 - Failed to fetch order.
+ */
+router.get("/lastcompleted", async (req, res) => {
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [ORDER] Get last completed order`);
+
+  try {
+    console.log(`  Querying database...`);
+    const result = await pool.query<any>(
+      `SELECT o.*, c.full_name as customer_name
+       FROM "order" o
+       LEFT JOIN app_user2 c ON o.customer_id = c.user_id
+       WHERE LOWER(o.order_status) = 'completed'
+       ORDER BY o.order_timestamp DESC
+       LIMIT 1`
+    );
+
+    console.log(`  [OK] Query successful`);
+
+    if (result.rows.length === 0) {
+      console.log(`  [WARN] No completed orders found`);
+      return res.status(404).json({ error: "No completed orders found" });
+    }
+
+    const order = result.rows[0];
+    console.log(`  Order found: ${order.id}`);
+
+    res.json(order);
+  } catch (error) {
+    console.error(`  [ERROR] Error fetching last completed order:`, error);
+    console.error(`  Stack:`, error instanceof Error ? error.stack : "N/A");
+    res.status(500).json({ error: "Failed to fetch last completed order" });
+  }
+});
+
+/**
  * GET /api/order/recent/:limit
  * Retrieves the most recent orders up to the specified limit.
  *

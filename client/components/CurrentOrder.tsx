@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Current order sidebar component for cashier POS.
+ * Displays cart items with editing, quantity controls, and checkout.
+ * @module components/CurrentOrder
+ */
+
 import { ScrollArea } from "./ui/scroll-area";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
@@ -10,24 +16,51 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { translatePage } from "../utils/translate";
 import { isPremiumItem } from "@/utils/premiumCalculations";
 
+/**
+ * Cart item with product and optional combo selections.
+ * @interface CartItem
+ */
 interface CartItem {
+  /** Product in the cart. */
   product: Product;
+  /** Quantity of this item. */
   quantity: number;
+  /** Combo selections if this is a combo. */
   comboSelections?: ComboSelection;
 }
 
+/**
+ * Props for the CurrentOrder component.
+ * @interface CurrentOrderProps
+ */
 interface CurrentOrderProps {
+  /** Items currently in the order. */
   items: CartItem[];
+  /** Handler to remove an item. */
   onRemoveItem: (productId: string) => void;
+  /** Handler to proceed to checkout. */
   onCheckout: () => void;
+  /** Handler to clear all items. */
   onClearOrder: () => void;
+  /** Handler to edit a combo item. */
   onEditCombo?: (index: number) => void;
+  /** Handler to update item quantity. */
   onUpdateQuantity?: (index: number, newQuantity: number) => void;
-  entrees?: Product[]; // Add entrees list to determine premium status
+  /** All entrees for premium determination. */
+  entrees?: Product[];
+  /** Whether editing an existing order. */
   isEditingOrder?: boolean;
+  /** Handler to save order edits. */
   onUpdateOrder?: () => void;
 }
 
+/**
+ * Current order sidebar displaying cart items.
+ * Shows items with quantity controls, prices, and checkout button.
+ *
+ * @param {CurrentOrderProps} props - Component props.
+ * @returns {JSX.Element} The current order sidebar.
+ */
 export function CurrentOrder({ items, onRemoveItem, onCheckout, onClearOrder, onEditCombo, onUpdateQuantity, entrees = [], isEditingOrder = false, onUpdateOrder }: CurrentOrderProps) {
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);

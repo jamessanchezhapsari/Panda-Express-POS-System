@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Kiosk ordering flow manager component.
+ * Manages the complete self-service ordering experience including menu browsing,
+ * combo building, cart management, checkout, and order completion.
+ * @module pages/KioskFlowManager
+ */
+
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { KioskMenuPage } from "./KioskMenuPage";
@@ -25,20 +32,28 @@ import { calculateComboPrice } from "@/utils/premiumCalculations";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 
+/** Base URL for API requests. */
 const BASE = API_BASE_URL;
 
-// Stable reference for event listener cleanup
+/** Stable reference for event listener cleanup. */
 let handleInteractionCallback: ((event: Event) => void) | null = null;
 
 /**
- * Props for the kiosk flow manager page.
+ * Props for the KioskFlowManager component.
+ * @interface KioskFlowManagerProps
  */
 interface KioskFlowManagerProps {
   /** Callback invoked when the user navigates back to the gateway screen. */
   onBackToGateway: () => void;
 }
 
+/**
+ * Available combo types for ordering.
+ * @typedef {('bowl'|'plate'|'bigger-plate'|'family-meal'|null)} ComboType
+ */
 type ComboType = "bowl" | "plate" | "bigger-plate" | "family-meal" | null;
+
+/** Categories available for quick add items. */
 const QUICK_ADD_CATEGORIES: QuickAddCategory[] = [
   "sides",
   "appetizers",
@@ -46,7 +61,7 @@ const QUICK_ADD_CATEGORIES: QuickAddCategory[] = [
   "entrees",
 ];
 
-// Combo base products for cart (will be populated from API on mount)
+/** Default combo products for cart display. Populated from API on mount. */
 const defaultComboProducts: Record<string, Product> = {
   bowl: {
     id: "combo1",
@@ -82,6 +97,7 @@ const defaultComboProducts: Record<string, Product> = {
   },
 };
 
+/** Display titles and subtitles for quick add category sheets. */
 const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: string }> = {
   sides: {
     title: "Sides",
@@ -101,7 +117,7 @@ const quickAddDescriptions: Record<QuickAddCategory, { title: string; subtitle: 
   },
 };
 
-// Translation dictionary for toast messages
+/** Translation dictionary for toast messages by language. */
 const toastTranslations: Record<string, Record<string, string>> = {
   "Category coming soon!": { es: "¡Categoría próximamente!", fr: "Catégorie bientôt!", zh: "类别即将推出！" },
   "Added to cart!": { es: "¡Agregado al carrito!", fr: "Ajouté au panier!", zh: "已添加到购物车！" },
@@ -110,8 +126,15 @@ const toastTranslations: Record<string, Record<string, string>> = {
   "Processing order...": { es: "Procesando pedido...", fr: "Commande en cours...", zh: "正在处理订单..." }
 };
 
+/** Duration in milliseconds before showing inactivity warning. */
 const LOGIN_IDLE_DURATION_MS = 90_000;
 
+/**
+ * Translates a dynamic string to the target language.
+ * @param {string} text - The text to translate.
+ * @param {string} lang - Target language code.
+ * @returns {string} Translated text or original if not found.
+ */
 function translateDynamicString(text: string, lang: string): string {
   if (lang === "en") return text;
   return toastTranslations[text]?.[lang] || text;
@@ -126,6 +149,14 @@ interface SeasonalNavigationState {
   quickAddCategory?: QuickAddCategory;
 }
 
+/**
+ * Kiosk flow manager component handling the complete ordering experience.
+ * Manages state for combo building, cart, checkout, and order submission.
+ * Includes inactivity detection, multi-language support, and accessibility features.
+ *
+ * @param {KioskFlowManagerProps} props - Component props.
+ * @returns {JSX.Element} The kiosk ordering flow interface.
+ */
 export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const location = useLocation();
   const [cart, setCart] = useState<CartItem[]>([]);

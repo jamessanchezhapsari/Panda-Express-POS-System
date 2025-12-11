@@ -136,16 +136,28 @@ export interface Employee {
   name: string;
   /** Job title or role. */
   role: string;
-  password: string;
+  /** 6-digit numeric PIN for login. */
+  pin: string;
 }
 
+/**
+ * Kiosk device configuration and status.
+ * @interface Kiosk
+ */
 export interface Kiosk {
+  /** Unique identifier for the kiosk. */
   id: number;
+  /** Display name for the kiosk. */
   name: string;
+  /** Physical location description. */
   location: string | null;
+  /** Current operational status. */
   status: "active" | "locked" | "maintenance" | "offline";
+  /** ISO timestamp of last heartbeat. */
   last_ping: string;
+  /** ISO timestamp when kiosk was created. */
   created_at: string;
+  /** ISO timestamp of last update. */
   updated_at: string;
 }
 
@@ -203,6 +215,12 @@ export interface TopItems {
   name: string;
   /** Quantity sold for the reporting period. */
   quantity: number;
+}
+
+export interface CashTotals {
+  id: number;
+  name: string;
+  total_cash_received: number;
 }
 
 /**

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Checkout sheet for kiosk order completion.
+ * Handles order type selection, payment method, and order submission.
+ * @module components/kiosk/CheckoutSheet
+ */
+
 import { useEffect, useState, useRef } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 import { Button } from "../ui/button";
@@ -15,6 +21,7 @@ import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { translatePage } from "@/utils/translate";
 
+/** Translation strings for checkout UI elements. */
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Checkout": { es: "Pagar", fr: "Passe la Commande", zh: "结账" },
   "Back": { es: "Atrás", fr: "Retour", zh: "返回" },
@@ -222,7 +229,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                                       (item.comboSelections as any).entrees?.map((e: any) => e.name) ?? [];
 
                                     // Check for Half & Half: Bowl/Plate/Bigger Plate with 2 different sides
-                                    const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) && 
+                                    const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) &&
                                       sides.length === 2 && new Set(sideNames).size === 2;
 
                                     const formatNames = (names: string[]) => {

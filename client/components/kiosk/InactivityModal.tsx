@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Inactivity timeout modal for kiosk sessions.
+ * Warns users before resetting the kiosk due to inactivity.
+ * @module components/kiosk/InactivityModal
+ */
+
 import { useEffect, useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Button } from "../ui/button";
@@ -8,12 +14,26 @@ import { translatePage } from "../../utils/translate";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 
+/**
+ * Props for the InactivityModal component.
+ * @interface InactivityModalProps
+ */
 interface InactivityModalProps {
+  /** Whether the modal is open. */
   open: boolean;
+  /** Handler when user interacts to stay. */
   onInteract: () => void;
+  /** Handler when countdown reaches zero. */
   onTimeout: () => void;
 }
 
+/**
+ * Inactivity warning modal with countdown timer.
+ * Resets the kiosk if user doesn't respond.
+ *
+ * @param {InactivityModalProps} props - Component props.
+ * @returns {JSX.Element} The inactivity modal.
+ */
 export function InactivityModal({ open, onInteract, onTimeout }: InactivityModalProps) {
   const [countdown, setCountdown] = useState(60);
   const { currentLang } = useLanguage();

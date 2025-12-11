@@ -3,7 +3,6 @@ import datetime
 import argparse
 import psycopg2
 import os
-import bcrypt
 from faker import Faker
 from zoneinfo import ZoneInfo
 
@@ -132,36 +131,45 @@ def generate_sql_files():
 
     # Store employee credentials for demo purposes
     employee_credentials = []
+    used_pins = set()  # Track used PINs to ensure uniqueness
 
-    # Generate employees with limited roles (now includes passwords)
+    def generate_unique_pin():
+        """Generate a unique 6-digit PIN."""
+        while True:
+            pin = f"{random.randint(0, 999999):06d}"
+            if pin not in used_pins:
+                used_pins.add(pin)
+                return pin
+
+    # Generate employees with limited roles (now uses 6-digit PINs)
     # Add the special admin employee FIRST - will get ID 1
-    admin_password = "admin"
-    admin_password_hash = bcrypt.hashpw(admin_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-    employees.append(f"INSERT INTO employee (name, role, password) "
-                     f"VALUES ('admin', 'admin', '{admin_password_hash}');")
+    admin_pin = "000000"
+    used_pins.add(admin_pin)
+    employees.append(f"INSERT INTO employee (name, role, pin) "
+                     f"VALUES ('admin', 'admin', '{admin_pin}');")
     employee_credentials.append({
         'id': 1,
         'name': 'admin',
         'role': 'admin',
-        'password': admin_password
+        'pin': admin_pin
     })
 
     # Add fixed demo employees with guaranteed roles (IDs 2, 3, 4)
     demo_employees = [
-        (2, "Demo Manager", "manager", "pass2"),
-        (3, "Demo Cashier", "cashier", "pass3"),
-        (4, "Demo Cook", "cook", "pass4"),
+        (2, "Demo Manager", "manager", "111111"),
+        (3, "Demo Cashier", "cashier", "222222"),
+        (4, "Demo Cook", "cook", "333333"),
     ]
-    for emp_id, name, role, password in demo_employees:
-        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    for emp_id, name, role, pin in demo_employees:
+        used_pins.add(pin)
         employees.append(
-            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
+            f"INSERT INTO employee (name, role, pin) VALUES ('{name}', '{role}', '{pin}');"
         )
         employee_credentials.append({
             'id': emp_id,
             'name': name,
             'role': role,
-            'password': password
+            'pin': pin
         })
 
     # Generate random employees (IDs 5 through NUM_EMPLOYEES + 4)
@@ -170,17 +178,18 @@ def generate_sql_files():
         role = random.choice(roles)
         name = fake.name().replace("'", "''")  # Escape quotes for SQL
         emp_id = i + 5  # IDs start at 5 (1=admin, 2-4=demo employees)
-        password = f"pass{emp_id}"  # Password matches employee ID
-        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        pin = generate_unique_pin()
         employees.append(
-            f"INSERT INTO employee (name, role, password) VALUES ('{name}', '{role}', '{password_hash}');"
+            f"INSERT INTO employee (name, role, pin) VALUES ('{name}', '{role}', '{pin}');"
         )
         employee_credentials.append({
             'id': emp_id,
             'name': name.replace("''", "'"),  # Unescape for display
             'role': role,
-            'password': password
-        })    # Menu Items - Sequential IDs starting from 1
+            'pin': pin
+        })
+
+    # Menu Items - Sequential IDs starting from 1
     menu_item_ids = {}
     premium_items = set()  # Track which items are premium
 
@@ -649,7 +658,7 @@ CREATE TABLE IF NOT EXISTS employee (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     role VARCHAR(50),
-    password VARCHAR(100) NOT NULL,
+    pin VARCHAR(6) NOT NULL UNIQUE,
     active BOOLEAN NOT NULL DEFAULT TRUE
 );
 """,
@@ -820,13 +829,13 @@ CREATE TABLE IF NOT EXISTS kitchen_status (
         f.write("=" * 80 + "\n")
         f.write("EMPLOYEE CREDENTIALS FOR DEMO\n")
         f.write("=" * 80 + "\n\n")
-        f.write(f"{'ID':<5} {'Name':<25} {'Role':<15} {'Password':<20}\n")
+        f.write(f"{'ID':<5} {'Name':<25} {'Role':<15} {'PIN':<10}\n")
         f.write("-" * 80 + "\n")
         for cred in employee_credentials:
-            f.write(f"{cred['id']:<5} {cred['name']:<25} {cred['role']:<15} {cred['password']:<20}\n")
+            f.write(f"{cred['id']:<5} {cred['name']:<25} {cred['role']:<15} {cred['pin']:<10}\n")
         f.write("\n" + "=" * 80 + "\n")
-        f.write("Note: Passwords are stored as bcrypt hashes in the database.\n")
-        f.write("This file contains the plain-text passwords for demo purposes only.\n")
+        f.write("Note: PINs are stored as plain 6-digit codes in the database.\n")
+        f.write("Each PIN must be unique across all employees.\n")
         f.write("=" * 80 + "\n")
 
     print(f"SQL files generated in '{output_dir}/' directory!")

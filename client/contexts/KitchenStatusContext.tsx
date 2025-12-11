@@ -1,27 +1,60 @@
+/**
+ * @fileoverview Kitchen display status context provider.
+ * Monitors kitchen display lock state via WebSocket and displays blocking overlays.
+ * @module contexts/KitchenStatusContext
+ */
+
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react";
 import { API_BASE_URL, API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 import { AlertTriangle, Lock, Wrench, WifiOff } from "lucide-react";
 
+/**
+ * Possible kitchen display status values.
+ * @typedef {('active'|'locked'|'maintenance'|'offline')} KitchenStatus
+ */
 type KitchenStatus = "active" | "locked" | "maintenance" | "offline";
 
+/**
+ * Kitchen status data from the API.
+ * @interface KitchenStatusData
+ */
 interface KitchenStatusData {
+  /** Unique status record ID. */
   id: number;
+  /** Current operational status. */
   status: KitchenStatus;
+  /** ISO timestamp of last heartbeat. */
   last_ping: string | null;
+  /** ISO timestamp when record was created. */
   created_at: string;
+  /** ISO timestamp of last update. */
   updated_at: string;
 }
 
+/**
+ * Kitchen status context value shape.
+ * @interface KitchenStatusContextType
+ */
 interface KitchenStatusContextType {
+  /** Current kitchen display status. */
   status: KitchenStatus;
+  /** Whether status is being fetched. */
   isLoading: boolean;
+  /** Error message if status check failed. */
   error: string | null;
+  /** Function to manually refresh status. */
   checkStatus: () => Promise<void>;
 }
 
 const KitchenStatusContext = createContext<KitchenStatusContextType | null>(null);
 
+/**
+ * Hook to access the kitchen status context.
+ * Must be used within a KitchenStatusProvider.
+ * @returns {KitchenStatusContextType} Kitchen status data and checkStatus function.
+ * @throws {Error} If used outside of KitchenStatusProvider.
+ */
 export function useKitchenStatus() {
   const context = useContext(KitchenStatusContext);
   if (!context) {
@@ -30,10 +63,23 @@ export function useKitchenStatus() {
   return context;
 }
 
+/**
+ * Props for the KitchenStatusProvider component.
+ * @interface KitchenStatusProviderProps
+ */
 interface KitchenStatusProviderProps {
+  /** Child components to wrap. */
   children: ReactNode;
 }
 
+/**
+ * Provider component that monitors kitchen display status in real-time.
+ * Uses WebSocket for live updates and HTTP heartbeat as fallback.
+ * Displays a blocking overlay when the kitchen is locked or in maintenance.
+ *
+ * @param {KitchenStatusProviderProps} props - Component props.
+ * @returns {JSX.Element} The provider wrapper with blocking overlay if needed.
+ */
 export function KitchenStatusProvider({ children }: KitchenStatusProviderProps) {
   const [status, setStatus] = useState<KitchenStatus>("active");
   const [isLoading, setIsLoading] = useState(true);
@@ -181,10 +227,21 @@ export function KitchenStatusProvider({ children }: KitchenStatusProviderProps) 
   );
 }
 
+/**
+ * Props for the KitchenBlockedOverlay component.
+ * @interface KitchenBlockedOverlayProps
+ */
 interface KitchenBlockedOverlayProps {
+  /** Current blocking status to display. */
   status: KitchenStatus;
 }
 
+/**
+ * Full-screen blocking overlay displayed when kitchen display is unavailable.
+ * Shows status-specific icon, title, and message.
+ * @param {KitchenBlockedOverlayProps} props - Component props.
+ * @returns {JSX.Element} The blocking overlay UI.
+ */
 function KitchenBlockedOverlay({ status }: KitchenBlockedOverlayProps) {
   const statusConfig: Record<Exclude<KitchenStatus, "active">, { icon: React.ReactNode; title: string; message: string; bgColor: string }> = {
     locked: {

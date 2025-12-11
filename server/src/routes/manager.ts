@@ -20,7 +20,6 @@ import {
 } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
 import { broadcastEmployeeUpdate, broadcastInventoryUpdate } from "../ws.js";
-import bcrypt from "bcrypt";
 
 const router = express.Router();
 
@@ -281,6 +280,47 @@ router.get("/zreport/", async (req, res) => {
   }
 });
 
+
+// List Cash Order Total per employee for their shift
+router.get("/cashtotals/", async (req, res) => {
+
+  const timestamp = new Date().toISOString();
+  console.log(`\n[${timestamp}] [MANAGER] Get Cash Totals`);
+
+  try {
+    console.log(`  Querying hourly sales for current day...`);
+    const result = await pool.query<XReport>(
+      `SELECT
+          e.id AS id,
+          e.name AS name,
+          SUM(p.amount) AS total_cash_received
+      FROM payment p
+      INNER JOIN "order" o
+          ON p.order_id = o.id
+      INNER JOIN employee e
+          ON o.employee_id = e.id
+      WHERE p.payment_type = 'cash'
+        AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') = DATE(CURRENT_TIMESTAMP AT TIME ZONE 'America/Chicago')
+        AND e.id IS NOT NULL
+      GROUP BY e.id
+      ORDER BY e.id ASC;`
+    );
+
+    console.log(`  [OK] Query successful`);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error(`  [ERROR] Error fetching cash totals:`, err);
+    console.error(`  Stack:`, err instanceof Error ? err.stack : "N/A");
+    res.status(500).json({ error: "Failed to cash totals" });
+  }
+
+
+});
+
+
+
+// List Restock History
 /**
  * GET /api/manager/restockhistory
  * Retrieves complete restock history with item names.
@@ -410,16 +450,16 @@ router.get("/employees/:id", async (req, res) => {
 
 /**
  * PUT /api/manager/employee/:id
- * Updates an employee's information. Password is optional.
+ * Updates an employee's information. PIN is optional.
  *
  * @route PUT /employee/:id
  * @param {string} req.params.id - Employee ID.
  * @param {Object} req.body - Update data.
  * @param {string} req.body.name - Employee name.
  * @param {string} req.body.role - Employee role.
- * @param {string} [req.body.password] - New password (optional).
+ * @param {string} [req.body.pin] - New 6-digit PIN (optional).
  * @returns {Object} 200 - Updated employee.
- * @returns {Object} 400 - Missing name or role.
+ * @returns {Object} 400 - Missing name or role, invalid PIN, or PIN in use.
  * @returns {Object} 404 - Employee not found.
  * @returns {Object} 500 - Failed to update.
  */
@@ -429,7 +469,7 @@ router.put("/employee/:id", async (req, res) => {
 
   try {
     const { id } = req.params;
-    const { name, role, password } = req.body;
+    const { name, role, pin } = req.body;
 
     // Check if employee exists
     const existing = await pool.query(
@@ -448,29 +488,38 @@ router.put("/employee/:id", async (req, res) => {
     console.log(`  Updating employee ${id}`);
     console.log(`  New name: ${name}`);
     console.log(`  New role: ${role}`);
-    console.log(`  New password? ${password ? "Yes" : "No"}`);
-
-    // If password was provided, hash it. Otherwise keep old password.
-    let hashedPassword: string | null = null;
-
-    if (password && password.trim() !== "") {
-      hashedPassword = await bcrypt.hash(password, 12);
-    }
+    console.log(`  New PIN? ${pin ? "Yes" : "No"}`);
 
     let query;
     let params;
 
-    if (hashedPassword) {
-      // update name, role, *and* password
+    if (pin && pin.trim() !== "") {
+      // Validate PIN format
+      if (!/^\d{6}$/.test(pin)) {
+        console.log(`  [FAIL] Invalid PIN format`);
+        return res.status(400).json({ error: "PIN must be exactly 6 digits" });
+      }
+
+      // Check if PIN is already in use by another employee
+      const existingPin = await pool.query(
+        "SELECT id FROM employee WHERE pin = $1 AND id != $2 AND active = TRUE",
+        [pin, id]
+      );
+      if (existingPin.rows.length > 0) {
+        console.log(`  [FAIL] PIN already in use`);
+        return res.status(400).json({ error: "PIN is already in use by another employee" });
+      }
+
+      // update name, role, *and* pin
       query = `
         UPDATE employee
-        SET name = $1, role = $2, password = $3
+        SET name = $1, role = $2, pin = $3
         WHERE id = $4
         RETURNING *;
       `;
-      params = [name, role, hashedPassword, id];
+      params = [name, role, pin, id];
     } else {
-      // update name + role only bc no new password provided
+      // update name + role only bc no new pin provided
       query = `
         UPDATE employee
         SET name = $1, role = $2
@@ -864,14 +913,15 @@ router.patch("/inventory/:id/availability", async (req, res) => {
 
 /**
  * POST /api/manager/employee/insert
- * Creates a new employee with hashed password.
+ * Creates a new employee with a 6-digit PIN.
  *
  * @route POST /employee/insert
  * @param {Object} req.body - Employee data.
  * @param {string} req.body.name - Employee name.
  * @param {string} req.body.role - Employee role.
- * @param {string} req.body.password - Employee password (will be hashed).
+ * @param {string} req.body.pin - 6-digit numeric PIN.
  * @returns {Object} 200 - Created employee.
+ * @returns {Object} 400 - Invalid PIN format or PIN already in use.
  * @returns {Object} 500 - Failed to create employee.
  */
 router.post("/employee/insert", async (req, res) => {
@@ -879,15 +929,28 @@ router.post("/employee/insert", async (req, res) => {
   console.log(`\n[${timestamp}] [MANAGER] Insert new employee`);
 
   try {
-    const { name, role, password } = req.body;
+    const { name, role, pin } = req.body;
 
-    console.log(`  Hashing password...`);
-    const hashedPassword = await bcrypt.hash(password, 12);
+    // Validate PIN format
+    if (!pin || !/^\d{6}$/.test(pin)) {
+      console.log(`  [FAIL] Invalid PIN format`);
+      return res.status(400).json({ error: "PIN must be exactly 6 digits" });
+    }
 
-    console.log(`  Updating database...`);
+    // Check if PIN is already in use
+    const existingPin = await pool.query(
+      "SELECT id FROM employee WHERE pin = $1 AND active = TRUE",
+      [pin]
+    );
+    if (existingPin.rows.length > 0) {
+      console.log(`  [FAIL] PIN already in use`);
+      return res.status(400).json({ error: "PIN is already in use by another employee" });
+    }
+
+    console.log(`  Inserting employee with PIN...`);
     const result = await pool.query<Employee>(
-      "INSERT INTO employee (name, role, password) VALUES ($1, $2, $3) RETURNING *",
-      [name, role, hashedPassword]
+      "INSERT INTO employee (name, role, pin) VALUES ($1, $2, $3) RETURNING *",
+      [name, role, pin]
     );
 
     // Broadcast employee update to all connected clients

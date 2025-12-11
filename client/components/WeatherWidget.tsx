@@ -1,13 +1,33 @@
+/**
+ * @fileoverview Weather widget component displaying current conditions.
+ * Fetches weather from API and displays temperature with icon.
+ * @module components/WeatherWidget
+ */
+
 import { useEffect, useState } from "react";
 import { Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from 'lucide-react';
 import { API_BASE_URL, API_ENDPOINTS } from '../config';
 
+/**
+ * Weather data from the API.
+ * @interface WeatherData
+ */
 interface WeatherData {
+  /** Current temperature. */
   temperature: number;
+  /** Weather condition code. */
   weathercode: number;
+  /** Location display name. */
   location: string;
 }
 
+/**
+ * Renders the appropriate weather icon based on weather code.
+ * @param {Object} props - Component props.
+ * @param {number} props.code - Weather condition code.
+ * @param {boolean} [props.compact] - Whether to render in compact mode.
+ * @returns {JSX.Element} The weather icon.
+ */
 const WeatherIcon = ({ code, compact }: { code: number; compact?: boolean }) => {
   const baseClass = compact ? "w-6 h-6" : "w-16 h-16";
   switch (code) {

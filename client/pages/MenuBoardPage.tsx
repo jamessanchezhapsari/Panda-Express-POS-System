@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu board display page for digital signage.
+ * Shows menu items, combos, and seasonal promotions.
+ * @module pages/MenuBoardPage
+ */
+
 import pandaLogo from "../assets/panda-logo.svg";
 import bowlIcon from "../assets/bowl.png";
 import plateIcon from "../assets/plate.png";
@@ -7,24 +13,50 @@ import { useState, useEffect } from "react";
 import { API_ENDPOINTS } from "@/config";
 import { authFetch } from "@/utils/authFetch";
 
+/**
+ * Seasonal/limited time menu item.
+ * @interface SeasonalItem
+ */
 interface SeasonalItem {
+  /** Item ID. */
   id: number;
+  /** Display name. */
   name: string;
+  /** Item category. */
   category: string;
+  /** Item price. */
   price: number;
+  /** Whether this is a seasonal item. */
   is_seasonal: boolean;
+  /** Optional image URL. */
   image_url?: string;
 }
 
+/**
+ * Regular menu item for board display.
+ * @interface MenuItem
+ */
 interface MenuItem {
+  /** Item ID. */
   id: number;
+  /** Display name. */
   name: string;
+  /** Item category. */
   category: string;
+  /** Item price. */
   price: number;
+  /** Optional image URL. */
   image_url?: string;
+  /** Whether item is available. */
   availability: boolean;
 }
 
+/**
+ * Menu board page for digital signage display.
+ * Auto-rotates seasonal items and shows full menu.
+ *
+ * @returns {JSX.Element} The menu board display.
+ */
 export function MenuBoardPage() {
   const [seasonalItems, setSeasonalItems] = useState<SeasonalItem[]>([]);
   const [currentSeasonalIndex, setCurrentSeasonalIndex] = useState(0);
