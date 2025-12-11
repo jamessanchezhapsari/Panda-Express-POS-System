@@ -4,9 +4,13 @@
  * @module pages/DocsPage
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 
 /**
  * Member of a class, interface, or type.
@@ -265,11 +269,30 @@ function DeclarationCard({ decl, filePath }: { decl: Declaration; filePath: stri
  * @returns {JSX.Element} The file section UI.
  */
 function FileSection({ file, scopeId }: { file: FileDoc; scopeId: string }) {
+  const fileSummary =
+    file.declarations.find((d) => d.description && d.description !== "No description provided.")?.description || null;
+
+  const handleCopyPath = () => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(file.filePath).catch(() => {});
+    }
+  };
+
   return (
     <section id={anchorId(scopeId, file.filePath)} className="bg-white border border-gray-200 rounded-lg p-5 scroll-mt-6">
       <h3 className="text-sm font-medium text-gray-900 pb-3 border-b border-gray-100 break-all">
         {file.filePath}
       </h3>
+      <div className="flex items-start justify-between gap-3 py-3">
+        <div className="text-sm text-gray-600">
+          {fileSummary ? fileSummary : "No file-level summary available."}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button size="sm" variant="outline" className="h-8 px-2 text-xs" onClick={handleCopyPath}>
+            Copy path
+          </Button>
+        </div>
+      </div>
       {file.declarations.length === 0 ? (
         <p className="py-4 text-sm text-gray-400 italic">No top-level declarations detected.</p>
       ) : (
@@ -292,6 +315,9 @@ export function DocsPage() {
   const [data, setData] = useState<DocsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<string>("all");
+  const [hideUiPrimitives, setHideUiPrimitives] = useState(true);
 
   useEffect(() => {
     fetch("/docs/docs.json")
@@ -316,6 +342,44 @@ export function DocsPage() {
     }
   };
 
+  const filteredScopes = useMemo(() => {
+    if (!data) return [];
+
+    const term = search.trim().toLowerCase();
+
+    const matchesCategory = (filePath: string) => {
+      if (category === "all") return true;
+      const map: Record<string, string[]> = {
+        components: ["/components/"],
+        contexts: ["/contexts/"],
+        hooks: ["/hooks/"],
+        utils: ["/utils/", "/lib/"],
+        routes: ["/routes/"],
+        pages: ["/pages/"],
+        server: ["server/"],
+      };
+      const needles = map[category] || [];
+      return needles.some((n) => filePath.includes(n));
+    };
+
+    const isUiPrimitive = (filePath: string) => filePath.includes("components/ui/");
+
+    return data.scopes
+      .map((scope) => {
+        const files = scope.files.filter((file) => {
+          if (hideUiPrimitives && isUiPrimitive(file.filePath)) return false;
+          if (!matchesCategory(file.filePath)) return false;
+          if (!term) return true;
+
+          const inPath = file.filePath.toLowerCase().includes(term);
+          const inDecl = file.declarations.some((d) => d.name.toLowerCase().includes(term));
+          return inPath || inDecl;
+        });
+        return { ...scope, files };
+      })
+      .filter((scope) => scope.files.length > 0);
+  }, [data, search, category, hideUiPrimitives]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
@@ -335,6 +399,16 @@ export function DocsPage() {
     );
   }
 
+  const glossary = [
+    { term: "Kiosk", desc: "Self-service ordering flow and UI." },
+    { term: "POS/Cashier", desc: "Employee-facing ordering and payments." },
+    { term: "Rewards", desc: "Customer loyalty (points, rewards sheets)." },
+    { term: "TTS", desc: "Text-to-Speech accessibility support." },
+    { term: "Contexts", desc: "React providers for app-wide state." },
+    { term: "Hooks", desc: "Shared behavior like TTS buttons, keyboard nav." },
+    { term: "Server Routes", desc: "Express endpoints under server/src/routes." },
+  ];
+
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
@@ -347,18 +421,59 @@ export function DocsPage() {
         </div>
         <ScrollArea className="h-[calc(100vh-80px)]">
           <div className="p-4 space-y-6">
+            <div className="space-y-3">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search files or symbols..."
+                className="h-9 text-sm"
+              />
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="h-9 text-sm">
+                  <SelectValue placeholder="Filter category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  <SelectItem value="components">Components</SelectItem>
+                  <SelectItem value="contexts">Contexts</SelectItem>
+                  <SelectItem value="hooks">Hooks</SelectItem>
+                  <SelectItem value="utils">Utils</SelectItem>
+                  <SelectItem value="pages">Pages</SelectItem>
+                  <SelectItem value="routes">Routes</SelectItem>
+                  <SelectItem value="server">Server</SelectItem>
+                </SelectContent>
+              </Select>
+              <label className="flex items-center gap-2 text-xs text-gray-600">
+                <Switch checked={hideUiPrimitives} onCheckedChange={setHideUiPrimitives} />
+                Hide UI primitives (shadcn)
+              </label>
+            </div>
+
             {data.scopes.map((scope) => (
               <div key={scope.id}>
                 <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-2">
                   {scope.name}
                 </h2>
                 <NavTree
-                  nodes={buildNavTree(scope.files)}
+                  nodes={buildNavTree(
+                    (filteredScopes.find((s) => s.id === scope.id)?.files ?? [])
+                  )}
                   scopeId={scope.id}
                   onNavigate={handleNavigate}
                 />
               </div>
             ))}
+
+            <div className="border-t pt-4 space-y-2">
+              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-2">Glossary</h3>
+              <div className="space-y-2 text-xs text-gray-600">
+                {glossary.map((g) => (
+                  <div key={g.term} className="px-2">
+                    <span className="font-semibold text-gray-800">{g.term}:</span> {g.desc}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </ScrollArea>
       </aside>
@@ -367,7 +482,17 @@ export function DocsPage() {
       <main className="flex-1 min-w-0">
         <ScrollArea className="h-screen">
           <div className="max-w-4xl mx-auto p-8 space-y-10">
-            {data.scopes.map((scope) => (
+            <section className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-gray-900 mb-3">Getting started</h2>
+              <ul className="list-disc list-inside text-sm text-gray-700 space-y-2">
+                <li>Run the app: <code className="bg-gray-100 px-1 py-0.5 rounded font-mono text-xs">npm install</code>, then <code className="bg-gray-100 px-1 py-0.5 rounded font-mono text-xs">npm run dev</code> (client) and <code className="bg-gray-100 px-1 py-0.5 rounded font-mono text-xs">npm run dev</code> (server).</li>
+                <li>Start reading: <span className="font-medium">client/pages/App.tsx</span> for routing, <span className="font-medium">contexts</span> for global state, <span className="font-medium">server/src/routes</span> for APIs.</li>
+                <li>Docs navigation: use search/filter on the left; “Hide UI primitives” removes shadcn boilerplate.</li>
+                <li>Need source? Click “Copy path” on any file and jump to it in your editor.</li>
+              </ul>
+            </section>
+
+            {filteredScopes.map((scope) => (
               <section key={scope.id}>
                 <h2 className="text-xl font-semibold text-gray-900 mb-4">{scope.name}</h2>
                 <div className="space-y-4">

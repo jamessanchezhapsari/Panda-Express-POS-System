@@ -260,7 +260,10 @@ r.post("/orders", async (req, res) => {
 
             // Deduct inventory for this menu item
             const ingredients = await client.query(
-              `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+              `SELECT mii.inventory_id, mii.quantity, inv.category AS inventory_category
+                 FROM menu_item_ingredient mii
+                 JOIN inventory inv ON inv.id = mii.inventory_id
+                WHERE mii.menu_item_id = $1`,
               [comboItem.menu_item_id]
             );
 
@@ -268,6 +271,13 @@ r.post("/orders", async (req, res) => {
             const portionMultiplier = comboItem.is_half_portion ? 0.5 : 1.0;
 
             for (const ing of ingredients.rows) {
+              if (itemType !== "drink" && ing.inventory_category === "drink") {
+                console.warn(
+                  `[Order] Skipping mismatched drink ingredient for menu_item ${comboItem.menu_item_id}: inventory ${ing.inventory_id}`
+                );
+                continue;
+              }
+
               const requiredQty =
                 parseFloat(ing.quantity) *
                 (comboItem.quantity || 1) *
@@ -300,7 +310,7 @@ r.post("/orders", async (req, res) => {
         console.log(`  Processing menu item ${item.menu_item_id}`);
 
         const priceRes = await client.query(
-          `select price from menu_item where id = $1`,
+          `select price, category from menu_item where id = $1`,
           [item.menu_item_id]
         );
 
@@ -309,6 +319,7 @@ r.post("/orders", async (req, res) => {
         }
 
         const unitPrice = Number(priceRes.rows[0].price);
+        const itemCategory = priceRes.rows[0].category;
         const qty = item.qty || 1;
         if (item.is_reward) {
           rewardLines += 1;
@@ -330,11 +341,21 @@ r.post("/orders", async (req, res) => {
 
         // Deduct inventory for individual menu item
         const ingredients = await client.query(
-          `SELECT inventory_id, quantity FROM menu_item_ingredient WHERE menu_item_id = $1`,
+          `SELECT mii.inventory_id, mii.quantity, inv.category AS inventory_category
+             FROM menu_item_ingredient mii
+             JOIN inventory inv ON inv.id = mii.inventory_id
+            WHERE mii.menu_item_id = $1`,
           [item.menu_item_id]
         );
 
         for (const ing of ingredients.rows) {
+          if (itemCategory !== "drink" && ing.inventory_category === "drink") {
+            console.warn(
+              `[Order] Skipping mismatched drink ingredient for menu_item ${item.menu_item_id}: inventory ${ing.inventory_id}`
+            );
+            continue;
+          }
+
           const requiredQty = parseFloat(ing.quantity) * qty;
 
           await client.query(

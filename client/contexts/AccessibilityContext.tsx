@@ -1,7 +1,14 @@
+/**
+ * @fileoverview Accessibility context for kiosk experiences.
+ * Persists and exposes high contrast, color-blind, text size, and keyboard nav preferences.
+ * @module contexts/AccessibilityContext
+ */
+
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 
 /**
  * Accessibility preferences tracked for kiosk experiences.
+ * @interface AccessibilityContextType
  */
 interface AccessibilityContextType {
   /** Enables high contrast colors. */
@@ -30,6 +37,13 @@ interface AccessibilityContextType {
 
 const AccessibilityContext = createContext<AccessibilityContextType | undefined>(undefined);
 
+/**
+ * Provider for kiosk accessibility preferences with localStorage persistence.
+ *
+ * @param {Object} props - Component props.
+ * @param {ReactNode} props.children - Child components to wrap.
+ * @returns {JSX.Element} Provider wrapper supplying accessibility settings.
+ */
 export function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [highContrast, setHighContrast] = useState(() => {
     const saved = localStorage.getItem("accessibility-high-contrast");
@@ -126,6 +140,12 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Hook to access the accessibility context.
+ *
+ * @returns {AccessibilityContextType} Accessibility preferences and setters.
+ * @throws If used outside AccessibilityProvider.
+ */
 export function useAccessibility() {
   const context = useContext(AccessibilityContext);
   if (context === undefined) {

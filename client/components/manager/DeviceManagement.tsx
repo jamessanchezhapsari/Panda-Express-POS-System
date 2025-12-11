@@ -236,7 +236,7 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
     <div className="space-y-4 pb-8">
       <Accordion type="multiple" defaultValue={[]} className="w-full">
         {/* Kiosks Section */}
-        <AccordionItem value="kiosks" className="border rounded-lg px-4 mb-4">
+        <AccordionItem value="kiosks" className="border rounded-lg px-4 mb-4 last:border-b">
           <AccordionTrigger className="hover:no-underline">
             <div className="flex items-center gap-3">
               <Monitor className="w-5 h-5 text-muted-foreground" />
@@ -254,7 +254,7 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
         </AccordionItem>
 
         {/* Kitchen Display Section */}
-        <AccordionItem value="kitchen" className="border rounded-lg px-4 mb-4">
+        <AccordionItem value="kitchen" className="border rounded-lg px-4 mb-4 last:border-b">
           <AccordionTrigger className="hover:no-underline">
             <div className="flex items-center gap-3">
               <ChefHat className="w-5 h-5 text-muted-foreground" />
@@ -272,7 +272,7 @@ export function DeviceManagement({ onError, onSuccess }: DeviceManagementProps) 
         </AccordionItem>
 
         {/* System Settings Section */}
-        <AccordionItem value="settings" className="border rounded-lg px-4 mb-2">
+        <AccordionItem value="settings" className="border rounded-lg px-4 mb-2 last:border-b">
           <AccordionTrigger className="hover:no-underline py-5">
             <div className="flex items-center gap-3">
               <Settings className="w-5 h-5 text-muted-foreground" />

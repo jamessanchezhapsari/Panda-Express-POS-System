@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Checkout dialog for cashier flow.
+ * Captures customer contact, order type, payment, and notes.
+ * @module components/CheckoutForm
+ */
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -64,6 +70,13 @@ export interface OrderDetails {
   orderType?: "dine-in" | "to-go";
 }
 
+/**
+ * Checkout dialog for cashier-assisted orders.
+ * Summarizes items, collects order metadata, and submits payment details.
+ *
+ * @param {CheckoutFormProps} props - Component props.
+ * @returns {JSX.Element} The checkout dialog UI.
+ */
 export function CheckoutForm({ open, onClose, items, onConfirm, processing = false }: CheckoutFormProps) {
   const [orderType, setOrderType] = useState<"dine-in" | "to-go" | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>("");

@@ -284,6 +284,7 @@ def generate_sql_files():
 
     # Inventory - Sequential IDs starting from 1 and reasonable reorder thresholds
     inventory_item_ids = {}
+    inventory_category_by_name: dict[str, str] = {}
 
     # Define reasonable reorder thresholds by category
     reorder_thresholds = {
@@ -302,6 +303,7 @@ def generate_sql_files():
 
     for i, (name, category, unit) in enumerate(INVENTORY_ITEMS, start=1):
         inventory_item_ids[name] = i
+        inventory_category_by_name[name] = category
 
         # Set reasonable reorder threshold based on category
         threshold = reorder_thresholds.get(category, 50)  # default to 50 if category not found
@@ -519,10 +521,16 @@ def generate_sql_files():
         for inv_name, qty, unit in MENU_ITEM_TO_INGREDIENTS[name]:
             # Find inventory_id from our generated random IDs
             if inv_name not in inventory_item_ids:
-                print(f"Inventory item '{inv_name}' not found for menu item '{name}'")
-                continue
+                raise ValueError(f"Inventory item '{inv_name}' not found for menu item '{name}'")
 
             iid = inventory_item_ids[inv_name]
+            inv_category = inventory_category_by_name.get(inv_name, "")
+
+            # Guard: prevent drink inventory from being linked to non-drink menu items
+            if category != "drink" and inv_category == "drink":
+                raise ValueError(
+                    f"Refusing to link drink inventory '{inv_name}' to non-drink menu item '{name}'"
+                )
 
             menu_item_ingredients.append(
                 f"INSERT INTO menu_item_ingredient (menu_item_id, inventory_id, quantity, unit) "

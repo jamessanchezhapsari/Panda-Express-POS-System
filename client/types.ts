@@ -221,9 +221,15 @@ export interface TopItems {
   quantity: number;
 }
 
+/**
+ * Aggregated cash totals grouped by employee.
+ */
 export interface CashTotals {
+  /** Employee identifier. */
   id: number;
+  /** Employee display name. */
   name: string;
+  /** Total cash received by the employee. */
   total_cash_received: number;
 }
 

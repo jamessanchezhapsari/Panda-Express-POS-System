@@ -1,6 +1,6 @@
 /**
  * @fileoverview Cashier login form component.
- * Provides employee ID and password authentication.
+ * Provides 6-digit PIN authentication for employees.
  * @module components/CashierLogin
  */
 
@@ -22,7 +22,7 @@ import {
  * @interface CashierLoginProps
  */
 interface CashierLoginProps {
-  /** Handler called on successful login. */
+  /** Handler called on successful login with user and token. */
   onLogin: (user: User, token?: string) => void;
 }
 

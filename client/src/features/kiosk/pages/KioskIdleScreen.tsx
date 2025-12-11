@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk idle screen with hero carousel and rewards entry.
+ * Handles language/accessibility controls, seasonal promos, and sign-in/register flows.
+ * @module features/kiosk/pages/KioskIdleScreen
+ */
+
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
 import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -25,6 +31,12 @@ declare global {
   }
 }
 
+/**
+ * Kiosk idle/home screen for the self-service flow.
+ * Shows rotating hero imagery, seasonal promotions, and entry points to ordering or rewards.
+ *
+ * @returns {JSX.Element} The kiosk idle experience.
+ */
 export function KioskIdleScreen() {
   const dishes = [
     {
@@ -120,30 +132,30 @@ export function KioskIdleScreen() {
 
   // TTS translations for seasonal features
   const ttsTranslations: Record<string, Record<string, string>> = {
-    "Yes, I'm Hungry!": { 
-      es: "¡Sí, tengo hambre!", 
-      fr: "Oui, j'ai faim!", 
-      zh: "是的，我饿了！" 
+    "Yes, I'm Hungry!": {
+      es: "¡Sí, tengo hambre!",
+      fr: "Oui, j'ai faim!",
+      zh: "是的，我饿了！"
     },
-    "Maybe Later": { 
-      es: "Quizás más tarde", 
-      fr: "Peut-être plus tard", 
-      zh: "稍后再说" 
+    "Maybe Later": {
+      es: "Quizás más tarde",
+      fr: "Peut-être plus tard",
+      zh: "稍后再说"
     },
-    "Add to a Bowl. 1 Side plus 1 Entree combo": { 
-      es: "Agregar a un Bowl. Combo de 1 acompañamiento más 1 entrada", 
-      fr: "Ajouter à un Bowl. 1 accompagnement plus 1 entrée", 
-      zh: "添加到碗。1份配菜加1份主菜套餐" 
+    "Add to a Bowl. 1 Side plus 1 Entree combo": {
+      es: "Agregar a un Bowl. Combo de 1 acompañamiento más 1 entrada",
+      fr: "Ajouter à un Bowl. 1 accompagnement plus 1 entrée",
+      zh: "添加到碗。1份配菜加1份主菜套餐"
     },
-    "À La Carte. Individual entree serving": { 
-      es: "A la carta. Porción individual de entrada", 
-      fr: "À la carte. Portion individuelle", 
-      zh: "单点。单份主菜" 
+    "À La Carte. Individual entree serving": {
+      es: "A la carta. Porción individual de entrada",
+      fr: "À la carte. Portion individuelle",
+      zh: "单点。单份主菜"
     },
-    "Cancel": { 
-      es: "Cancelar", 
-      fr: "Annuler", 
-      zh: "取消" 
+    "Cancel": {
+      es: "Cancelar",
+      fr: "Annuler",
+      zh: "取消"
     },
     "Limited time offer": {
       es: "Oferta por tiempo limitado",
@@ -938,8 +950,8 @@ export function KioskIdleScreen() {
           <div className="bg-white rounded-3xl p-8 max-w-lg w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="text-center mb-6">
               <div className="w-36 h-36 rounded-full mx-auto mb-4 shadow-lg overflow-hidden bg-white border-4 border-[#C8102E] flex items-center justify-center p-2">
-                <img 
-                  src={getMenuItemImage(selectedSeasonalItem.name, selectedSeasonalItem.category)} 
+                <img
+                  src={getMenuItemImage(selectedSeasonalItem.name, selectedSeasonalItem.category)}
                   alt={selectedSeasonalItem.name}
                   className="max-w-full max-h-full object-contain"
                 />

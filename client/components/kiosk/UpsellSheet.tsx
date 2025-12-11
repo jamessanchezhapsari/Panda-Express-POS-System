@@ -23,6 +23,11 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Upgrade Your Order?": { es: "¿Mejorar Su Pedido?", fr: "Améliorer Votre Commande?", zh: "升级您的订单？" },
   "Want More Food?": { es: "¿Quiere Más Comida?", fr: "Voulez Plus de Nourriture?", zh: "想要更多食物？" },
   "Drink & Appetizer Combo": { es: "Combo de Bebida y Aperitivo", fr: "Combo Boisson et Entrée", zh: "饮料和开胃菜组合" },
+  "Bowl": { es: "Tazón", fr: "Bol", zh: "碗" },
+  "Plate": { es: "Plato", fr: "Assiette", zh: "餐盘" },
+  "Bigger Plate": { es: "Plato Grande", fr: "Grande Assiette", zh: "大份餐盘" },
+  "1 Side & 2 Entrees": { es: "1 Acompañamiento y 2 Platos Principales", fr: "1 Accompagnement et 2 Plats Principaux", zh: "1个配菜和2个主菜" },
+  "1 Side & 3 Entrees": { es: "1 Acompañamiento y 3 Platos Principales", fr: "1 Accompagnement et 3 Plats Principaux", zh: "1个配菜和3个主菜" },
   "1 Fountain Drink (any size)": { es: "1 Bebida de Fuente (cualquier tamaño)", fr: "1 Boisson Fontaine (n'importe quelle taille)", zh: "1杯喷泉饮料（任何尺寸）" },
   "2 Chicken Egg Rolls": { es: "2 Rollos de Huevo de Pollo", fr: "2 Rouleaux d'Œuf au Poulet", zh: "2个鸡蛋卷" },
   "3 Cream Cheese Rangoons": { es: "3 Rangones de Queso Crema", fr: "3 Rangoons au Fromage à la Crème", zh: "3个奶油芝士杏仁饼" },
@@ -84,14 +89,22 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
   useEffect(() => {
     if (open && textToSpeechEnabled && upgradeOptions.length > 0) {
       const firstOption = upgradeOptions[0];
+      const firstName = translateDynamicString(firstOption.name, currentLang);
       const title = isALaCarte ? "Want More Food?" : "Upgrade Your Order?";
-      const announcement = `${translateDynamicString(title, currentLang)} ${translateDynamicString("Upgrade to", currentLang)} ${firstOption.name} ${translateDynamicString("for just", currentLang)} $${firstOption.priceDifference.toFixed(2)} ${translateDynamicString("more", currentLang)}`;
+      const announcement = `${translateDynamicString(title, currentLang)} ${translateDynamicString("Upgrade to", currentLang)} ${firstName} ${translateDynamicString("for just", currentLang)} $${firstOption.priceDifference.toFixed(2)} ${translateDynamicString("more", currentLang)}`;
       speak(announcement, true, currentLang);
     }
   }, [open, textToSpeechEnabled, speak, currentLang, upgradeOptions, isALaCarte]);
 
-  // TTS-aware wrapper for upgrade button
-  const handleUpgradeWithTTS = (comboType: "bowl" | "plate" | "bigger-plate", price: number) => {
+/**
+ * TTS-aware upgrade handler for upsell buttons.
+ * Announces the upgrade and price when screen reader mode is enabled.
+ *
+ * @param {"bowl"|"plate"|"bigger-plate"} comboType - Target combo type to upgrade to.
+ * @param {number} price - Additional price for the upgrade.
+ * @param {string} label - Localized combo label for announcements.
+ */
+const handleUpgradeWithTTS = (comboType: "bowl" | "plate" | "bigger-plate", price: number, label: string) => {
     if (!textToSpeechEnabled) {
       onUpgrade(comboType);
       return;
@@ -102,7 +115,7 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
     clickCountRef.current[itemKey] = currentCount + 1;
 
     if (clickCountRef.current[itemKey] === 1) {
-      const announcement = `${translateDynamicString("Upgrade to", currentLang)} ${comboType}. +$${price.toFixed(2)}`;
+      const announcement = `${translateDynamicString("Upgrade to", currentLang)} ${label}. +$${price.toFixed(2)}`;
       speak(announcement, true, currentLang);
       if (clickTimeoutRef.current[itemKey]) {
         clearTimeout(clickTimeoutRef.current[itemKey]);
@@ -168,7 +181,10 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
             )}
 
             <div className="space-y-4">
-              {upgradeOptions.map((option) => (
+              {upgradeOptions.map((option) => {
+                const localizedName = translateDynamicString(option.name, currentLang);
+                const localizedDesc = translateDynamicString(option.description, currentLang);
+                return (
                 <Card key={option.comboType} className="overflow-hidden border-2 hover:border-primary transition-colors">
                   <div className="grid md:grid-cols-[300px_1fr]">
                     {/* Image */}
@@ -187,8 +203,8 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                           {translateDynamicString("Special Offer", currentLang)}
                         </Badge>
 
-                        <h3 className="text-2xl mb-2">{option.name}</h3>
-                        <p className="text-muted-foreground mb-4">{option.description}</p>
+                        <h3 className="text-2xl mb-2">{localizedName}</h3>
+                        <p className="text-muted-foreground mb-4">{localizedDesc}</p>
                       </div>
 
                       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -206,15 +222,16 @@ export function UpsellSheet({ open, onUpgrade, onSkip, upgradeOptions, isALaCart
                         <Button
                           size="lg"
                           className="h-16 px-8 text-lg font-semibold shadow-md hover:shadow-lg active:scale-95 transition-all"
-                          onClick={() => handleUpgradeWithTTS(option.comboType, option.priceDifference)}
+                          onClick={() => handleUpgradeWithTTS(option.comboType, option.priceDifference, localizedName)}
                         >
-                          {translateDynamicString("Upgrade to", currentLang)} {option.name}
+                          {translateDynamicString("Upgrade to", currentLang)} {localizedName}
                         </Button>
                       </div>
                     </div>
                   </div>
                 </Card>
-              ))}
+              );
+              })}
             </div>
 
             <div className="mt-8 border-t-2 pt-6">

@@ -438,6 +438,10 @@ export function ManagerDashboard({
     }
   };
 
+  /**
+   * Fetches top-selling items for the selected date range.
+   * Populates the Top Items report and switches the active report view.
+   */
   const fetchTopItems = async () => {
     console.log('[ManagerDashboard] Fetching top items...');
     setIsLoading(true);
@@ -480,6 +484,10 @@ export function ManagerDashboard({
     }
   };
 
+  /**
+   * Fetches aggregated cash totals grouped by employee for today.
+   * Populates the Cash Totals report and switches the active report view.
+   */
   const fetchCashTotals = async () => {
 
     console.log('[ManagerDashboard] Fetching Cash Totals...');
@@ -1492,12 +1500,6 @@ export function ManagerDashboard({
                     onError={setError}
                     onSuccess={setSuccessMessage}
                   />
-
-                  {successMessage && (
-                    <div className="bg-green-500/15 text-green-600 px-4 py-2 rounded-md mb-4">
-                      {successMessage}
-                    </div>
-                  )}
 
                   {error && (
                     <div className="bg-destructive/15 text-destructive px-4 py-2 rounded-md">

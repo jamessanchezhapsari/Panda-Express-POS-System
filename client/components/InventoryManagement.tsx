@@ -54,10 +54,19 @@ interface InventoryManagementProps {
 export interface InventoryManagementHandle {
   /** Opens the dialog to add a new inventory item. */
   openAddDialog: () => void;
+  /** Opens the view dialog for a specific inventory item. */
   viewItem: (itemId: number) => void;
+  /** Opens the edit dialog for a specific inventory item. */
   editItem: (item: InventoryItem) => void;
 }
 
+/**
+ * Inventory management dialog with add, edit, view, and delete flows.
+ * Exposes imperative methods via ref for parent control.
+ *
+ * @param {InventoryManagementProps} props - Component props.
+ * @returns {JSX.Element} The inventory management UI.
+ */
 export const InventoryManagement = forwardRef<InventoryManagementHandle, InventoryManagementProps>(({
   inventory,
   onRefresh,

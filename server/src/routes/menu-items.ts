@@ -364,6 +364,18 @@ router.patch(
     }
 
     try {
+      // Fetch menu item category once to validate ingredient categories
+      const menuItemRes = await pool.query(
+        `SELECT category FROM menu_item WHERE id = $1 LIMIT 1`,
+        [menuItemId]
+      );
+
+      if (menuItemRes.rows.length === 0) {
+        return res.status(404).json({ error: "Menu item not found" });
+      }
+
+      const menuItemCategory = menuItemRes.rows[0].category;
+
       // for each ingredient in array provided in request body
       for (const ing of ingredients) {
         const { name, quantity, unit, category, reorder_threshold } = ing;
@@ -376,11 +388,12 @@ router.patch(
 
         // Check if ingredient exists first
         const invRes = await pool.query(
-          `SELECT id FROM inventory WHERE name = $1 LIMIT 1`,
+          `SELECT id, category AS inv_category FROM inventory WHERE name = $1 LIMIT 1`,
           [name]
         );
 
         let inventoryId = invRes.rows[0]?.id;
+        let inventoryCategory = invRes.rows[0]?.inv_category || category || "Misc";
 
         // If quantity specified is 0, remove from menu_item_ingredient
         if (quantity === 0) {
@@ -402,6 +415,22 @@ router.patch(
             [name, category ?? "Misc", unit ?? "Unit", reorder_threshold ?? 0] // ?? for defaults in case not provided
           );
           inventoryId = insertInv.rows[0].id;
+          inventoryCategory = category ?? "Misc";
+        } else {
+          // Refresh category from DB to ensure we validate against actual category
+          const invCategoryRes = await pool.query(
+            `SELECT category FROM inventory WHERE id = $1`,
+            [inventoryId]
+          );
+          inventoryCategory = invCategoryRes.rows[0]?.category || inventoryCategory;
+        }
+
+        // Block linking drink ingredients to non-drink menu items
+        if (menuItemCategory !== "drink" && inventoryCategory === "drink") {
+          return res.status(400).json({
+            error:
+              "Drink ingredients cannot be assigned to non-drink menu items. Please select a non-drink inventory item.",
+          });
         }
 
         // Check if ingredient already linked to menu item (in menu_item_ingredient)

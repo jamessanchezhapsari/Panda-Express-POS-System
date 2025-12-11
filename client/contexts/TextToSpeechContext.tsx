@@ -1,16 +1,40 @@
+/**
+ * @fileoverview Text-to-Speech context for accessibility.
+ * Provides speech synthesis controls, state, and persistence.
+ * @module contexts/TextToSpeechContext
+ */
+
 import { createContext, useContext, useState, useCallback, ReactNode, useEffect } from "react";
 
+/**
+ * Shape of the TTS context value.
+ * @interface TextToSpeechContextType
+ */
 interface TextToSpeechContextType {
+  /** Whether TTS is enabled. */
   textToSpeechEnabled: boolean;
+  /** Setter to enable/disable TTS. */
   setTextToSpeechEnabled: (value: boolean) => void;
+  /** Whether the system is currently speaking. */
   isSpeaking: boolean;
+  /** Speaks the given text, optionally interrupting current speech. */
   speak: (text: string, interruptCurrent?: boolean, lang?: string) => void;
+  /** Stops any active speech. */
   stopSpeaking: () => void;
+  /** Resets TTS to defaults and clears persisted state. */
   resetToDefaults: () => void;
 }
 
 const TextToSpeechContext = createContext<TextToSpeechContextType | undefined>(undefined);
 
+/**
+ * Provider for Text-to-Speech settings and controls.
+ * Persists enabled state to localStorage and exposes speech synthesis helpers.
+ *
+ * @param {Object} props - Component props.
+ * @param {ReactNode} props.children - Children to wrap.
+ * @returns {JSX.Element} Provider element.
+ */
 export function TextToSpeechProvider({ children }: { children: ReactNode }) {
   const [textToSpeechEnabled, setTextToSpeechEnabled] = useState(() => {
     const saved = localStorage.getItem("accessibility-tts");
@@ -37,7 +61,7 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
     }
 
     const utterance = new SpeechSynthesisUtterance(text);
-    
+
     // Map language codes to speech synthesis language codes
     const langMap: Record<string, string> = {
       en: "en-US",
@@ -46,7 +70,7 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
       zh: "zh-CN"
     };
     utterance.lang = langMap[lang] || "en-US";
-    
+
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.volume = 1;
@@ -89,6 +113,12 @@ export function TextToSpeechProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Hook to access the Text-to-Speech context.
+ *
+ * @returns {TextToSpeechContextType} TTS context value.
+ * @throws If used outside of TextToSpeechProvider.
+ */
 export function useTextToSpeech() {
   const context = useContext(TextToSpeechContext);
   if (context === undefined) {

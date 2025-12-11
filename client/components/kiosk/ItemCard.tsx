@@ -28,7 +28,9 @@ interface ItemCardProps {
   selected?: boolean;
   /** Item price if shown. */
   price?: number;
+  /** Whether this item is seasonal/limited-time. */
   is_seasonal?: boolean;
+  /** Click handler to select the item. */
   onClick: () => void;
 }
 

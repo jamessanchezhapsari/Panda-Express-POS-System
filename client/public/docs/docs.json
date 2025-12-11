@@ -1,5 +1,5 @@
 {
-  "generated": "2025-12-10T18:23:15.929Z",
+  "generated": "2025-12-11T02:47:47.856Z",
   "scopes": [
     {
       "id": "client",
@@ -176,7 +176,7 @@
           "declarations": [
             {
               "name": "CartSheet",
-              "description": "No description provided.",
+              "description": "Sliding cart panel for the cashier experience. Shows a summary of items with quantity and total, and a checkout button.",
               "kind": "Function",
               "signature": "({ items, onRemoveItem, onCheckout }: CartSheetProps) => any",
               "exported": true
@@ -241,7 +241,7 @@
               "members": [
                 {
                   "name": "onLogin",
-                  "description": "Handler called on successful login.",
+                  "description": "Handler called on successful login with user and token.",
                   "signature": "(user: User, token?: string) => void"
                 }
               ],
@@ -307,7 +307,7 @@
             },
             {
               "name": "CheckoutForm",
-              "description": "No description provided.",
+              "description": "Checkout dialog for cashier-assisted orders. Summarizes items, collects order metadata, and submits payment details.",
               "kind": "Function",
               "signature": "({ open, onClose, items, onConfirm, processing = false }: CheckoutFormProps) => any",
               "exported": true
@@ -551,7 +551,7 @@
           "declarations": [
             {
               "name": "CustomerRegistrationDialog",
-              "description": "No description provided.",
+              "description": "Dialog for customer rewards account registration. Handles form submission, validation, and translation overrides.",
               "kind": "Function",
               "signature": "({\n  open,\n  onOpenChange,\n  onSuccess,\n  onSwitchToLogin,\n  translations = defaultTranslations,\n}: CustomerRegistrationDialogProps) => any",
               "exported": true
@@ -591,7 +591,7 @@
             },
             {
               "name": "(default)",
-              "description": "No description provided.",
+              "description": "Default English translations for the registration dialog.",
               "kind": "Variables",
               "members": [
                 {
@@ -620,12 +620,12 @@
                 },
                 {
                   "name": "viewItem",
-                  "description": "No description provided.",
+                  "description": "Opens the view dialog for a specific inventory item.",
                   "signature": "(itemId: number) => void"
                 },
                 {
                   "name": "editItem",
-                  "description": "No description provided.",
+                  "description": "Opens the edit dialog for a specific inventory item.",
                   "signature": "(item: InventoryItem) => void"
                 }
               ],
@@ -633,7 +633,7 @@
             },
             {
               "name": "(default)",
-              "description": "No description provided.",
+              "description": "Inventory management dialog with add, edit, view, and delete flows. Exposes imperative methods via ref for parent control.",
               "kind": "Variables",
               "members": [
                 {
@@ -1366,7 +1366,7 @@
               "name": "BuildItemSheet",
               "description": "No description provided.",
               "kind": "Function",
-              "signature": "({ open, onClose, comboType, onAddToCart, prePopulatedSides, prePopulatedEntrees }: BuildItemSheetProps) => any",
+              "signature": "({ open, onClose, comboType, onAddToCart, prePopulatedSides, prePopulatedEntrees, rewardPriceOverride }: BuildItemSheetProps) => any",
               "exported": true
             },
             {
@@ -1436,6 +1436,11 @@
                   "name": "prePopulatedEntrees",
                   "description": "No description provided.",
                   "signature": "Product[]"
+                },
+                {
+                  "name": "rewardPriceOverride",
+                  "description": "Optional override to force the combo price (e.g., rewards at $0).",
+                  "signature": "number"
                 }
               ],
               "exported": false
@@ -1482,7 +1487,7 @@
           "declarations": [
             {
               "name": "CartButton",
-              "description": "No description provided.",
+              "description": "Floating cart button for kiosk UI with TTS support. Announces on first click when TTS is enabled, opens cart on second click.",
               "kind": "Function",
               "signature": "({ itemCount, total, onClick }: CartButtonProps) => any",
               "exported": true
@@ -1651,7 +1656,7 @@
               "name": "CheckoutSheet",
               "description": "No description provided.",
               "kind": "Function",
-              "signature": "({ open, onClose, cart, onComplete, processing = false }: CheckoutSheetProps) => any",
+              "signature": "({ open, onClose, cart, onComplete, processing = false, rewardApplied = false, rewardLabel }: CheckoutSheetProps) => any",
               "exported": true
             },
             {
@@ -1704,6 +1709,16 @@
                   "name": "processing",
                   "description": "No description provided.",
                   "signature": "boolean"
+                },
+                {
+                  "name": "rewardApplied",
+                  "description": "Whether a reward/loyalty discount is applied.",
+                  "signature": "boolean"
+                },
+                {
+                  "name": "rewardLabel",
+                  "description": "Display label for the applied reward.",
+                  "signature": "string"
                 }
               ],
               "exported": false
@@ -1848,7 +1863,7 @@
               "name": "ItemCard",
               "description": "Item card for displaying a selectable menu item. Shows image, name, price, and premium indicator.",
               "kind": "Function",
-              "signature": "({ name, displayName, image, calories, premium, premium_charge, selected, price, onClick }: ItemCardProps) => any",
+              "signature": "({\n  name,\n  displayName,\n  image,\n  calories,\n  premium,\n  premium_charge,\n  selected,\n  price,\n  is_seasonal,\n  onClick\n}: ItemCardProps) => any",
               "exported": true
             },
             {
@@ -1897,8 +1912,13 @@
                   "signature": "number"
                 },
                 {
+                  "name": "is_seasonal",
+                  "description": "Whether this item is seasonal/limited-time.",
+                  "signature": "boolean"
+                },
+                {
                   "name": "onClick",
-                  "description": "Click handler.",
+                  "description": "Click handler to select the item.",
                   "signature": "() => void"
                 }
               ],
@@ -1911,7 +1931,7 @@
           "declarations": [
             {
               "name": "KioskHeader",
-              "description": "No description provided.",
+              "description": "Header bar for kiosk experience with language, weather, and accessibility controls.",
               "kind": "Function",
               "signature": "({ onHome, showHomeButton = false, hasCart = false }: KioskHeaderProps) => any",
               "exported": true
@@ -2007,7 +2027,7 @@
               "name": "QuickAddSheet",
               "description": "Quick add sheet for selecting individual items with quantity. Used for sides, appetizers, drinks, and a la carte entrees.",
               "kind": "Function",
-              "signature": "({\n  open,\n  title,\n  subtitle,\n  products,\n  loading = false,\n  onClose,\n  onSelectProduct,\n}: QuickAddSheetProps) => any",
+              "signature": "({\n  open,\n  title,\n  subtitle,\n  products,\n  loading = false,\n  onClose,\n  onSelectProduct,\n  preSelectedProduct,\n}: QuickAddSheetProps) => any",
               "exported": true
             },
             {
@@ -2049,6 +2069,110 @@
                   "name": "onSelectProduct",
                   "description": "Handler when a product is selected.",
                   "signature": "(product: Product, quantity: number) => void"
+                },
+                {
+                  "name": "preSelectedProduct",
+                  "description": "Optional product to pre-select when opening the sheet.",
+                  "signature": "Product | null"
+                }
+              ],
+              "exported": false
+            }
+          ]
+        },
+        {
+          "filePath": "client/components/kiosk/RewardsSheet.tsx",
+          "declarations": [
+            {
+              "name": "RewardsSheet",
+              "description": "Rewards redemption sheet for kiosk users. Displays available rewards, eligibility, and applies selected reward to cart.",
+              "kind": "Function",
+              "signature": "({ open, onClose, currentPoints, onRedeem, appliedRewards = [] }: RewardsSheetProps) => any",
+              "exported": true
+            },
+            {
+              "name": "RewardType",
+              "description": "No description provided.",
+              "kind": "Type Alias",
+              "signature": "\"bowl\" | \"crab-rangoon\"",
+              "exported": false
+            },
+            {
+              "name": "RewardDefinition",
+              "description": "No description provided.",
+              "kind": "Interface",
+              "members": [
+                {
+                  "name": "id",
+                  "description": "No description provided.",
+                  "signature": "RewardType"
+                },
+                {
+                  "name": "title",
+                  "description": "No description provided.",
+                  "signature": "string"
+                },
+                {
+                  "name": "subtitle",
+                  "description": "No description provided.",
+                  "signature": "string"
+                },
+                {
+                  "name": "cost",
+                  "description": "No description provided.",
+                  "signature": "number"
+                },
+                {
+                  "name": "requiresItem",
+                  "description": "No description provided.",
+                  "signature": "string"
+                }
+              ],
+              "exported": false
+            },
+            {
+              "name": "(default)",
+              "description": "No description provided.",
+              "kind": "Variables",
+              "members": [
+                {
+                  "name": "rewards",
+                  "description": "No description provided.",
+                  "kind": "Variable",
+                  "signature": "RewardDefinition[]"
+                }
+              ],
+              "exported": false
+            },
+            {
+              "name": "RewardsSheetProps",
+              "description": "No description provided.",
+              "kind": "Interface",
+              "members": [
+                {
+                  "name": "open",
+                  "description": "No description provided.",
+                  "signature": "boolean"
+                },
+                {
+                  "name": "onClose",
+                  "description": "No description provided.",
+                  "signature": "() => void"
+                },
+                {
+                  "name": "currentPoints",
+                  "description": "No description provided.",
+                  "signature": "number"
+                },
+                {
+                  "name": "onRedeem",
+                  "description": "No description provided.",
+                  "signature": "(reward: RewardType) => void"
+                },
+                {
+                  "name": "appliedRewards",
+                  "description": "No description provided.",
+                  "signature": "RewardType[]"
                 }
               ],
               "exported": false
@@ -2062,7 +2186,7 @@
               "name": "SuccessSheet",
               "description": "No description provided.",
               "kind": "Function",
-              "signature": "({ open, onClose, orderNumber, orderId, estimatedTime, customerName, pointsEarned, onLoginActivity, onLoginFlowComplete, onFinish }: SuccessSheetProps) => any",
+              "signature": "({\n  open,\n  onClose,\n  orderNumber,\n  orderId,\n  estimatedTime,\n  customerName,\n  pointsEarned,\n  pointsSpent,\n  onLoginActivity,\n  onLoginFlowComplete,\n  onFinish\n}: SuccessSheetProps) => any",
               "exported": true
             },
             {
@@ -2137,6 +2261,11 @@
                 },
                 {
                   "name": "pointsEarned",
+                  "description": "No description provided.",
+                  "signature": "number"
+                },
+                {
+                  "name": "pointsSpent",
                   "description": "No description provided.",
                   "signature": "number"
                 },
@@ -2869,7 +2998,7 @@
               "name": "OrderDetailsDialog",
               "description": "Dialog component for viewing detailed order information. Fetches and displays order combos, items, payment, and status. Provides action buttons for editing, canceling, refunding, and deleting.",
               "kind": "Function",
-              "signature": "({\n  open,\n  onClose,\n  orderId,\n  onCancelRefund,\n  onEdit,\n  onDelete,\n  userRole,\n}: OrderDetailsDialogProps) => any",
+              "signature": "({\n  open,\n  onClose,\n  orderId,\n  onCancelRefund,\n  onEdit,\n  onDelete,\n  userRole,\n  onRefresh,\n}: OrderDetailsDialogProps) => any",
               "exported": true
             },
             {
@@ -3078,6 +3207,11 @@
                   "name": "userRole",
                   "description": "User role for permission checks.",
                   "signature": "\"admin\" | \"manager\" | \"cashier\""
+                },
+                {
+                  "name": "onRefresh",
+                  "description": "Handler to refresh the order list after undo.",
+                  "signature": "() => Promise<void>"
                 }
               ],
               "exported": false
@@ -3656,7 +3790,7 @@
           "declarations": [
             {
               "name": "(default)",
-              "description": "No description provided.",
+              "description": "Formats an hour (0-23) into a 12-hour label.",
               "kind": "Variables",
               "members": [
                 {
@@ -3670,7 +3804,7 @@
             },
             {
               "name": "(default)",
-              "description": "No description provided.",
+              "description": "Returns today's date as YYYY-MM-DD.",
               "kind": "Variables",
               "members": [
                 {
@@ -3684,7 +3818,7 @@
             },
             {
               "name": "(default)",
-              "description": "No description provided.",
+              "description": "Formats a Date into YYYY-MM-DD.",
               "kind": "Variables",
               "members": [
                 {
@@ -6257,14 +6391,14 @@
           "declarations": [
             {
               "name": "AccessibilityProvider",
-              "description": "No description provided.",
+              "description": "Provider for kiosk accessibility preferences with localStorage persistence.",
               "kind": "Function",
               "signature": "({ children }: { children: ReactNode }) => any",
               "exported": true
             },
             {
               "name": "useAccessibility",
-              "description": "No description provided.",
+              "description": "Hook to access the accessibility context.",
               "kind": "Function",
               "signature": "() => any",
               "exported": true
@@ -6903,51 +7037,51 @@
           "declarations": [
             {
               "name": "TextToSpeechProvider",
-              "description": "No description provided.",
+              "description": "Provider for Text-to-Speech settings and controls. Persists enabled state to localStorage and exposes speech synthesis helpers.",
               "kind": "Function",
               "signature": "({ children }: { children: ReactNode }) => any",
               "exported": true
             },
             {
               "name": "useTextToSpeech",
-              "description": "No description provided.",
+              "description": "Hook to access the Text-to-Speech context.",
               "kind": "Function",
               "signature": "() => any",
               "exported": true
             },
             {
               "name": "TextToSpeechContextType",
-              "description": "No description provided.",
+              "description": "Shape of the TTS context value.",
               "kind": "Interface",
               "members": [
                 {
                   "name": "textToSpeechEnabled",
-                  "description": "No description provided.",
+                  "description": "Whether TTS is enabled.",
                   "signature": "boolean"
                 },
                 {
                   "name": "setTextToSpeechEnabled",
-                  "description": "No description provided.",
+                  "description": "Setter to enable/disable TTS.",
                   "signature": "(value: boolean) => void"
                 },
                 {
                   "name": "isSpeaking",
-                  "description": "No description provided.",
+                  "description": "Whether the system is currently speaking.",
                   "signature": "boolean"
                 },
                 {
                   "name": "speak",
-                  "description": "No description provided.",
+                  "description": "Speaks the given text, optionally interrupting current speech.",
                   "signature": "(text: string, interruptCurrent?: boolean, lang?: string) => void"
                 },
                 {
                   "name": "stopSpeaking",
-                  "description": "No description provided.",
+                  "description": "Stops any active speech.",
                   "signature": "() => void"
                 },
                 {
                   "name": "resetToDefaults",
-                  "description": "No description provided.",
+                  "description": "Resets TTS to defaults and clears persisted state.",
                   "signature": "() => void"
                 }
               ],
@@ -7379,7 +7513,7 @@
           "declarations": [
             {
               "name": "useTTSButton",
-              "description": "No description provided.",
+              "description": "Custom hook to handle single-click (read) vs double-click (perform action) when TTS is enabled.",
               "kind": "Function",
               "signature": "(onAction: () => void, contentToRead: string) => any",
               "exported": true
@@ -7846,6 +7980,39 @@
               "kind": "Function",
               "signature": "(text: string, lang: string) => string",
               "exported": false
+            },
+            {
+              "name": "SeasonalNavigationState",
+              "description": "No description provided.",
+              "kind": "Interface",
+              "members": [
+                {
+                  "name": "seasonalItem",
+                  "description": "No description provided.",
+                  "signature": "{ id: number; name: string; category: string; price: number; is_seasonal: boolean }"
+                },
+                {
+                  "name": "openSheet",
+                  "description": "No description provided.",
+                  "signature": "\"combo\" | \"quickadd\""
+                },
+                {
+                  "name": "comboType",
+                  "description": "No description provided.",
+                  "signature": "\"bowl\" | \"plate\" | \"bigger-plate\" | \"family-meal\""
+                },
+                {
+                  "name": "prePopulateEntree",
+                  "description": "No description provided.",
+                  "signature": "boolean"
+                },
+                {
+                  "name": "quickAddCategory",
+                  "description": "No description provided.",
+                  "signature": "QuickAddCategory"
+                }
+              ],
+              "exported": false
             }
           ]
         },
@@ -7856,7 +8023,7 @@
               "name": "KioskMenuPage",
               "description": "Kiosk menu page component for self-service ordering. Displays: - Combo meal options (Bowl, Plate, Bigger Plate) - Category tiles for sides, appetizers, drinks, and a la carte entrees - Floating cart button with item count - Help modal for customer assistance Supports multi-language translation and text-to-speech accessibility.",
               "kind": "Function",
-              "signature": "({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskMenuPageProps) => any",
+              "signature": "({\n  cart,\n  onSelectCategory,\n  onViewCart,\n  onBackToGateway,\n  onOpenRewards,\n  appliedRewards,\n}: KioskMenuPageProps) => any",
               "exported": true
             },
             {
@@ -7883,6 +8050,16 @@
                   "name": "onBackToGateway",
                   "description": "Returns the user to the gateway selection screen.",
                   "signature": "() => void"
+                },
+                {
+                  "name": "onOpenRewards",
+                  "description": "No description provided.",
+                  "signature": "() => void"
+                },
+                {
+                  "name": "appliedRewards",
+                  "description": "No description provided.",
+                  "signature": "string[]"
                 }
               ],
               "exported": false
@@ -8097,42 +8274,42 @@
           "declarations": [
             {
               "name": "Customer",
-              "description": "No description provided.",
+              "description": "Customer shape returned from kiosk auth endpoints.",
               "kind": "Type Alias",
               "signature": "{ id: number; email: string; full_name?: string }",
               "exported": true
             },
             {
               "name": "kioskFetchMenu",
-              "description": "No description provided.",
+              "description": "Fetches kiosk menu items.",
               "kind": "Function",
               "signature": "() => any",
               "exported": true
             },
             {
               "name": "kioskCreateOrder",
-              "description": "No description provided.",
+              "description": "Creates a kiosk order.",
               "kind": "Function",
               "signature": "(body: unknown) => any",
               "exported": true
             },
             {
               "name": "customerLogin",
-              "description": "No description provided.",
+              "description": "Logs in a customer with email/password.",
               "kind": "Function",
               "signature": "(email: string, password: string) => any",
               "exported": true
             },
             {
               "name": "customerLogout",
-              "description": "No description provided.",
+              "description": "Logs out the current customer session.",
               "kind": "Function",
               "signature": "() => any",
               "exported": true
             },
             {
               "name": "getCustomerMe",
-              "description": "No description provided.",
+              "description": "Retrieves the currently authenticated customer (if any).",
               "kind": "Function",
               "signature": "() => any",
               "exported": true
@@ -8158,7 +8335,7 @@
           "declarations": [
             {
               "name": "KioskIdleScreen",
-              "description": "No description provided.",
+              "description": "Kiosk idle/home screen for the self-service flow. Shows rotating hero imagery, seasonal promotions, and entry points to ordering or rewards.",
               "kind": "Function",
               "signature": "() => any",
               "exported": true
@@ -8215,6 +8392,16 @@
                   "name": "comboSelections",
                   "description": "Optional selected sides and entrees for combo items.",
                   "signature": "ComboSelection"
+                },
+                {
+                  "name": "isReward",
+                  "description": "Whether this cart line is a reward (free) item.",
+                  "signature": "boolean"
+                },
+                {
+                  "name": "rewardType",
+                  "description": "Identifier for the applied reward, e.g., 'bowl' or 'rangoon'.",
+                  "signature": "\"bowl\" | \"crab-rangoon\""
                 }
               ],
               "exported": true
@@ -8471,8 +8658,8 @@
                   "signature": "string"
                 },
                 {
-                  "name": "password",
-                  "description": "No description provided.",
+                  "name": "pin",
+                  "description": "6-digit numeric PIN for login.",
                   "signature": "string"
                 }
               ],
@@ -8628,6 +8815,29 @@
                 {
                   "name": "quantity",
                   "description": "Quantity sold for the reporting period.",
+                  "signature": "number"
+                }
+              ],
+              "exported": true
+            },
+            {
+              "name": "CashTotals",
+              "description": "Aggregated cash totals grouped by employee.",
+              "kind": "Interface",
+              "members": [
+                {
+                  "name": "id",
+                  "description": "Employee identifier.",
+                  "signature": "number"
+                },
+                {
+                  "name": "name",
+                  "description": "Employee display name.",
+                  "signature": "string"
+                },
+                {
+                  "name": "total_cash_received",
+                  "description": "Total cash received by the employee.",
                   "signature": "number"
                 }
               ],

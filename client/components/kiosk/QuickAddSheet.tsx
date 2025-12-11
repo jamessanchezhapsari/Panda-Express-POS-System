@@ -35,6 +35,7 @@ interface QuickAddSheetProps {
   onClose: () => void;
   /** Handler when a product is selected. */
   onSelectProduct: (product: Product, quantity: number) => void;
+  /** Optional product to pre-select when opening the sheet. */
   preSelectedProduct?: Product | null;
 }
 

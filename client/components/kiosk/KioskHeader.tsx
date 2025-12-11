@@ -36,6 +36,12 @@ const availableLanguages = [
   { code: "zh", label: "中文" },
 ];
 
+/**
+ * Header bar for kiosk experience with language, weather, and accessibility controls.
+ *
+ * @param {KioskHeaderProps} props - Component props.
+ * @returns {JSX.Element} The kiosk header UI.
+ */
 export function KioskHeader({ onHome, showHomeButton = false, hasCart = false }: KioskHeaderProps) {
   const { customer, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();

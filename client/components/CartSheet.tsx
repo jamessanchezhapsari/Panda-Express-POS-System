@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Cart sheet component for quick order review.
+ * Displays cart items, totals, and checkout action for the cashier flow.
+ * @module components/CartSheet
+ */
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from "./ui/sheet";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -31,6 +37,13 @@ interface CartSheetProps {
   onCheckout: () => void;
 }
 
+/**
+ * Sliding cart panel for the cashier experience.
+ * Shows a summary of items with quantity and total, and a checkout button.
+ *
+ * @param {CartSheetProps} props - Component props.
+ * @returns {JSX.Element} The cart sheet UI.
+ */
 export function CartSheet({ items, onRemoveItem, onCheckout }: CartSheetProps) {
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);

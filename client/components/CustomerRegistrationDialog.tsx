@@ -63,6 +63,7 @@ interface CustomerRegistrationDialogProps {
   };
 }
 
+/** Default English translations for the registration dialog. */
 const defaultTranslations = {
   title: "Create Account",
   description: "Sign up for a rewards account to earn points with every purchase",
@@ -80,6 +81,13 @@ const defaultTranslations = {
   signInLink: "Sign In",
 };
 
+/**
+ * Dialog for customer rewards account registration.
+ * Handles form submission, validation, and translation overrides.
+ *
+ * @param {CustomerRegistrationDialogProps} props - Component props.
+ * @returns {JSX.Element} The registration dialog UI.
+ */
 export function CustomerRegistrationDialog({
   open,
   onOpenChange,

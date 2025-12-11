@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Rewards redemption sheet for kiosk.
+ * Shows available rewards, costs, and applies selected rewards to the order.
+ * @module components/kiosk/RewardsSheet
+ */
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 import { Card } from "../ui/card";
 import { Button } from "../ui/button";
@@ -42,6 +48,13 @@ interface RewardsSheetProps {
   appliedRewards?: RewardType[];
 }
 
+/**
+ * Rewards redemption sheet for kiosk users.
+ * Displays available rewards, eligibility, and applies selected reward to cart.
+ *
+ * @param {RewardsSheetProps} props - Component props.
+ * @returns {JSX.Element} The rewards redemption UI.
+ */
 export function RewardsSheet({ open, onClose, currentPoints, onRedeem, appliedRewards = [] }: RewardsSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();

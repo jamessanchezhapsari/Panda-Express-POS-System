@@ -1,10 +1,21 @@
+/**
+ * @fileoverview Hook for TTS-aware button interactions.
+ * Supports single-click to read and double-click to execute when TTS is enabled.
+ * @module hooks/useTTSButton
+ */
+
 import { useRef, useCallback } from "react";
 import { useTextToSpeech } from "../contexts/TextToSpeechContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getCachedTranslation } from "../utils/translate";
 
- //Custom hook to handle single-click (read content) vs double-click (perform action)
- // when TTS is enabled. When TTS is disabled, single click performs the action normally.
+/**
+ * Custom hook to handle single-click (read) vs double-click (perform action) when TTS is enabled.
+ *
+ * @param {() => void} onAction - Callback to run when the action should execute.
+ * @param {string} contentToRead - Text to announce on first click.
+ * @returns {() => void} Click handler implementing the TTS behavior.
+ */
 export function useTTSButton(onAction: () => void, contentToRead: string) {
   const { textToSpeechEnabled, speak } = useTextToSpeech();
   const { currentLang } = useLanguage();

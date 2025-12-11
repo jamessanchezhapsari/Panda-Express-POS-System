@@ -34,6 +34,13 @@ function translateDynamicString(text: string, lang: string): string {
   return dynamicTranslations[text]?.[lang] || text;
 }
 
+/**
+ * Floating cart button for kiosk UI with TTS support.
+ * Announces on first click when TTS is enabled, opens cart on second click.
+ *
+ * @param {CartButtonProps} props - Component props.
+ * @returns {JSX.Element} The cart button UI.
+ */
 export function CartButton({ itemCount, total, onClick }: CartButtonProps) {
   const { currentLang } = useLanguage();
   const { textToSpeechEnabled } = useTextToSpeech();

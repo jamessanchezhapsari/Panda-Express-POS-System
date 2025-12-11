@@ -110,9 +110,12 @@ router.get("/productuse/:startTime/:endTime/", async (req, res) => {
                 JOIN order_combo oc ON oc.order_id = p.order_id
                 JOIN combo_item ci  ON ci.combo_id = oc.id
                 JOIN menu_item_ingredient mii ON mii.menu_item_id = ci.menu_item_id
+                JOIN menu_item mi ON mi.id = mii.menu_item_id
                 JOIN inventory inv ON inv.id = mii.inventory_id AND mii.unit = inv.unit
                 WHERE DATE(p.timestamp AT TIME ZONE 'America/Chicago') >= $1::date
                 AND DATE(p.timestamp AT TIME ZONE 'America/Chicago') <= $2::date
+                -- Skip mismatched drink ingredients on non-drink menu items to avoid bogus links
+                AND NOT (mi.category <> 'drink' AND inv.category = 'drink')
                 GROUP BY mii.inventory_id, inv.name, inv.category, inv.unit, inv.quantity, inv.reorder_threshold
                 ORDER BY category, name, unit`,
       [req.params.startTime, req.params.endTime]

@@ -61,7 +61,9 @@ interface CheckoutSheetProps {
   cart: CartItem[];
   onComplete: (paymentMethod: string, email?: string, orderType?: "dine-in" | "to-go") => void;
   processing?: boolean;
+  /** Whether a reward/loyalty discount is applied. */
   rewardApplied?: boolean;
+  /** Display label for the applied reward. */
   rewardLabel?: string;
 }
 
