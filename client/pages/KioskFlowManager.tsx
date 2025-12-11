@@ -310,9 +310,12 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   const [orderId, setOrderId] = useState<number | undefined>(undefined);
   const [showUpsell, setShowUpsell] = useState(true);
   const [pointsEarned, setPointsEarned] = useState(0);
+  const [pointsSpent, setPointsSpent] = useState(0);
   const [quickAddCategory, setQuickAddCategory] = useState<QuickAddCategory | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [processingOrder, setProcessingOrder] = useState(false);
+  const [rewardClaimed, setRewardClaimed] = useState(false);
+  const [buildingReward, setBuildingReward] = useState(false);
 
   // Upsell state tracking - track which upsell types have been shown
   const [shownUpsells, setShownUpsells] = useState<Set<string>>(new Set());
@@ -446,6 +449,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setUpsellOpen(false);
     setCheckoutOpen(false);
     setSuccessOpen(false);
+    setPointsEarned(0);
+    setPointsSpent(0);
+    setRewardClaimed(false);
+    setBuildingReward(false);
     setShowInactivityModal(false);
     setCurrentComboType(null);
 
@@ -717,6 +724,27 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     }
   };
 
+  const handleClaimReward = () => {
+    if (!customer) {
+      toast.info("Please sign in to redeem rewards.");
+      return;
+    }
+
+    if (customer.points < 10_000) {
+      toast.info("You need 10,000 points for a free bowl.");
+      return;
+    }
+
+    if (rewardClaimed || buildingReward) {
+      toast.info("Reward already applied to this order.");
+      return;
+    }
+
+    setCurrentComboType("bowl");
+    setBuildingReward(true);
+    setBuildItemOpen(true);
+  };
+
   const handleAddComboToCart = (selections: ComboSelection) => {
     if (!currentComboType) return;
 
@@ -729,23 +757,33 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     // Calculate price with premium charges
     const actualPrice = calculateComboPrice(baseProduct.price, selections.entrees);
 
-    const comboWithPrice = { ...baseProduct, price: actualPrice };
+    const comboWithPrice = {
+      ...baseProduct,
+      price: buildingReward ? 0 : actualPrice,
+    };
 
     // Get sides
     const sidesArray = selections.sides || (selections.side ? [selections.side] : []);
 
     const newItem: CartItem = {
       product: comboWithPrice,
-      quantity: selections.quantity,
+      quantity: buildingReward ? 1 : selections.quantity,
       comboSelections: {
         side: sidesArray[0] || null, // Keep for backward compatibility
         sides: sidesArray, // Include all sides for Half & Half support
         entrees: selections.entrees
-      } as CashierComboSelection
+      } as CashierComboSelection,
+      isReward: buildingReward,
     };
 
     addItemToCart(newItem);
-    toast.success(translateDynamicString("Added to cart!", currentLang));
+    if (buildingReward) {
+      setRewardClaimed(true);
+      setBuildingReward(false);
+      toast.success("Free bowl added to cart!");
+    } else {
+      toast.success(translateDynamicString("Added to cart!", currentLang));
+    }
     setBuildItemOpen(false);
     setPrePopulateData(null); // Clear pre-population data after adding to cart
     setPreSelectedSeasonalItem(null); // Clear seasonal item preselection after adding
@@ -845,7 +883,14 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
   };
 
   const handleRemoveItem = (index: number) => {
-    setCart(prev => prev.filter((_, i) => i !== index));
+    setCart(prev => {
+      const item = prev[index];
+      const next = prev.filter((_, i) => i !== index);
+      if (item?.isReward) {
+        setRewardClaimed(false);
+      }
+      return next;
+    });
     toast.success(translateDynamicString("Item removed", currentLang));
   };
 
@@ -860,6 +905,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       return;
     }
     setProcessingOrder(true);
+    const rewardApplied = rewardClaimed;
 
     const fallbackOrderNumber = Math.floor(100 + Math.random() * 900).toString();
     const tip = 0;
@@ -900,7 +946,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
 
           // Push once per combo quantity to keep pricing consistent with backend combo handling
           for (let i = 0; i < quantity; i++) {
-            items.push({ combo_type_id: comboTypeId, combo_items: comboItems });
+              items.push({ combo_type_id: comboTypeId, combo_items: comboItems, is_reward: !!item.isReward });
           }
         } else if (!isCombo) {
           // Only add standalone items for non-combo products
@@ -933,27 +979,38 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           tip_amount: tip,
           subtotal_for_points: subtotal,
           receipt_email: email,
-          payment_method: paymentMethod
+          payment_method: paymentMethod,
+          reward_redeemed: rewardApplied,
         })
       });
 
-      if (!res.ok) throw new Error("order_failed");
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        if (errorData?.error === "insufficient_points") {
+          toast.error("Not enough points to redeem the reward. Please remove it or use another account.");
+          setProcessingOrder(false);
+          return;
+        }
+        throw new Error("order_failed");
+      }
 
       const data = await res.json();
       const newOrderNumber = String(data.order_id ?? fallbackOrderNumber);
       const earned = data.points_earned || Math.round(subtotal * 100 || 0);
+      const spent = data.points_spent || (rewardApplied ? 10_000 : 0);
 
       setOrderNumber(newOrderNumber);
       setOrderId(data.order_id);
       setPointsEarned(earned);
+      setPointsSpent(spent);
       setCheckoutOpen(false);
       setSuccessOpen(true);
 
       const orderId = data.order_id;
 
       // Update customer points if logged in
-      if (customer && earned > 0) {
-        const newPoints = customer.points + earned;
+      if (customer && (earned > 0 || spent > 0)) {
+        const newPoints = customer.points - spent + earned;
         updatePoints(newPoints);
       }
 
@@ -978,6 +1035,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       setOrderNumber(fallbackOrderNumber);
       setCheckoutOpen(false);
       setSuccessOpen(true);
+      setPointsSpent(0);
 
       const timeoutDuration = textToSpeechEnabled ? 12000 : 7000;
       startSuccessRedirectTimer(timeoutDuration);
@@ -1005,6 +1063,10 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     setShowUpsell(true);
     setShownUpsells(new Set()); // Reset shown upsells for new order
     setSuccessOpen(false);
+    setPointsEarned(0);
+    setPointsSpent(0);
+    setRewardClaimed(false);
+    setBuildingReward(false);
 
     // Logout customer after order completion (simulating real kiosk)
     if (customer) {
@@ -1026,6 +1088,9 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         onSelectCategory={handleSelectCategory}
         onViewCart={handleViewCart}
         onBackToGateway={navigateToGateway}
+        canClaimReward={!!customer && customer.points >= 10_000}
+        rewardClaimed={rewardClaimed}
+        onClaimReward={handleClaimReward}
       />
 
       {/* Build Item Sheet */}
@@ -1036,6 +1101,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           onClose={() => {
             setBuildItemOpen(false);
             setPrePopulateData(null); // Clear pre-population when closing
+            setBuildingReward(false);
           }}
           comboType={currentComboType}
           onAddToCart={handleAddComboToCart}
@@ -1094,6 +1160,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         cart={cart}
         processing={processingOrder}
         onComplete={handleCompleteCheckout}
+        rewardApplied={rewardClaimed}
       />
 
       {/* Success Sheet */}
@@ -1106,6 +1173,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         estimatedTime={15}
         customerName={customer?.full_name.split(" ")[0]}
         pointsEarned={pointsEarned}
+        pointsSpent={pointsSpent}
         onLoginActivity={handleSuccessLoginActivity}
         onLoginFlowComplete={handleLoginFlowComplete}
         onFinish={handleSuccessRedirect}

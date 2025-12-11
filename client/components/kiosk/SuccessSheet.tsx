@@ -79,12 +79,25 @@ interface SuccessSheetProps {
   estimatedTime: number;
   customerName?: string;
   pointsEarned?: number;
+  pointsSpent?: number;
   onLoginActivity?: () => void;
   onLoginFlowComplete?: () => void;
-  onFinish: () => void;
+  onFinish?: () => void;
 }
 
-export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTime, customerName, pointsEarned, onLoginActivity, onLoginFlowComplete, onFinish }: SuccessSheetProps) {
+export function SuccessSheet({
+  open,
+  onClose,
+  orderNumber,
+  orderId,
+  estimatedTime,
+  customerName,
+  pointsEarned,
+  pointsSpent,
+  onLoginActivity,
+  onLoginFlowComplete,
+  onFinish
+}: SuccessSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
@@ -420,6 +433,11 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                     {translateDynamicString("Thank you for your order. You could have earned points by signing in!", currentLang).replace("points", `${pointsEarned || 0} ${translateDynamicString("points", currentLang)}`)}
                   </p>
                 )}
+                {pointsSpent !== undefined && pointsSpent > 0 && (
+                  <p className="text-sm text-green-700">
+                    Reward applied: used {pointsSpent.toLocaleString()} points for a free bowl.
+                  </p>
+                )}
 
                 {/* Order Number Card */}
                 <Card className="p-6">
@@ -543,17 +561,18 @@ export function SuccessSheet({ open, onClose, orderNumber, orderId, estimatedTim
                 </div>
               )}
             </div>
-
-            <div className="mt-10 flex justify-center">
-              <Button
-                variant="outline"
-                size="lg"
-                className="min-w-[160px]"
-                onClick={() => handleTTSClick("finish-btn", translateDynamicString("Finish", currentLang), onFinish)}
-              >
-                {translateDynamicString("Finish", currentLang)}
-              </Button>
-            </div>
+            {onFinish && (
+              <div className="mt-8 flex justify-center">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="min-w-[160px]"
+                  onClick={() => handleTTSClick("finish-btn", translateDynamicString("Finish", currentLang), onFinish)}
+                >
+                  {translateDynamicString("Finish", currentLang)}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </SheetContent>

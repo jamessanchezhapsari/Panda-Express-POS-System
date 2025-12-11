@@ -126,7 +126,10 @@ r.post("/orders", async (req, res) => {
       total_price,
       subtotal_for_points,
       payment_method,
+      reward_redeemed = false,
     } = req.body as any;
+
+    const rewardCost = reward_redeemed ? 10_000 : 0;
 
     console.log(`  Received items:`, JSON.stringify(items, null, 2));
     console.log(`  Order Type: ${order_type}`);
@@ -134,6 +137,8 @@ r.post("/orders", async (req, res) => {
     console.log(`  Total price from frontend: ${total_price}`);
     console.log(`  Subtotal for points from frontend: ${subtotal_for_points}`);
     console.log(`  Payment Method: ${payment_method}`);
+    console.log(`  Reward redeemed: ${reward_redeemed}`);
+    console.log(`  Reward cost: ${rewardCost}`);
 
     if (!Array.isArray(items) || items.length === 0) {
       console.log(`  [FAIL] No items provided`);
@@ -166,6 +171,8 @@ r.post("/orders", async (req, res) => {
     const orderId = o.rows[0].id;
     console.log(`  Order created with ID: ${orderId}`);
 
+    let rewardCombos = 0;
+
     for (const item of items) {
       // Handle combo orders
       if (item.combo_type_id && item.combo_items) {
@@ -182,8 +189,20 @@ r.post("/orders", async (req, res) => {
           throw new Error(`Combo type ${item.combo_type_id} not found`);
         }
 
-        let comboPrice = Number(comboTypeRes.rows[0].base_price) || 0;
-        console.log(`  Combo base price: ${comboPrice}`);
+        const isReward = !!item.is_reward;
+        if (isReward) {
+          rewardCombos += 1;
+          if (item.combo_type_id !== 1) {
+            throw new Error("Reward can only be applied to Bowl combo");
+          }
+        }
+
+        if (rewardCombos > 1) {
+          throw new Error("Only one reward combo is allowed per order");
+        }
+
+        let comboPrice = isReward ? 0 : Number(comboTypeRes.rows[0].base_price) || 0;
+        console.log(`  Combo base price: ${comboPrice} ${isReward ? "(reward applied)" : ""}`);
 
         // For a la carte (combo_type_id = 5), sum up item prices
         if (item.combo_type_id === 5) {
@@ -314,6 +333,14 @@ r.post("/orders", async (req, res) => {
       }
     }
 
+    if (reward_redeemed && rewardCombos === 0) {
+      throw new Error("Reward redemption requested without reward combo item");
+    }
+
+    if (!reward_redeemed && rewardCombos > 0) {
+      throw new Error("Reward combo detected but reward_redeemed flag not set");
+    }
+
     // Use total_price from frontend if provided (includes tax and tip), otherwise use calculated total
     if (total_price !== undefined && total_price > 0) {
       total = Math.round(total_price * 100) / 100;
@@ -344,23 +371,35 @@ r.post("/orders", async (req, res) => {
 
     // Award points to customer (100 points per dollar) - based on subtotal only (no tax)
     if (customer_id) {
-      let pointsBase = subtotal_for_points || total;
+      const pointsBase = subtotal_for_points || total;
       const pointsEarned = Math.round(pointsBase * 100);
       console.log(
         `  Calculation: Math.round(${pointsBase} * 100) = ${pointsEarned} (base: ${
           subtotal_for_points ? "subtotal" : "total"
         })`
       );
-      console.log(
-        `  Awarding ${pointsEarned} points to customer ${customer_id}`
+      console.log(`  Reward cost: ${rewardCost}`);
+
+      const customerRes = await client.query(
+        `SELECT points FROM app_user2 WHERE user_id = $1 FOR UPDATE`,
+        [customer_id]
       );
 
+      const currentPoints = Number(customerRes.rows?.[0]?.points ?? 0);
+
+      if (rewardCost > 0 && currentPoints < rewardCost) {
+        throw new Error("insufficient_points");
+      }
+
+      const newBalance = currentPoints - rewardCost + pointsEarned;
+
       const updateResult = await client.query(
-        `UPDATE app_user2 SET points = points + $1 WHERE user_id = $2 RETURNING points`,
-        [pointsEarned, customer_id]
+        `UPDATE app_user2 SET points = $1 WHERE user_id = $2 RETURNING points`,
+        [newBalance, customer_id]
       );
+
       console.log(
-        `  [OK] Points awarded. New total: ${updateResult.rows[0]?.points}`
+        `  [OK] Points updated. Earned: ${pointsEarned}, Spent: ${rewardCost}, New total: ${updateResult.rows[0]?.points}`
       );
     }
 
@@ -378,14 +417,12 @@ r.post("/orders", async (req, res) => {
     let pointsBase = subtotal_for_points || total;
     const pointsEarned = Math.round(pointsBase * 100);
     console.log(
-      `  [RESPONSE] Sending: order_id=${orderId}, total_price=${total}, points_earned=${pointsEarned}`
+      `  [RESPONSE] Sending: order_id=${orderId}, total_price=${total}, points_earned=${pointsEarned}, points_spent=${rewardCost}`
     );
-    res.status(201).json({
-      order_id: orderId,
-      total_price: total,
-      points_earned: pointsEarned,
-    });
-    // Notify kitchen displays and manager dashboard via websockets
+    res
+      .status(201)
+      .json({ order_id: orderId, total_price: total, points_earned: pointsEarned, points_spent: rewardCost });
+    // Notify kitchen displays via websockets
     await broadcastUnfinishedOrders();
     await broadcastRecentOrders();
     await broadcastInventoryUpdate();

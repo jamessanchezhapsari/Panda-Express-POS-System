@@ -61,6 +61,7 @@ interface CheckoutSheetProps {
   cart: CartItem[];
   onComplete: (paymentMethod: string, email?: string, orderType?: "dine-in" | "to-go") => void;
   processing?: boolean;
+  rewardApplied?: boolean;
 }
 
 const paymentMethods = [
@@ -69,7 +70,7 @@ const paymentMethods = [
   { id: "gift", name: "Gift Card", translationKey: "Gift Card", icon: Gift }
 ];
 
-export function CheckoutSheet({ open, onClose, cart, onComplete, processing = false }: CheckoutSheetProps) {
+export function CheckoutSheet({ open, onClose, cart, onComplete, processing = false, rewardApplied = false }: CheckoutSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
   const { textToSpeechEnabled, speak } = useTextToSpeech();
@@ -264,6 +265,12 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                       <span>{translateDynamicString("Subtotal", currentLang)}</span>
                       <span>${subtotal.toFixed(2)}</span>
                     </div>
+                  {rewardApplied && (
+                    <div className="flex items-center justify-between text-green-700">
+                      <span>Reward: Free Bowl (10,000 pts)</span>
+                      <span>-$0.00</span>
+                    </div>
+                  )}
                     <div className="flex items-center justify-between">
                       <span>{translateDynamicString("Tax (8.25%)", currentLang)}</span>
                       <span>${tax.toFixed(2)}</span>

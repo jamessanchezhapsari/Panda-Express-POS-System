@@ -158,19 +158,29 @@ r.post("/register", async (req, res) => {
     res.status(500).json({ error: "registration_failed" });
   }
 });
+r.post("/redeem", requireCustomer, async (req: any, res) => {
+  const cost = 10_000;
+  const customerId = req.customer?.id;
 
-/**
- * POST /api/customer/login
- * Authenticates a customer with email and password.
- *
- * @route POST /login
- * @param {Object} req.body - Login credentials.
- * @param {string} req.body.email - Customer email.
- * @param {string} req.body.password - Customer password.
- * @returns {Object} 200 - Customer data with session cookie.
- * @returns {Object} 400 - Missing credentials.
- * @returns {Object} 401 - Invalid credentials.
- */
+  try {
+    const { rows } = await pool.query(
+      `UPDATE app_user2
+       SET points = points - $1
+       WHERE user_id = $2 AND points >= $1
+       RETURNING points`,
+      [cost, customerId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(400).json({ error: "insufficient_points" });
+    }
+
+    res.json({ ok: true, points: rows[0].points });
+  } catch (err) {
+    console.error("[CUSTOMER] redeem error:", err);
+    res.status(500).json({ error: "redeem_failed" });
+  }
+});
 r.post("/login", async (req, res) => {
   const timestamp = new Date().toISOString();
   console.log(`\n[${timestamp}] [CUSTOMER] Login attempt`);

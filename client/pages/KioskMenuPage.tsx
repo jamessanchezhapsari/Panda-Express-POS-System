@@ -35,6 +35,9 @@ interface KioskMenuPageProps {
   onViewCart: () => void;
   /** Returns the user to the gateway selection screen. */
   onBackToGateway: () => void;
+  canClaimReward: boolean;
+  rewardClaimed: boolean;
+  onClaimReward: () => void;
 }
 
 /**
@@ -62,7 +65,15 @@ const comboImageMap: Record<string, string> = {
  * @param {KioskMenuPageProps} props - Component props.
  * @returns {JSX.Element} The kiosk menu page.
  */
-export function KioskMenuPage({ cart, onSelectCategory, onViewCart, onBackToGateway }: KioskMenuPageProps) {
+export function KioskMenuPage({
+  cart,
+  onSelectCategory,
+  onViewCart,
+  onBackToGateway,
+  canClaimReward,
+  rewardClaimed,
+  onClaimReward,
+}: KioskMenuPageProps) {
   const [prices, setPrices] = useState<Record<string, string>>({
     bowl: "$8.50+",
     plate: "$10.10+",
@@ -294,9 +305,24 @@ export function KioskMenuPage({ cart, onSelectCategory, onViewCart, onBackToGate
             <div>
               <h2 className="text-2xl font-bold text-red-700" data-i18n>Welcome, {customer.full_name.split(" ")[0]}!</h2>
             </div>
-            <div className="bg-white rounded-lg px-4 py-2 shadow-md">
-              <p className="text-xs text-gray-600" data-i18n>Earned Points</p>
-              <p className="text-2xl font-bold text-red-700">{customer.points}</p>
+            <div className="flex items-center gap-3">
+              <div className="bg-white rounded-lg px-4 py-2 shadow-md">
+                <p className="text-xs text-gray-600" data-i18n>Earned Points</p>
+                <p className="text-2xl font-bold text-red-700">{customer.points}</p>
+              </div>
+              {canClaimReward && !rewardClaimed && (
+                <button
+                  className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg shadow transition-colors"
+                  onClick={onClaimReward}
+                >
+                  Claim Free Bowl (10,000 pts)
+                </button>
+              )}
+              {rewardClaimed && (
+                <div className="bg-green-600 text-white font-semibold px-4 py-2 rounded-lg shadow">
+                  Free Bowl Applied
+                </div>
+              )}
             </div>
           </div>
         </div>
