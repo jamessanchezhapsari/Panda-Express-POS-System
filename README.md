@@ -100,10 +100,26 @@ npm run start:server        # runs compiled backend (ensure you built first)
 npx serve dist
 ```
 
+## Authentication Notes
+- Cashier/employee login uses a 6-digit PIN (configure employees/PINs via manager dashboard or seed data).
+- Customer login supports email/password and Google sign-in (`VITE_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_ID`).
+
+## Manager Reports
+- Manager dashboard includes X/Z reports, Sales by Day/Item, Product Use, Restock History, **Top Items**, and **Cash Totals** (by employee).
+- Cash totals require cash-tendered orders; Top Items and reports use date-range filters in the dashboard.
+
+## Kiosk & Rewards
+- Rewards sheet supports free Bowl or Crab Rangoon redemptions when point thresholds are met.
+- Seasonal upsell/idle promos are TTS-aware: single-click to hear, double-click to act when TTS is enabled.
+- Accessibility: TTS, high contrast, color-blind palette, text sizing, keyboard navigation, focus-visible defaults.
+
 ## Documentation (/docs)
-- Generate fresh docs for every TypeScript/TSX file (client + server): `npm run docs`
-- Output lives at `client/public/docs/index.html` and is published automatically at `/docs` in the app
-- Docs include every top-level file, class, function, type, enum, and exported variable with JSDoc details when present
+- Generate docs for all TS/TSX (client + server): `npm run docs` → `client/public/docs/index.html`, served at `/docs` in the app.
+- New-dev aids in the docs UI:
+  - Search box + category filter (components/contexts/hooks/utils/pages/routes/server)
+  - “Hide UI primitives” toggle to remove shadcn/Radix wrappers
+  - File sections surface `@fileoverview` and include a “Copy path” button to jump to source
+  - Sidebar glossary (kiosk, POS, rewards, TTS, etc.)
 
 ## Deployment (Render)
 - Two services defined in `render.yaml`:
