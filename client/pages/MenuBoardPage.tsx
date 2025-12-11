@@ -208,7 +208,7 @@ export function MenuBoardPage() {
                 <div className="border-t pt-0.5 flex items-center justify-between gap-1.5">
                   <div>
                     <h3 className="font-bold text-[#D12030] text-base">FAMILY MEAL</h3>
-                    <p className="text-xs text-gray-600">3 LG Entrees & 2 Sides</p>
+                    <p className="text-xs text-gray-600">3 LG Entrees & 2 LG Sides</p>
                   </div>
                   <p className="font-bold text-sm text-gray-800 shrink-0">$44.00</p>
                 </div>

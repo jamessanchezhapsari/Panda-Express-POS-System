@@ -196,7 +196,6 @@ export function ManagerDashboard({
     { id: number; name: string; unit: string; category: string; reorder_threshold: number }[]
   >([]);
 
-  const [customNameIndices, setCustomNameIndices] = useState<number[]>([]);
   const [deletedIngredients, setDeletedIngredients] = useState<Ingredient[]>([]);
 
   // Inventory Dialog Management
@@ -208,7 +207,11 @@ export function ManagerDashboard({
 
   const addIngredient = () => setIngredients([...ingredients, { name: "", quantity: 0 }]);
   const removeIngredient = (i: number) => {
-    setDeletedIngredients(prev => [...prev, ingredients[i]]); // track it
+    const ing = ingredients[i];
+    // Only track deletions that have a real name to avoid sending empty rows
+    if (ing?.name) {
+      setDeletedIngredients(prev => [...prev, ing]);
+    }
     setIngredients(ingredients.filter((_, idx) => idx !== i));
   };
   const handleIngredientChange = (i: number, key: keyof Ingredient, value: string | number) => {
@@ -1954,72 +1957,60 @@ export function ManagerDashboard({
           {/* Ingredient List */}
           {showIngredientsDialog.id && (
             <div className="space-y-4 max-h-[60vh] overflow-y-auto mt-4 pr-2">
-              {ingredients.map((ing, index) => (
-                <div
-                  key={index}
-                  className="grid grid-cols-12 gap-8 items-start border p-4 rounded-lg bg-gray-50"
-                >
-                  {/* Name */}
-                  <div className="flex flex-col gap-2 col-span-4">
-                    <Label className="text-sm font-semibold">Name</Label>
+              {ingredients.map((ing, index) => {
+                const inventoryMatch = inventoryItems.some((item) => item.name === ing.name);
 
-                    {/* If in New Item mode, show regular input */}
-                    {customNameIndices.includes(index) ? (
-                      <div className="relative">
-                        <Input
-                          placeholder="Enter new item name"
-                          value={ing.name}
-                          onChange={(e) => handleIngredientChange(index, "name", e.target.value)}
-                          className="pr-8 text-base py-2" // add space for the button
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCustomNameIndices(customNameIndices.filter((i) => i !== index))
-                          }
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                          title="Switch to existing item"
-                        >
-                          🔁
-                        </button>
-                      </div>
-                    ) : (
+                return (
+                  <div
+                    key={index}
+                    className="grid grid-cols-12 gap-8 items-start border p-4 rounded-lg bg-gray-50"
+                  >
+                    {/*
+                      Use only existing inventory items for ingredient selection.
+                      Prevents menu items from referencing ingredients that are not tracked.
+                    */}
+                    {/* Name */}
+                    <div className="flex flex-col gap-2 col-span-4">
+                      <Label className="text-sm font-semibold">Name</Label>
+
                       <select
                         className="border rounded-md p-2 text-base"
                         value={ing.name || ""}
                         onChange={(e) => {
                           const value = e.target.value;
+                          const selected = inventoryItems.find((item) => item.name === value);
 
-                          if (value === "new") {
-                            // Switch to custom name input mode
-                            setCustomNameIndices([...customNameIndices, index]);
+                          if (selected) {
+                            handleIngredientChange(index, "name", selected.name);
+                            handleIngredientChange(index, "unit", selected.unit);
+                            handleIngredientChange(index, "category", selected.category);
+                            handleIngredientChange(index, "reorder_threshold", selected.reorder_threshold);
+                          } else {
                             handleIngredientChange(index, "name", "");
                             handleIngredientChange(index, "unit", "");
                             handleIngredientChange(index, "category", "");
                             handleIngredientChange(index, "reorder_threshold", 0);
-                          } else {
-                            // Find the selected item and auto-fill its fields
-                            const selected = inventoryItems.find((item) => item.name === value);
-                            if (selected) {
-                              handleIngredientChange(index, "name", selected.name);
-                              handleIngredientChange(index, "unit", selected.unit);
-                              handleIngredientChange(index, "category", selected.category);
-                              handleIngredientChange(index, "reorder_threshold", selected.reorder_threshold);
-                            }
                           }
                         }}
                       >
                         <option value="">Select item...</option>
+                        {!inventoryMatch && ing.name && (
+                          <option value={ing.name} disabled>
+                            {ing.name} (not in inventory)
+                          </option>
+                        )}
                         {inventoryItems.map((item) => (
                           <option key={item.id} value={item.name}>
                             {item.name}
                           </option>
                         ))}
-                        <option value="new">➕ New item...</option>
                       </select>
-                    )}
-                  </div>
-
+                      {!inventoryMatch && ing.name && (
+                        <p className="text-sm text-red-600">
+                          Ingredient must exist in inventory. Choose an existing item.
+                        </p>
+                      )}
+                    </div>
 
                   {/* Quantity */}
                   <div className="flex flex-col gap-2 col-span-2">
@@ -2090,7 +2081,8 @@ export function ManagerDashboard({
 
                   </div>
                 </div>
-              ))}
+              );
+            })}
 
               <Button
                 variant="outline"
@@ -2127,10 +2119,23 @@ export function ManagerDashboard({
                 className="text-base py-5 px-8"
                 onClick={async () => {
                   try {
+                    const invalidIngredients = ingredients.filter(
+                      (ing) =>
+                        !ing.name ||
+                        !inventoryItems.some((item) => item.name === ing.name)
+                    );
+
+                    if (invalidIngredients.length > 0) {
+                      alert("All ingredients must be selected from existing inventory items.");
+                      return;
+                    }
+
+                    const sanitizedDeletedIngredients = deletedIngredients.filter((ing) => ing.name);
+
                     // Combine existing and deleted ingredients (deleted ones set to quantity 0)
                     const finalIngredients = [
                       ...ingredients,
-                      ...deletedIngredients.map(ing => ({ ...ing, quantity: 0 }))
+                      ...sanitizedDeletedIngredients.map(ing => ({ ...ing, quantity: 0 }))
                     ];
 
                     const res = await fetch(
