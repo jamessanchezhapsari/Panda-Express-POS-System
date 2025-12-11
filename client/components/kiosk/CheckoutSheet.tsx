@@ -1,4 +1,10 @@
-import { useEffect, useState } from "react";
+/**
+ * @fileoverview Checkout sheet for kiosk order completion.
+ * Handles order type selection, payment method, and order submission.
+ * @module components/kiosk/CheckoutSheet
+ */
+
+import { useEffect, useState, useRef } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -6,18 +12,25 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Separator } from "../ui/separator";
-import { CreditCard, Smartphone, Gift, Loader2 } from "lucide-react";
+import { CreditCard, Smartphone, Gift, Loader2, UtensilsCrossed, ShoppingBag } from "lucide-react";
 import { Switch } from "../ui/switch";
 import { CartItem } from "../../types";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { translatePage } from "@/utils/translate";
 
+/** Translation strings for checkout UI elements. */
 const dynamicTranslations: Record<string, Record<string, string>> = {
   "Checkout": { es: "Pagar", fr: "Passe la Commande", zh: "结账" },
   "Back": { es: "Atrás", fr: "Retour", zh: "返回" },
   "Complete your order by selecting payment method": { es: "Completa tu pedido seleccionando el método de pago", fr: "Terminez votre commande en sélectionnant le mode de paiement", zh: "通过选择付款方式完成您的订单" },
+  "Select Order Type": { es: "Selecciona Tipo de Pedido", fr: "Sélectionnez le Type de Commande", zh: "选择订单类型" },
+  "Dine In": { es: "Comer Aquí", fr: "Sur Place", zh: "堂食" },
+  "Eat in restaurant": { es: "Comer en el restaurante", fr: "Manger au restaurant", zh: "在餐厅用餐" },
+  "To Go": { es: "Para Llevar", fr: "À Emporter", zh: "外带" },
+  "Take out": { es: "Para llevar", fr: "À emporter", zh: "打包带走" },
   "Select Payment Method": { es: "Selecciona Método de Pago", fr: "Sélectionnez le Mode de Paiement", zh: "选择付款方式" },
   "Credit/Debit Card": { es: "Tarjeta de Crédito/Débito", fr: "Carte de Crédit/Débit", zh: "信用卡/借记卡" },
   "Mobile Pay": { es: "Pago Móvil", fr: "Paiement Mobile", zh: "移动支付" },
@@ -34,6 +47,7 @@ const dynamicTranslations: Record<string, Record<string, string>> = {
   "Total": { es: "Total", fr: "Total", zh: "总计" },
   "Pay": { es: "Pagar", fr: "Payer", zh: "支付" },
   "Processing...": { es: "Procesando...", fr: "Traitement...", zh: "处理中..." },
+  "Half & Half": { es: "Mitad y Mitad", fr: "Moitié-Moitié", zh: "各半" },
 };
 
 function translateDynamicString(text: string, lang: string): string {
@@ -45,8 +59,12 @@ interface CheckoutSheetProps {
   open: boolean;
   onClose: () => void;
   cart: CartItem[];
-  onComplete: (paymentMethod: string, email?: string) => void;
+  onComplete: (paymentMethod: string, email?: string, orderType?: "dine-in" | "to-go") => void;
   processing?: boolean;
+  /** Whether a reward/loyalty discount is applied. */
+  rewardApplied?: boolean;
+  /** Display label for the applied reward. */
+  rewardLabel?: string;
 }
 
 const paymentMethods = [
@@ -55,16 +73,22 @@ const paymentMethods = [
   { id: "gift", name: "Gift Card", translationKey: "Gift Card", icon: Gift }
 ];
 
-export function CheckoutSheet({ open, onClose, cart, onComplete, processing = false }: CheckoutSheetProps) {
+export function CheckoutSheet({ open, onClose, cart, onComplete, processing = false, rewardApplied = false, rewardLabel }: CheckoutSheetProps) {
   const { currentLang } = useLanguage();
   const { highContrast, colorBlindMode, textSize } = useAccessibility();
+  const { textToSpeechEnabled, speak } = useTextToSpeech();
   const { customer } = useCustomer();
+
+  const clickCountRef = useRef<Record<string, number>>({});
+  const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+
   const sheetClasses = [
     "kiosk",
     highContrast ? "high-contrast" : "",
     colorBlindMode ? "color-blind" : "",
     `text-size-${textSize}`
   ].filter(Boolean).join(" ");
+  const [orderType, setOrderType] = useState<"dine-in" | "to-go" | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<string>("card");
   const [email, setEmail] = useState("");
   const [sendReceipt, setSendReceipt] = useState<boolean>(false);
@@ -78,24 +102,79 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
   }, [customer, open]);
 
   useEffect(() => {
-    if (!open || currentLang === "en") return;
-    try {
-      translatePage(currentLang);
-    } catch (err) {
-      console.error("Error running translatePage in CheckoutSheet:", err);
-    }
+    if (!open) return;
+    if (currentLang === "en") return;
+    // Use setTimeout to ensure DOM is fully rendered before translating
+    const timer = setTimeout(() => {
+      try {
+        translatePage(currentLang);
+      } catch (err) {
+        console.error("Error running translatePage in CheckoutSheet:", err);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
   }, [open, currentLang, cartIds]);
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const tax = subtotal * 0.0825;
   const total = subtotal + tax;
 
+  const handlePaymentMethodClickWithTTS = (methodId: string, methodName: string) => {
+    if (processing) return;
+    if (!textToSpeechEnabled) {
+      setSelectedPayment(methodId);
+      return;
+    }
+    const itemKey = `payment-${methodId}`;
+    const count = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = count + 1;
+
+    if (count === 0) {
+      speak(translateDynamicString(methodName, currentLang), true, currentLang);
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (count === 1) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      setSelectedPayment(methodId);
+    }
+  };
+
+  const handlePayWithTTS = () => {
+    if (processing) return;
+    if (!textToSpeechEnabled) {
+      handleComplete();
+      return;
+    }
+    const itemKey = 'pay-button';
+    const count = clickCountRef.current[itemKey] || 0;
+    clickCountRef.current[itemKey] = count + 1;
+
+    if (count === 0) {
+      const payText = `${translateDynamicString("Pay", currentLang)} $${total.toFixed(2)}`;
+      speak(payText, true, currentLang);
+      clickTimeoutRef.current[itemKey] = setTimeout(() => {
+        clickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (count === 1) {
+      if (clickTimeoutRef.current[itemKey]) {
+        clearTimeout(clickTimeoutRef.current[itemKey]);
+      }
+      clickCountRef.current[itemKey] = 0;
+      handleComplete();
+    }
+  };
+
   const handleComplete = () => {
     if (processing) return;
     const wantsEmail = sendReceipt || (!!email && email.trim().length > 0);
     const emailToSend = sendReceipt ? (customer?.email || email || "") : email.trim();
-    onComplete(selectedPayment, wantsEmail ? emailToSend || undefined : undefined);
+    onComplete(selectedPayment, wantsEmail ? emailToSend || undefined : undefined, orderType!);
     // Reset state
+    setOrderType(null);
     setSelectedPayment("card");
     const defaultEmail = customer?.email ?? "";
     setEmail(defaultEmail);
@@ -146,11 +225,16 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                               {item.comboSelections && (
                                 <p className="text-xs text-muted-foreground truncate">
                                   {(() => {
-                                    const sideNames =
-                                      (item.comboSelections as any).sides?.map((s: any) => s.name) ??
-                                      ((item.comboSelections as any).side ? [(item.comboSelections as any).side.name] : []);
+                                    const sides =
+                                      (item.comboSelections as any).sides ??
+                                      ((item.comboSelections as any).side ? [(item.comboSelections as any).side] : []);
+                                    const sideNames = sides.map((s: any) => s.name);
                                     const entreeNames =
                                       (item.comboSelections as any).entrees?.map((e: any) => e.name) ?? [];
+
+                                    // Check for Half & Half: Bowl/Plate/Bigger Plate with 2 different sides
+                                    const isHalfAndHalf = ['Bowl', 'Plate', 'Bigger Plate'].includes(item.product.name) &&
+                                      sides.length === 2 && new Set(sideNames).size === 2;
 
                                     const formatNames = (names: string[]) => {
                                       const counts: Record<string, number> = {};
@@ -161,9 +245,13 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                                     };
 
                                     const parts: string[] = [];
-                                    if (sideNames.length) parts.push(formatNames(sideNames));
+                                    if (isHalfAndHalf) {
+                                      parts.push(`[${translateDynamicString("Half & Half", currentLang)}] ${formatNames(sideNames)}`);
+                                    } else if (sideNames.length) {
+                                      parts.push(formatNames(sideNames));
+                                    }
                                     if (entreeNames.length) parts.push(formatNames(entreeNames));
-                                    return parts.join(" | ");
+                                    return <span data-i18n>{parts.join(" | ")}</span>;
                                   })()}
                                 </p>
                               )}
@@ -180,6 +268,12 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                       <span>{translateDynamicString("Subtotal", currentLang)}</span>
                       <span>${subtotal.toFixed(2)}</span>
                     </div>
+                {rewardApplied && (
+                  <div className="flex items-center justify-between text-green-700">
+                      <span>Reward: {rewardLabel || "Applied"}</span>
+                      <span>-$0.00</span>
+                    </div>
+                  )}
                     <div className="flex items-center justify-between">
                       <span>{translateDynamicString("Tax (8.25%)", currentLang)}</span>
                       <span>${tax.toFixed(2)}</span>
@@ -195,6 +289,53 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
 
               {/* Main content (right column) */}
               <div className="lg:col-span-3 space-y-8">
+                {/* Order Type */}
+                <div>
+                  <h3 className="mb-4">{translateDynamicString("Select Order Type", currentLang)}</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Card
+                      className={`cursor-pointer transition-all p-6 ${
+                        orderType === "dine-in"
+                          ? "border-2 border-primary shadow-lg"
+                          : "border-2 border-transparent hover:border-muted"
+                      } ${processing ? "opacity-75 pointer-events-none" : ""}`}
+                      onClick={() => !processing && setOrderType("dine-in")}
+                    >
+                      <div className="text-center">
+                        <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${
+                          orderType === "dine-in" ? "bg-primary" : "bg-muted"
+                        }`}>
+                          <UtensilsCrossed className={`w-8 h-8 ${
+                            orderType === "dine-in" ? "text-primary-foreground" : "text-foreground"
+                          }`} />
+                        </div>
+                        <h4 className="text-base font-medium">{translateDynamicString("Dine In", currentLang)}</h4>
+                        <p className="text-sm text-muted-foreground">{translateDynamicString("Eat in restaurant", currentLang)}</p>
+                      </div>
+                    </Card>
+                    <Card
+                      className={`cursor-pointer transition-all p-6 ${
+                        orderType === "to-go"
+                          ? "border-2 border-primary shadow-lg"
+                          : "border-2 border-transparent hover:border-muted"
+                      } ${processing ? "opacity-75 pointer-events-none" : ""}`}
+                      onClick={() => !processing && setOrderType("to-go")}
+                    >
+                      <div className="text-center">
+                        <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${
+                          orderType === "to-go" ? "bg-primary" : "bg-muted"
+                        }`}>
+                          <ShoppingBag className={`w-8 h-8 ${
+                            orderType === "to-go" ? "text-primary-foreground" : "text-foreground"
+                          }`} />
+                        </div>
+                        <h4 className="text-base font-medium">{translateDynamicString("To Go", currentLang)}</h4>
+                        <p className="text-sm text-muted-foreground">{translateDynamicString("Take out", currentLang)}</p>
+                      </div>
+                    </Card>
+                  </div>
+                </div>
+
                 {/* Payment Method */}
                 <div>
                   <h3 className="mb-4">{translateDynamicString("Select Payment Method", currentLang)}</h3>
@@ -209,10 +350,7 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
                               ? "border-2 border-primary shadow-lg"
                               : "border-2 border-transparent hover:border-muted"
                           } ${processing ? "opacity-75 pointer-events-none" : ""}`}
-                          onClick={() => {
-                            if (processing) return;
-                            setSelectedPayment(method.id);
-                          }}
+                          onClick={() => handlePaymentMethodClickWithTTS(method.id, method.translationKey)}
                         >
                           <div className="text-center">
                             <div className={`w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${
@@ -289,13 +427,11 @@ export function CheckoutSheet({ open, onClose, cart, onComplete, processing = fa
 
         {/* Bottom Action Bar */}
         <div className="border-t p-6 bg-card shrink-0">
-          <Button 
+          <Button
             size="lg"
             className="w-full h-16 text-xl"
-            onClick={() => {
-              handleComplete();
-            }}
-            disabled={processing}
+            onClick={handlePayWithTTS}
+            disabled={processing || orderType === null}
             aria-busy={processing}
           >
             {processing ? (

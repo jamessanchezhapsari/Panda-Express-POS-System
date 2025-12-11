@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Kiosk header component with navigation and settings.
+ * Displays logo, weather, time, language selector, and accessibility options.
+ * @module components/kiosk/KioskHeader
+ */
+
 import { useState, useEffect } from "react";
 import { Button } from "../ui/button";
 import { Languages, Accessibility, Home, LogOut, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, Clock } from "lucide-react";
@@ -7,12 +13,22 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { translatePage } from "../../utils/translate";
 import { API_BASE_URL } from "../../config";
 import AccessibilityDialog from "./AccessibilityDialog";
+import { HomeConfirmationDialog } from "./HomeConfirmationDialog";
 
+/**
+ * Props for the KioskHeader component.
+ * @interface KioskHeaderProps
+ */
 interface KioskHeaderProps {
+  /** Handler when home button is clicked. */
   onHome?: () => void;
+  /** Whether to show the home button. */
   showHomeButton?: boolean;
+  /** Whether cart has items (affects home warning). */
+  hasCart?: boolean;
 }
 
+/** Available language options for the kiosk. */
 const availableLanguages = [
   { code: "en", label: "English" },
   { code: "es", label: "Español" },
@@ -20,13 +36,20 @@ const availableLanguages = [
   { code: "zh", label: "中文" },
 ];
 
-export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps) {
+/**
+ * Header bar for kiosk experience with language, weather, and accessibility controls.
+ *
+ * @param {KioskHeaderProps} props - Component props.
+ * @returns {JSX.Element} The kiosk header UI.
+ */
+export function KioskHeader({ onHome, showHomeButton = false, hasCart = false }: KioskHeaderProps) {
   const { customer, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const [showDropdown, setShowDropdown] = useState(false);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
+  const [showHomeConfirmation, setShowHomeConfirmation] = useState(false);
 
   const handleHomeClick = async () => {
     // Reset language to English before going home
@@ -34,6 +57,15 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
     await setLanguage("en");
     if (customer) await logout();
     onHome?.();
+  };
+
+  const handleHomeButtonClick = () => {
+    // Show confirmation dialog if there's a cart, otherwise go directly home
+    if (hasCart) {
+      setShowHomeConfirmation(true);
+    } else {
+      handleHomeClick();
+    }
   };
 
   const handleLanguageSelect = async (langCode: string) => {
@@ -92,7 +124,7 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
               variant="outline"
               size="default"
               className="h-11 min-w-[44px] gap-2 bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white"
-              onClick={handleHomeClick}
+              onClick={handleHomeButtonClick}
             >
               {customer ? (
                 <>
@@ -175,6 +207,13 @@ export function KioskHeader({ onHome, showHomeButton = false }: KioskHeaderProps
           />
         </div>
       </div>
+
+      <HomeConfirmationDialog
+        open={showHomeConfirmation}
+        onConfirm={handleHomeClick}
+        onCancel={() => setShowHomeConfirmation(false)}
+        hasCart={hasCart}
+      />
     </header>
   );
 }

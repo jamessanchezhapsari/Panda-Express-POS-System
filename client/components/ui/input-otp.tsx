@@ -45,6 +45,7 @@ function InputOTPSlot({
 }) {
   const inputOTPContext = React.useContext(OTPInputContext);
   const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {};
+  const displayChar = char ? "•" : char; // mask entered digits
 
   return (
     <div
@@ -56,7 +57,10 @@ function InputOTPSlot({
       )}
       {...props}
     >
-      {char}
+      {/* Masked display to prevent shoulder-surfing */}
+      <span aria-hidden="true">{displayChar}</span>
+      {/* Keep real value accessible for screen readers */}
+      {char && <span className="sr-only">{char}</span>}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="animate-caret-blink bg-foreground h-4 w-px duration-1000" />

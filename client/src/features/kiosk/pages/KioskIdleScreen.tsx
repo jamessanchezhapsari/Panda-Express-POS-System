@@ -1,14 +1,25 @@
-import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
+/**
+ * @fileoverview Kiosk idle screen with hero carousel and rewards entry.
+ * Handles language/accessibility controls, seasonal promos, and sign-in/register flows.
+ * @module features/kiosk/pages/KioskIdleScreen
+ */
+
+import { ImageWithFallback } from "@/components/ui/image-with-fallback";
 import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
 import { useCustomer } from "../../../../contexts/CustomerContext";
 import { useLanguage } from "../../../../contexts/LanguageContext";
 import { useAccessibility } from "../../../../contexts/AccessibilityContext";
+import { useTextToSpeech } from "../../../../contexts/TextToSpeechContext";
+import { useTTSButton } from "../../../../hooks/useTTSButton";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
-import { translatePage } from "../../../../utils/translate";
+import { authFetch } from "../../../../utils/authFetch";
+import { translatePage, getTranslatedText as translateText } from "../../../../utils/translate";
+import { getMenuItemImage } from "../../../../utils/menuImages";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
+import { CustomerRegistrationDialog } from "@/components/CustomerRegistrationDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const BUILD_TIME_GOOGLE_CLIENT_ID =
@@ -20,7 +31,13 @@ declare global {
   }
 }
 
-export function KioskHome() {
+/**
+ * Kiosk idle/home screen for the self-service flow.
+ * Shows rotating hero imagery, seasonal promotions, and entry points to ordering or rewards.
+ *
+ * @returns {JSX.Element} The kiosk idle experience.
+ */
+export function KioskIdleScreen() {
   const dishes = [
     {
       src: "https://beyond-meat-cms-production.s3.us-west-2.amazonaws.com/7c76934d-828c-4e94-9e0b-deba9f7caa44.jpeg",
@@ -57,23 +74,193 @@ export function KioskHome() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [openSignIn, setOpenSignIn] = useState(false);
+  const [openRegister, setOpenRegister] = useState(false);
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
-  const [showLocationPermission, setShowLocationPermission] = useState(false);
+  const [limitedTimeItems, setLimitedTimeItems] = useState<Array<{ id: number; name: string; category: string; price: number; is_seasonal: boolean }>>([]);
+  const [currentLimitedTimeIndex, setCurrentLimitedTimeIndex] = useState(0);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
     BUILD_TIME_GOOGLE_CLIENT_ID
   );
+
+  // Seasonal item modal state
+  const [showSeasonalModal, setShowSeasonalModal] = useState(false);
+  const [showEntreeChoiceModal, setShowEntreeChoiceModal] = useState(false);
+  const [selectedSeasonalItem, setSelectedSeasonalItem] = useState<{ id: number; name: string; category: string; price: number; is_seasonal: boolean } | null>(null);
+
+  // Track click state for language buttons with TTS
+  const languageClickCountRef = useRef<Record<string, number>>({});
+  const languageClickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  const accessibilityResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   const navigate = useNavigate();
   const location = useLocation();
+  const { kioskId } = useParams<{ kioskId?: string }>();
   const { customer, setCustomer } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
+
+  // Build the order path based on whether we have a kiosk ID
+  const orderPath = kioskId ? `/kiosk/${kioskId}/order` : "/kiosk/order";
   const {
     highContrast,
     colorBlindMode,
     textSize,
+    resetToDefaults: resetAccessibility
   } = useAccessibility();
+  const { textToSpeechEnabled, speak, resetToDefaults: resetTTS } = useTextToSpeech();
+
+  const handleStartOrder = useCallback(() => {
+    navigate(orderPath);
+  }, [navigate, orderPath]);
+
+  const startOrderHandler = useTTSButton(handleStartOrder, "Start Order");
+
+  const handleEarnPointsClick = useCallback(() => {
+    if (customer) {
+      navigate(orderPath);
+    } else {
+      setOpenSignIn(true);
+    }
+  }, [customer, navigate, orderPath]);
+
+  const earnPointsText = customer
+    ? `Welcome, ${customer.full_name.split(" ")[0]}! Ready to order?`
+    : "Earn Points - Panda Rewards";
+  const earnPointsHandler = useTTSButton(handleEarnPointsClick, earnPointsText);
+
+  // TTS translations for seasonal features
+  const ttsTranslations: Record<string, Record<string, string>> = {
+    "Yes, I'm Hungry!": {
+      es: "¡Sí, tengo hambre!",
+      fr: "Oui, j'ai faim!",
+      zh: "是的，我饿了！"
+    },
+    "Maybe Later": {
+      es: "Quizás más tarde",
+      fr: "Peut-être plus tard",
+      zh: "稍后再说"
+    },
+    "Add to a Bowl. 1 Side plus 1 Entree combo": {
+      es: "Agregar a un Bowl. Combo de 1 acompañamiento más 1 entrada",
+      fr: "Ajouter à un Bowl. 1 accompagnement plus 1 entrée",
+      zh: "添加到碗。1份配菜加1份主菜套餐"
+    },
+    "À La Carte. Individual entree serving": {
+      es: "A la carta. Porción individual de entrada",
+      fr: "À la carte. Portion individuelle",
+      zh: "单点。单份主菜"
+    },
+    "Cancel": {
+      es: "Cancelar",
+      fr: "Annuler",
+      zh: "取消"
+    },
+    "Limited time offer": {
+      es: "Oferta por tiempo limitado",
+      fr: "Offre à durée limitée",
+      zh: "限时优惠"
+    },
+    "Tap to add to your order": {
+      es: "Toca para agregar a tu pedido",
+      fr: "Appuyez pour ajouter à votre commande",
+      zh: "点击添加到您的订单"
+    },
+    "New! Try our limited time": {
+      es: "¡Nuevo! Prueba nuestro tiempo limitado",
+      fr: "Nouveau! Essayez notre offre limitée",
+      zh: "新品！尝试我们的限时"
+    }
+  };
+
+  // Translated seasonal item names (fetched from API when language changes)
+  const [translatedSeasonalNames, setTranslatedSeasonalNames] = useState<Record<string, string>>({});
+
+  const getTranslatedProductName = useCallback((name: string): string => {
+    if (currentLang === "en") return name;
+    return translatedSeasonalNames[name] || name;
+  }, [currentLang, translatedSeasonalNames]);
+
+  const getTTSText = useCallback((key: string): string => {
+    if (currentLang === "en") return key;
+    return ttsTranslations[key]?.[currentLang] || key;
+  }, [currentLang]);
+
+  // Seasonal banner TTS handler
+  const handleSeasonalBannerClick = useCallback(() => {
+    const currentItem = limitedTimeItems[currentLimitedTimeIndex];
+    if (currentItem) {
+      setSelectedSeasonalItem(currentItem);
+      setShowSeasonalModal(true);
+    }
+  }, [limitedTimeItems, currentLimitedTimeIndex]);
+
+  const seasonalBannerText = limitedTimeItems[currentLimitedTimeIndex]
+    ? `${getTTSText("New! Try our limited time")} ${getTranslatedProductName(limitedTimeItems[currentLimitedTimeIndex].name)}. ${getTTSText("Tap to add to your order")}!`
+    : getTTSText("Limited time offer");
+  const seasonalBannerHandler = useTTSButton(handleSeasonalBannerClick, seasonalBannerText);
+
+  // Seasonal modal button handlers
+  const handleYesHungry = useCallback(() => {
+    if (!selectedSeasonalItem) return;
+    setShowSeasonalModal(false);
+    if (selectedSeasonalItem.category === "entree") {
+      setShowEntreeChoiceModal(true);
+    } else {
+      navigate(orderPath, {
+        state: {
+          seasonalItem: selectedSeasonalItem,
+          openSheet: "quickadd",
+          quickAddCategory: selectedSeasonalItem.category === "appetizer" ? "appetizers" : selectedSeasonalItem.category + "s"
+        }
+      });
+    }
+  }, [selectedSeasonalItem, navigate, orderPath]);
+  const yesHungryHandler = useTTSButton(handleYesHungry, getTTSText("Yes, I'm Hungry!"));
+
+  const handleMaybeLater = useCallback(() => {
+    setShowSeasonalModal(false);
+    setSelectedSeasonalItem(null);
+  }, []);
+  const maybeLaterHandler = useTTSButton(handleMaybeLater, getTTSText("Maybe Later"));
+
+  // Entree choice modal handlers
+  const handleAddToBowl = useCallback(() => {
+    if (!selectedSeasonalItem) return;
+    setShowEntreeChoiceModal(false);
+    setSelectedSeasonalItem(null);
+    navigate(orderPath, {
+      state: {
+        seasonalItem: selectedSeasonalItem,
+        openSheet: "combo",
+        comboType: "bowl",
+        prePopulateEntree: true
+      }
+    });
+  }, [selectedSeasonalItem, navigate, orderPath]);
+  const addToBowlHandler = useTTSButton(handleAddToBowl, getTTSText("Add to a Bowl. 1 Side plus 1 Entree combo"));
+
+  const handleALaCarte = useCallback(() => {
+    if (!selectedSeasonalItem) return;
+    setShowEntreeChoiceModal(false);
+    setSelectedSeasonalItem(null);
+    navigate(orderPath, {
+      state: {
+        seasonalItem: selectedSeasonalItem,
+        openSheet: "quickadd",
+        quickAddCategory: "entrees"
+      }
+    });
+  }, [selectedSeasonalItem, navigate, orderPath]);
+  const aLaCarteHandler = useTTSButton(handleALaCarte, getTTSText("À La Carte. Individual entree serving"));
+
+  const handleCancelEntreeChoice = useCallback(() => {
+    setShowEntreeChoiceModal(false);
+    setSelectedSeasonalItem(null);
+  }, []);
+  const cancelEntreeChoiceHandler = useTTSButton(handleCancelEntreeChoice, getTTSText("Cancel"));
+
   const hasRedirected = useRef(false);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
@@ -108,10 +295,9 @@ export function KioskHome() {
 
     const data = await r.json();
     setCustomer(data.customer);
-    navigate("/kiosk/order");
+    navigate(orderPath);
   };
 
-  const languageResetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [weather, setWeather] = useState<{ temperature: number; weathercode: number; location: string } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -137,14 +323,6 @@ export function KioskHome() {
     return textSizeLabelTranslations[label]?.[currentLang] || label;
   };
 
-  // Show location permission modal only once on first load
-  useEffect(() => {
-    const hasAskedForLocation = localStorage.getItem('locationPermissionAsked');
-    if (!hasAskedForLocation) {
-      setShowLocationPermission(true);
-    }
-  }, []);
-
   // Fetch weather data
   useEffect(() => {
     const fetchWeather = async () => {
@@ -162,6 +340,52 @@ export function KioskHome() {
     const interval = setInterval(fetchWeather, 600000); // Update every 10 minutes
     return () => clearInterval(interval);
   }, []);
+
+  // Fetch limited time items
+  useEffect(() => {
+    const fetchLimitedTimeItems = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/kiosk/limited-time`);
+        if (response.ok) {
+          const data = await response.json();
+          setLimitedTimeItems(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch limited time items:', error);
+      }
+    };
+    fetchLimitedTimeItems();
+  }, []);
+
+  // Cycle through limited time items every 10 seconds if there are multiple
+  useEffect(() => {
+    if (limitedTimeItems.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentLimitedTimeIndex((prev) => (prev + 1) % limitedTimeItems.length);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [limitedTimeItems.length]);
+
+  // Fetch translations for seasonal item names when language changes
+  useEffect(() => {
+    if (currentLang === "en" || limitedTimeItems.length === 0) {
+      setTranslatedSeasonalNames({});
+      return;
+    }
+
+    const translateSeasonalNames = async () => {
+      const translations: Record<string, string> = {};
+      for (const item of limitedTimeItems) {
+        const translated = await translateText(item.name, currentLang);
+        translations[item.name] = translated;
+      }
+      setTranslatedSeasonalNames(translations);
+    };
+
+    translateSeasonalNames();
+  }, [currentLang, limitedTimeItems]);
 
   // Update time every minute
   useEffect(() => {
@@ -183,13 +407,14 @@ export function KioskHome() {
 
   useEffect(() => {
     // Only redirect once when customer is detected and we haven't redirected yet
-    if (customer && !hasRedirected.current && location.pathname === '/kiosk') {
+    const kioskBasePath = kioskId ? `/kiosk/${kioskId}` : '/kiosk';
+    if (customer && !hasRedirected.current && location.pathname === kioskBasePath) {
       hasRedirected.current = true;
-      navigate("/kiosk/order", { replace: true });
+      navigate(orderPath, { replace: true });
     } else if (!customer) {
       hasRedirected.current = false;
     }
-  }, [customer, navigate, location.pathname]);
+  }, [customer, navigate, location.pathname, kioskId, orderPath]);
 
   // Fetch Google client ID at runtime if it wasn't embedded at build time
   useEffect(() => {
@@ -253,52 +478,84 @@ export function KioskHome() {
     return () => clearInterval(interval);
   }, [dishes.length]);
 
-  // Handle language reset after 20 seconds of inactivity
-  const handleLanguageSelect = async (langCode: string) => {
-    setShowLanguageMenu(false);
+  // Handle language selection (unified reset timer in useEffect handles inactivity)
+  const handleLanguageSelect = async (langCode: string, langLabel: string) => {
     if (langCode === currentLang) return;
-    await setLanguage(langCode);
 
-    // Clear any previous timeout
-    if (languageResetTimeoutRef.current) {
-      clearTimeout(languageResetTimeoutRef.current);
+    // If TTS is disabled, change language immediately
+    if (!textToSpeechEnabled) {
+      setShowLanguageMenu(false);
+      await setLanguage(langCode);
+      return;
     }
 
-    // If language is not English, set timeout to reset to English after 20 seconds
-    if (langCode !== "en") {
-      languageResetTimeoutRef.current = setTimeout(async () => {
-        await setLanguage("en");
-      }, 20000); // 20 seconds
+    const itemKey = `lang-${langCode}`;
+    const currentCount = languageClickCountRef.current[itemKey] || 0;
+    languageClickCountRef.current[itemKey] = currentCount + 1;
+
+    if (currentCount === 0) {
+      console.log(`[KioskIdleScreen] Speaking language: "${langLabel}" in ${langCode}`);
+      speak(langLabel, true, langCode);
+
+      if (languageClickTimeoutRef.current[itemKey]) {
+        clearTimeout(languageClickTimeoutRef.current[itemKey]);
+      }
+
+      languageClickTimeoutRef.current[itemKey] = setTimeout(() => {
+        languageClickCountRef.current[itemKey] = 0;
+      }, 500);
+    } else if (currentCount === 1) {
+      if (languageClickTimeoutRef.current[itemKey]) {
+        clearTimeout(languageClickTimeoutRef.current[itemKey]);
+      }
+      languageClickCountRef.current[itemKey] = 0;
+
+      setShowLanguageMenu(false);
+      await setLanguage(langCode);
     }
   };
 
-  // Reset language timer on user interaction (only when non-English language is selected)
+  // Reset ALL features (language, accessibility, TTS) after 30 seconds of inactivity
+  // This is a unified timer - if ANY feature is enabled, inactivity resets ALL features
   useEffect(() => {
-    if (currentLang === "en") {
-      // Don't need to monitor interactions when English is selected
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-        languageResetTimeoutRef.current = null;
+    const hasAccessibilityEnabled = highContrast || colorBlindMode || textSize > 0;
+    const hasNonEnglishLanguage = currentLang !== "en";
+    const hasAnyFeatureEnabled = hasAccessibilityEnabled || hasNonEnglishLanguage || textToSpeechEnabled;
+
+    // If no features are enabled, clear any existing timeout and don't set a new one
+    if (!hasAnyFeatureEnabled) {
+      if (accessibilityResetTimeoutRef.current) {
+        clearTimeout(accessibilityResetTimeoutRef.current);
+        accessibilityResetTimeoutRef.current = null;
       }
       return;
     }
 
-    const handleInteraction = () => {
-      // Clear existing timeout
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
-      }
-
-      // Set new timeout for 20 seconds
-      languageResetTimeoutRef.current = setTimeout(() => {
+    const resetAllFeatures = () => {
+      if (currentLang !== "en") {
         setLanguage("en");
-      }, 20000);
+      }
+      resetAccessibility();
+      resetTTS();
+      // Close any open modals
+      setShowSeasonalModal(false);
+      setShowEntreeChoiceModal(false);
     };
 
-    // Start the timer
+    const handleInteraction = () => {
+      if (accessibilityResetTimeoutRef.current) {
+        clearTimeout(accessibilityResetTimeoutRef.current);
+      }
+
+      accessibilityResetTimeoutRef.current = setTimeout(() => {
+        resetAllFeatures();
+      }, 30000);
+    };
+
+    // Start the timer immediately
     handleInteraction();
 
-    // Listen for clicks anywhere on the page
+    // Reset timer on any user interaction
     document.addEventListener("click", handleInteraction);
     document.addEventListener("touchstart", handleInteraction);
     document.addEventListener("keydown", handleInteraction);
@@ -308,13 +565,13 @@ export function KioskHome() {
       document.removeEventListener("touchstart", handleInteraction);
       document.removeEventListener("keydown", handleInteraction);
     };
-  }, [currentLang, setLanguage]);
+  }, [currentLang, setLanguage, highContrast, colorBlindMode, textSize, textToSpeechEnabled, resetAccessibility, resetTTS]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (languageResetTimeoutRef.current) {
-        clearTimeout(languageResetTimeoutRef.current);
+      if (accessibilityResetTimeoutRef.current) {
+        clearTimeout(accessibilityResetTimeoutRef.current);
       }
     };
   }, []);
@@ -329,13 +586,13 @@ export function KioskHome() {
 
   // Translate modals when they open
   useEffect(() => {
-    if (currentLang !== "en" && (showAccessibilityMenu || openSignIn || showLanguageMenu)) {
+    if (currentLang !== "en" && (showAccessibilityMenu || openSignIn || showLanguageMenu || showSeasonalModal || showEntreeChoiceModal)) {
       // Use longer delay to ensure modal DOM is fully rendered
       setTimeout(() => {
         translatePage(currentLang);
       }, 100);
     }
-  }, [showAccessibilityMenu, openSignIn, showLanguageMenu, currentLang]);
+  }, [showAccessibilityMenu, openSignIn, showLanguageMenu, showSeasonalModal, showEntreeChoiceModal, currentLang]);
 
   return (
     <div className={`kiosk min-h-screen bg-white flex flex-col relative overflow-hidden ${highContrast ? 'high-contrast' : ''} ${colorBlindMode ? 'color-blind' : ''} text-size-${textSize}`}>
@@ -382,18 +639,29 @@ export function KioskHome() {
         <div className="w-full max-w-[1600px] mx-auto grid grid-cols-2 gap-8 items-center">
           {/* Left Half - Featured Carousel */}
           <div className="relative">
-            <div className="w-full mb-3">
-              <div className="bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg">
-                <div className="flex items-center gap-3">
-                  <Award className="w-6 h-6 text-[#C8102E]" />
-                  <div>
-                    <p className="text-black text-base" data-i18n>New! Try our limited time Beijing Beef</p>
-                    <p className="text-neutral-600 text-xs" data-i18n>Available for a limited time only</p>
+            {limitedTimeItems.length > 0 && (
+              <div className="w-full mb-3">
+                <button
+                  onClick={seasonalBannerHandler}
+                  className="w-full bg-gradient-to-r from-red-50 to-red-100/50 border-l-4 border-[#C8102E] rounded-xl px-4 py-2 flex items-center justify-between shadow-lg hover:shadow-xl hover:scale-[1.01] transition-all duration-200 cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3">
+                    <Award className="w-6 h-6 text-[#C8102E] group-hover:scale-110 transition-transform" />
+                    <div className="text-left">
+                      <p className="text-black text-base"><span data-i18n>New! Try our limited time</span> {getTranslatedProductName(limitedTimeItems[currentLimitedTimeIndex].name)}</p>
+                      <p className="text-neutral-600 text-xs" data-i18n>Tap to add to your order!</p>
+                    </div>
                   </div>
-                </div>
-                <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap" data-i18n>Limited Time</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-white text-sm px-4 py-1 bg-[#C8102E] rounded-full whitespace-nowrap group-hover:bg-[#A00E25] transition-colors" data-i18n>Limited Time</span>
+                    {limitedTimeItems.length > 1 && (
+                      <span className="text-[#C8102E] text-xs font-semibold">({currentLimitedTimeIndex + 1}/{limitedTimeItems.length})</span>
+                    )}
+                    <ChevronRight className="w-5 h-5 text-[#C8102E] group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </button>
               </div>
-            </div>
+            )}
 
             <div className="aspect-[4/3] rounded-3xl overflow-hidden relative bg-black border-4 border-[#C8102E]/30 shadow-[0_0_60px_rgba(200,16,46,0.3)]">
               {dishes.map((dish, index) => (
@@ -438,7 +706,7 @@ export function KioskHome() {
           {/* Right Half - Action Buttons */}
           <div className="flex flex-col gap-4 h-full justify-center">
             <button
-              onClick={() => navigate("/kiosk/order")}
+              onClick={startOrderHandler}
               className="group relative w-full h-32 bg-gradient-to-r from-[#C8102E] to-[#A00E25] rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(200,16,46,0.4)] hover:shadow-[0_20px_60px_rgba(200,16,46,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-white/20"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
@@ -452,13 +720,7 @@ export function KioskHome() {
             </button>
 
             <button
-              onClick={() => {
-                if (customer) {
-                  navigate("/kiosk/order");
-                } else {
-                  setOpenSignIn(true);
-                }
-              }}
+              onClick={earnPointsHandler}
               className="group relative w-full h-32 bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 rounded-3xl overflow-hidden shadow-[0_10px_40px_rgba(217,119,6,0.4)] hover:shadow-[0_20px_60px_rgba(217,119,6,0.6)] transition-all duration-300 hover:scale-[1.02] border-4 border-amber-400/30"
             >
               <div className="absolute inset-0 opacity-30">
@@ -497,7 +759,12 @@ export function KioskHome() {
               </button>
 
               <button
-                onClick={() => setShowAccessibilityMenu(!showAccessibilityMenu)}
+                onClick={() => {
+                  if (textToSpeechEnabled) {
+                    speak("Accessibility Options");
+                  }
+                  setShowAccessibilityMenu(!showAccessibilityMenu);
+                }}
                 className="group relative h-24 bg-gradient-to-br from-neutral-900 to-black rounded-2xl flex items-center justify-center gap-3 transition-all duration-300 hover:scale-[1.02] shadow-xl hover:shadow-2xl overflow-hidden border-2 border-neutral-800"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/0 via-[#C8102E]/10 to-[#C8102E]/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000" />
@@ -523,7 +790,7 @@ export function KioskHome() {
         </div>
       </footer>
 
-      <AccessibilityDialog 
+      <AccessibilityDialog
         open={showAccessibilityMenu}
         onClose={() => setShowAccessibilityMenu(false)}
       />
@@ -542,7 +809,7 @@ export function KioskHome() {
               ].map(lang => (
                 <button
                   key={lang.code}
-                  onClick={() => handleLanguageSelect(lang.code)}
+                  onClick={() => handleLanguageSelect(lang.code, lang.label)}
                   disabled={lang.code === currentLang}
                   className={`w-full bg-gradient-to-r rounded-2xl p-6 text-left hover:scale-[1.02] transition-all ${
                     lang.code === currentLang
@@ -605,7 +872,7 @@ export function KioskHome() {
                 onClick={async () => {
                   try {
                     setErrMsg("");
-                    const r = await fetch(API_ENDPOINTS.CUSTOMER.LOGIN, {
+                    const r = await authFetch(API_ENDPOINTS.CUSTOMER.LOGIN, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       credentials: "include",
@@ -617,7 +884,7 @@ export function KioskHome() {
                     setOpenSignIn(false);
                     setEmail("");
                     setPwd("");
-                    navigate("/kiosk/order");
+                    navigate(orderPath);
                   } catch {
                     setErrMsg("Invalid email or password");
                   }
@@ -627,59 +894,129 @@ export function KioskHome() {
                 Sign in
               </button>
             </div>
+            <div className="text-center mt-4 text-sm">
+              <span className="text-gray-600" data-i18n>Don't have an account?</span>{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenSignIn(false);
+                  setOpenRegister(true);
+                  setErrMsg("");
+                  setEmail("");
+                  setPwd("");
+                }}
+                className="text-[#C8102E] hover:underline font-medium"
+                data-i18n
+              >
+                Create Account
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {showLocationPermission && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[150]">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-8 shadow-2xl">
-            <h2 className="text-4xl font-bold text-black mb-4">Weather Settings</h2>
-            <p className="text-lg text-gray-700 mb-8">
-              Would you like to show weather for this kiosk's location, or for your current device location?
-            </p>
+      <CustomerRegistrationDialog
+        open={openRegister}
+        onOpenChange={setOpenRegister}
+        onSuccess={(customer) => {
+          setCustomer(customer);
+          navigate(orderPath);
+        }}
+        onSwitchToLogin={() => {
+          setOpenRegister(false);
+          setOpenSignIn(true);
+        }}
+        translations={{
+          title: getTranslatedText("Create Account"),
+          description: getTranslatedText("Sign up for a rewards account to earn points with every purchase"),
+          fullNameLabel: getTranslatedText("Full Name"),
+          fullNamePlaceholder: getTranslatedText("Enter your full name"),
+          emailLabel: getTranslatedText("Email"),
+          emailPlaceholder: getTranslatedText("Enter your email"),
+          passwordLabel: getTranslatedText("Password"),
+          passwordPlaceholder: getTranslatedText("Enter password (min 8 characters)"),
+          confirmPasswordLabel: getTranslatedText("Confirm Password"),
+          confirmPasswordPlaceholder: getTranslatedText("Re-enter your password"),
+          createAccountButton: getTranslatedText("Create Account"),
+          creatingButton: getTranslatedText("Creating..."),
+          haveAccountText: getTranslatedText("Already have an account?"),
+          signInLink: getTranslatedText("Sign In"),
+        }}
+      />
+
+      {/* Seasonal Item Modal - "Would you like to try X?" */}
+      {showSeasonalModal && selectedSeasonalItem && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowSeasonalModal(false)}>
+          <div className="bg-white rounded-3xl p-8 max-w-lg w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center mb-6">
+              <div className="w-36 h-36 rounded-full mx-auto mb-4 shadow-lg overflow-hidden bg-white border-4 border-[#C8102E] flex items-center justify-center p-2">
+                <img
+                  src={getMenuItemImage(selectedSeasonalItem.name, selectedSeasonalItem.category)}
+                  alt={selectedSeasonalItem.name}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+              <h2 className="text-3xl font-bold text-black mb-2" data-i18n>Limited Time Offer!</h2>
+              <p className="text-xl text-gray-700">
+                <span data-i18n>Would you like to try our</span> <span className="font-bold text-[#C8102E]">{getTranslatedProductName(selectedSeasonalItem.name)}</span>?
+              </p>
+              <p className="text-lg text-gray-500 mt-2">${Number(selectedSeasonalItem.price).toFixed(2)}</p>
+            </div>
 
             <div className="space-y-3">
               <button
-                onClick={() => {
-                  localStorage.setItem('locationPermissionAsked', 'true');
-                  localStorage.setItem('useDeviceLocation', 'false');
-                  setShowLocationPermission(false);
-                }}
-                className="w-full bg-gradient-to-r from-neutral-900 to-black text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
+                onClick={yesHungryHandler}
+                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-5 text-xl font-bold hover:scale-[1.02] transition-all shadow-lg"
+                data-i18n
               >
-                📍 Use College Station Location
+                Yes, I'm Hungry! 🍽️
               </button>
-
               <button
-                onClick={() => {
-                  localStorage.setItem('locationPermissionAsked', 'true');
-                  localStorage.setItem('useDeviceLocation', 'true');
-                  setShowLocationPermission(false);
-                  // Trigger geolocation - browser will handle permission popup
-                  if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                      (position) => {
-                        console.log('Location acquired:', position.coords);
-                        window.location.reload(); // Reload to get weather for new location
-                      },
-                      (error) => {
-                        console.error('Location error:', error);
-                        // Fall back to default if user denies
-                        localStorage.setItem('useDeviceLocation', 'false');
-                      }
-                    );
-                  }
-                }}
-                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-6 text-left hover:scale-[1.02] transition-all shadow-lg font-semibold text-lg"
+                onClick={maybeLaterHandler}
+                className="w-full bg-neutral-100 text-neutral-700 rounded-2xl p-5 text-xl font-medium hover:bg-neutral-200 transition-all"
+                data-i18n
               >
-                🌍 Use My Device Location
+                Maybe Later
               </button>
             </div>
+          </div>
+        </div>
+      )}
 
-            <p className="text-xs text-gray-500 mt-6 text-center">
-              This setting will be saved and won't be asked again.
-            </p>
+      {/* Entree Choice Modal - "Add to Bowl or À La Carte?" */}
+      {showEntreeChoiceModal && selectedSeasonalItem && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center" onClick={() => setShowEntreeChoiceModal(false)}>
+          <div className="bg-white rounded-3xl p-8 max-w-lg w-full mx-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-bold text-black mb-2" data-i18n>How would you like it?</h2>
+              <p className="text-lg text-gray-600">
+                <span data-i18n>Add</span> <span className="font-bold text-[#C8102E]">{getTranslatedProductName(selectedSeasonalItem.name)}</span> <span data-i18n>to your order</span>
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={addToBowlHandler}
+                className="w-full bg-gradient-to-r from-[#C8102E] to-[#A00E25] text-white rounded-2xl p-5 hover:scale-[1.02] transition-all shadow-lg"
+              >
+                <div className="text-xl font-bold" data-i18n>Add to a Bowl</div>
+                <div className="text-sm text-white/80 mt-1" data-i18n>1 Side + 1 Entree combo</div>
+              </button>
+              <button
+                onClick={aLaCarteHandler}
+                className="w-full bg-gradient-to-br from-neutral-900 to-black text-white rounded-2xl p-5 hover:scale-[1.02] transition-all shadow-lg"
+              >
+                <div className="text-xl font-bold" data-i18n>À La Carte</div>
+                <div className="text-sm text-white/70 mt-1" data-i18n>Individual entree serving</div>
+              </button>
+              <button
+                onClick={cancelEntreeChoiceHandler}
+                className="w-full bg-neutral-100 text-neutral-700 rounded-2xl p-4 text-lg font-medium hover:bg-neutral-200 transition-all"
+                data-i18n
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}

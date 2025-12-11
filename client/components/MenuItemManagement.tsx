@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Menu item management component with CRUD dialogs.
+ * Provides add, edit, and delete functionality for menu items.
+ * @module components/MenuItemManagement
+ */
+
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -22,15 +28,30 @@ import {
 } from "./ui/alert-dialog";
 import { Plus, Edit, Trash2, DollarSign } from "lucide-react";
 import { API_ENDPOINTS } from "../config";
+import { authFetch } from "../utils/authFetch";
 import { Product } from "./ProductCard";
 
+/**
+ * Props for the MenuItemManagement component.
+ * @interface MenuItemManagementProps
+ */
 interface MenuItemManagementProps {
+  /** Current menu items. */
   menuItems: Product[];
+  /** Handler to refresh menu items. */
   onRefresh: () => void;
+  /** Handler for error notifications. */
   onError: (message: string) => void;
+  /** Handler for success notifications. */
   onSuccess: (message: string) => void;
 }
 
+/**
+ * Menu item management with add, edit, and delete dialogs.
+ *
+ * @param {MenuItemManagementProps} props - Component props.
+ * @returns {JSX.Element} The menu management UI.
+ */
 export function MenuItemManagement({
   menuItems,
   onRefresh,
@@ -49,6 +70,7 @@ export function MenuItemManagement({
     category: "entrees",
     price: "",
     availability: true,
+    imageUrl: "",
   });
 
   const [newPrice, setNewPrice] = useState("");
@@ -59,6 +81,7 @@ export function MenuItemManagement({
       category: "entrees",
       price: "",
       availability: true,
+      imageUrl: "",
     });
   };
 
@@ -81,7 +104,7 @@ export function MenuItemManagement({
   const handleSubmitAdd = async () => {
     setIsSubmitting(true);
     try {
-      const response = await fetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
+      const response = await authFetch(API_ENDPOINTS.MENU_ITEMS.CREATE, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -92,6 +115,7 @@ export function MenuItemManagement({
           category: formData.category,
           price: parseFloat(formData.price),
           availability: formData.availability,
+          image_url: formData.imageUrl || undefined,
         }),
       });
 
@@ -152,7 +176,7 @@ export function MenuItemManagement({
     setIsSubmitting(true);
     try {
       const itemId = parseInt(selectedItem.id.replace(/[^0-9]/g, ""));
-      const response = await fetch(API_ENDPOINTS.MENU_ITEMS.DELETE(itemId), {
+      const response = await authFetch(API_ENDPOINTS.MENU_ITEMS.DELETE(itemId), {
         method: "DELETE",
         credentials: "include",
       });
@@ -229,6 +253,31 @@ export function MenuItemManagement({
                   setFormData({ ...formData, price: e.target.value })
                 }
               />
+            </div>
+            <div>
+              <Label htmlFor="imageUrl">Image URL (optional)</Label>
+              <Input
+                id="imageUrl"
+                type="url"
+                placeholder="https://example.com/image.jpg"
+                value={formData.imageUrl}
+                onChange={(e) =>
+                  setFormData({ ...formData, imageUrl: e.target.value })
+                }
+              />
+              {formData.imageUrl && (
+                <div className="mt-2">
+                  <p className="text-sm text-muted-foreground mb-1">Preview:</p>
+                  <img
+                    src={formData.imageUrl}
+                    alt="Preview"
+                    className="w-32 h-32 object-cover rounded border"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

@@ -1,51 +1,75 @@
-import { useState } from "react";
+/**
+ * @fileoverview Combo builder dialog component.
+ * Allows users to customize combo meals by selecting sides and entrees.
+ * @module components/ComboBuilder
+ */
+
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { Product } from "./ProductCard";
 import { Check } from "lucide-react";
+import { calculateComboPrice, isPremiumItem, formatPremiumCharge } from "@/utils/premiumCalculations";
 
+/**
+ * Props for the ComboBuilder dialog component.
+ * @interface ComboBuilderProps
+ */
 interface ComboBuilderProps {
+  /** Whether the dialog is currently visible. */
   open: boolean;
+  /** Callback to close the dialog and reset selections. */
   onClose: () => void;
+  /** Combo product being configured. */
   combo: Product;
+  /** Available side options for the combo. */
   sides: Product[];
+  /** Available entree options for the combo. */
   entrees: Product[];
+  /** Handler invoked when a configured combo should be added to the cart. */
   onAddToCart: (combo: Product, selections: ComboSelection) => void;
+  /** Indicates that selections should update an existing cart item. */
   editMode?: boolean;
+  /** Pre-selected options when editing an existing combo. */
   initialSelections?: ComboSelection;
+  /** Handler invoked when updating an existing combo in the cart. */
   onUpdateCart?: (selections: ComboSelection) => void;
 }
 
+/**
+ * Selected options for a combo order.
+ */
 export interface ComboSelection {
+  /** Legacy single-side selection retained for backwards compatibility. */
   side: Product | null;  // For backwards compatibility with single-side combos
+  /** All side selections when multiple sides are supported. */
   sides: Product[];      // For multi-side combos
+  /** List of chosen entrees. */
   entrees: Product[];
 }
 
-const PREMIUM_CHARGE = 1.30;
-
-// Helper function to determine if an entree is premium based on price
-const isPremiumEntree = (entree: Product, allEntrees: Product[]): boolean => {
-  if (allEntrees.length === 0) return false;
-
-  // Calculate the average price of all entrees
-  const totalPrice = allEntrees.reduce((sum, e) => sum + e.price, 0);
-  const averagePrice = totalPrice / allEntrees.length;
-
-  // An entree is premium if its price is significantly above average
-  // Using a threshold of 15% above average price
-  const premiumThreshold = averagePrice * 1.15;
-
-  return entree.price > premiumThreshold;
-};
-
+/**
+ * Combo builder dialog component for customizing combo meals.
+ * Allows selection of sides and entrees based on the combo type configuration.
+ * Supports both creating new combos and editing existing ones.
+ * Shows premium item indicators and calculates total price with premium charges.
+ *
+ * @param {ComboBuilderProps} props - Component props.
+ * @returns {JSX.Element} The combo builder dialog.
+ */
 export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart, editMode = false, initialSelections, onUpdateCart }: ComboBuilderProps) {
-  const [selectedSides, setSelectedSides] = useState<Product[]>(
-    initialSelections?.sides || (initialSelections?.side ? [initialSelections.side] : [])
-  );
-  const [selectedEntrees, setSelectedEntrees] = useState<Product[]>(initialSelections?.entrees || []);
+  const [selectedSides, setSelectedSides] = useState<Product[]>([]);
+  const [selectedEntrees, setSelectedEntrees] = useState<Product[]>([]);
+
+  // Sync state with initialSelections when dialog opens
+  useEffect(() => {
+    if (open) {
+      setSelectedSides(initialSelections?.sides || (initialSelections?.side ? [initialSelections.side] : []));
+      setSelectedEntrees(initialSelections?.entrees || []);
+    }
+  }, [open, initialSelections]);
 
   // Determine how many entrees and sides this combo needs from comboConfig
   const maxEntrees = combo.comboConfig?.num_entrees ||
@@ -133,10 +157,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
   };
 
   const calculateTotalPrice = () => {
-    let total = combo.price;
-    const premiumCount = selectedEntrees.filter(e => isPremiumEntree(e, entrees)).length;
-    total += premiumCount * PREMIUM_CHARGE;
-    return total;
+    return calculateComboPrice(combo.price, selectedEntrees);
   };
 
   const canAddToCart = selectedSides.length === maxSides && selectedEntrees.length === maxEntrees;
@@ -207,7 +228,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
               </p>
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 {entrees.map((entree) => {
-                  const isPremium = isPremiumEntree(entree, entrees);
+                  const isPremium = isPremiumItem(entree);
                   const count = getEntreeCount(entree);
 
                   return (
@@ -234,7 +255,7 @@ export function ComboBuilder({ open, onClose, combo, sides, entrees, onAddToCart
                       <p className="text-center mb-2 leading-tight">{entree.name}</p>
                       {isPremium && (
                         <div className="flex justify-center">
-                          <Badge variant="default" className="text-xs">Premium +${PREMIUM_CHARGE.toFixed(2)}</Badge>
+                          <Badge variant="default" className="text-xs">Premium {formatPremiumCharge(entree.premium_charge || 1.50)}</Badge>
                         </div>
                       )}
                     </button>

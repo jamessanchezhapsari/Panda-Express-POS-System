@@ -128,6 +128,90 @@
   body { @apply min-h-screen bg-white text-gray-900; }
 }
 
+/* Skip link for keyboard navigation - completely hidden until focused */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: -1;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 4px;
+  left: 4px;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  z-index: 10000;
+  background: #000;
+  color: #fff;
+  padding: 12px 24px;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Enhanced focus styles for keyboard navigation */
+body.keyboard-navigation *:focus {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+
+body.keyboard-navigation *:focus:not(:focus-visible) {
+  outline: none !important;
+}
+
+body.keyboard-navigation *:focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25) !important;
+}
+
+/* High contrast focus styles */
+body.keyboard-navigation.high-contrast *:focus-visible {
+  outline: 4px solid #fff !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px #000 !important;
+}
+
+/* Interactive element focus styles */
+body.keyboard-navigation button:focus-visible,
+body.keyboard-navigation [role="button"]:focus-visible,
+body.keyboard-navigation a:focus-visible,
+body.keyboard-navigation [tabindex="0"]:focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25) !important;
+  transform: scale(1.02);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Card focus styles for grid navigation */
+body.keyboard-navigation [data-grid-item]:focus-visible {
+  outline: 3px solid #C8102E !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.25) !important;
+  transform: scale(1.03);
+  z-index: 10;
+}
+
+/* Remove default focus outline when not using keyboard */
+body:not(.keyboard-navigation) *:focus {
+  outline: none;
+}
+
+/* Ensure focus is visible in modals/dialogs */
+[role="dialog"] *:focus-visible,
+[role="alertdialog"] *:focus-visible {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px !important;
+}
+
 
 /**
  * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
@@ -217,6 +301,12 @@ html {
   textarea {
     min-height: 44px;
     min-width: 44px;
+  }
+
+  /* Override min dimensions for switch component */
+  [data-slot="switch"] {
+    min-height: unset;
+    min-width: unset;
   }
 
   /* Prevent text selection on interactive elements */

@@ -1,13 +1,33 @@
-import { useEffect, useState } from "react";
-import { Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, MapPin } from 'lucide-react';
-import { API_BASE_URL } from '../config';
+/**
+ * @fileoverview Weather widget component displaying current conditions.
+ * Fetches weather from API and displays temperature with icon.
+ * @module components/WeatherWidget
+ */
 
+import { useEffect, useState } from "react";
+import { Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from 'lucide-react';
+import { API_BASE_URL, API_ENDPOINTS } from '../config';
+
+/**
+ * Weather data from the API.
+ * @interface WeatherData
+ */
 interface WeatherData {
+  /** Current temperature. */
   temperature: number;
+  /** Weather condition code. */
   weathercode: number;
+  /** Location display name. */
   location: string;
 }
 
+/**
+ * Renders the appropriate weather icon based on weather code.
+ * @param {Object} props - Component props.
+ * @param {number} props.code - Weather condition code.
+ * @param {boolean} [props.compact] - Whether to render in compact mode.
+ * @returns {JSX.Element} The weather icon.
+ */
 const WeatherIcon = ({ code, compact }: { code: number; compact?: boolean }) => {
   const baseClass = compact ? "w-6 h-6" : "w-16 h-16";
   switch (code) {
@@ -62,34 +82,42 @@ const WeatherWidget = ({ compact = false }: { compact?: boolean }) => {
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unit, setUnit] = useState<'C' | 'F'>(() => getDeviceTemperatureUnit());
-  const [location, setLocation] = useState<{ lat: number; lon: number } | null>(null);
-  const [useDeviceLocation, setUseDeviceLocation] = useState<boolean | null>(null);
+  const [location, setLocation] = useState<{ lat: string; lon: string } | null>(null);
   const [locationName, setLocationName] = useState("College Station, TX");
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
-  // Get device location once if enabled
+  // Fetch weather location from system settings (set by manager)
   useEffect(() => {
-    const useDeviceLoc = localStorage.getItem('useDeviceLocation');
-    if (useDeviceLoc === 'true') {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const { latitude, longitude } = position.coords;
-            setLocation({ lat: latitude, lon: longitude });
-            setLocationName(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`);
-          },
-          (error) => {
-            console.error('Geolocation error:', error);
-            // Fall back to College Station if geolocation fails
-            setUseDeviceLocation(false);
-            localStorage.setItem('useDeviceLocation', 'false');
+    const fetchSystemSettings = async () => {
+      try {
+        const response = await fetch(API_ENDPOINTS.SYSTEM_SETTINGS.ALL);
+        if (response.ok) {
+          const settings = await response.json();
+          if (settings.weather_lat && settings.weather_lon) {
+            setLocation({
+              lat: settings.weather_lat,
+              lon: settings.weather_lon,
+            });
+            if (settings.weather_city) {
+              setLocationName(settings.weather_city);
+            }
           }
-        );
+        }
+      } catch (err) {
+        console.error('Failed to fetch system settings for weather:', err);
+        // Fall back to default College Station location (handled by weather API)
+      } finally {
+        setSettingsLoaded(true);
       }
-    }
+    };
+
+    fetchSystemSettings();
   }, []);
 
-  // Fetch weather data
+  // Fetch weather data after settings are loaded
   useEffect(() => {
+    if (!settingsLoaded) return;
+
     const fetchWeather = async () => {
       try {
         let url = `${API_BASE_URL}/api/weather`;
@@ -103,8 +131,8 @@ const WeatherWidget = ({ compact = false }: { compact?: boolean }) => {
         }
         const data = await response.json();
         setWeather(data);
-        // Update location name from API response
-        if (data.location) {
+        // Update location name from API response if not already set
+        if (data.location && !location) {
           setLocationName(data.location);
         }
       } catch (err) {
@@ -120,7 +148,7 @@ const WeatherWidget = ({ compact = false }: { compact?: boolean }) => {
     const interval = setInterval(fetchWeather, 600000); // Update every 10 minutes
 
     return () => clearInterval(interval);
-  }, [location]);
+  }, [location, settingsLoaded]);
 
   const handleUnitToggle = () => {
     const newUnit = unit === 'C' ? 'F' : 'C';
@@ -156,7 +184,6 @@ const WeatherWidget = ({ compact = false }: { compact?: boolean }) => {
             {displayTemp}°{unit}
           </button>
           <div className="text-xs text-white/90 flex items-center gap-1">
-            {useDeviceLocation && <MapPin className="w-3 h-3" />}
             <span className="truncate max-w-[160px]">{locationName}</span>
           </div>
         </div>
@@ -176,7 +203,6 @@ const WeatherWidget = ({ compact = false }: { compact?: boolean }) => {
           {displayTemp}°{unit}
         </button>
         <p className="text-sm flex items-center gap-1">
-          {useDeviceLocation && <MapPin className="w-3 h-3" />}
           {locationName}
         </p>
       </div>

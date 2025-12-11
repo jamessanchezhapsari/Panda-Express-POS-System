@@ -1,21 +1,100 @@
-import { useState, useEffect, useRef } from "react";
+/**
+ * @fileoverview Kitchen display order queue component.
+ * Real-time order display for kitchen staff with priority sorting and audio alerts.
+ * @module components/kitchen/OrderQueue
+ */
+
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { ScrollArea } from "../ui/scroll-area";
 import { Order } from "./types";
 import { API_ENDPOINTS, API_BASE_URL } from "../../config";
+import { authFetch } from "../../utils/authFetch";
 import pandaLogo from "../../assets/panda-logo.svg";
+import {
+  getKitchenSettings,
+  isBottleneckItem,
+  getItemPrepTime,
+  KitchenPriorityWeights,
+  DEFAULT_PRIORITY_WEIGHTS,
+} from "../../utils/kitchenSettings";
+import {
+  playNewOrderSound,
+  playCompletedSound,
+  initializeAudio,
+} from "../../utils/kitchenAudio";
 
+/**
+ * Kitchen display component showing the active order queue.
+ * Features:
+ * - Real-time WebSocket updates for new orders
+ * - Priority sorting based on wait time and order complexity
+ * - Visual indicators for order age and bottleneck items
+ * - Audio alerts for new orders and completions
+ * - One-click order completion
+ * - Configurable priority weights from manager settings
+ *
+ * @returns {JSX.Element} The kitchen display interface.
+ */
 export default function KitchenDisplay(): JSX.Element {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [priorityWeights, setPriorityWeights] = useState<KitchenPriorityWeights>(DEFAULT_PRIORITY_WEIGHTS);
+  const [audioEnabled, setAudioEnabled] = useState(true);
 
   // Refs must be declared at the top level
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | undefined>(undefined);
   const reconnectAttemptRef = useRef<number>(0);
+  const prevOrderIdsRef = useRef<Set<number>>(new Set());
+  const isInitialLoadRef = useRef(true);
+  const audioEnabledRef = useRef(audioEnabled);
+
+  // Keep audioEnabledRef in sync with state
+  useEffect(() => {
+    audioEnabledRef.current = audioEnabled;
+  }, [audioEnabled]);
+
+  // Load settings from localStorage on mount and listen for changes
+  useEffect(() => {
+    const loadSettings = () => {
+      const settings = getKitchenSettings();
+      setPriorityWeights(settings.priorityWeights);
+      setAudioEnabled(settings.audioEnabled);
+    };
+
+    loadSettings();
+
+    // Listen for storage events (from manager dashboard)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "kitchen-display-settings") {
+        loadSettings();
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
+  // Initialize audio on first user interaction
+  useEffect(() => {
+    const handleInteraction = () => {
+      initializeAudio();
+      document.removeEventListener("click", handleInteraction);
+      document.removeEventListener("keydown", handleInteraction);
+    };
+
+    document.addEventListener("click", handleInteraction);
+    document.addEventListener("keydown", handleInteraction);
+
+    return () => {
+      document.removeEventListener("click", handleInteraction);
+      document.removeEventListener("keydown", handleInteraction);
+    };
+  }, []);
 
   // Update current time every 30 seconds to refresh age indicators
   useEffect(() => {
@@ -47,12 +126,101 @@ export default function KitchenDisplay(): JSX.Element {
     return "bg-red-100 text-red-800";
   }
 
+  // Calculate estimated prep time for an order
+  const estimateOrderPrepTime = useCallback((order: Order): number => {
+    let totalPrepTime = 0;
+
+    // Calculate from combos
+    if (order.combos) {
+      order.combos.forEach((combo) => {
+        combo.items.forEach((item) => {
+          const isBottleneck = isBottleneckItem(item.name);
+          const prepTime = getItemPrepTime(item.type, isBottleneck);
+          totalPrepTime += prepTime * item.quantity;
+        });
+      });
+    }
+
+    // Calculate from individual items
+    if (order.items) {
+      order.items.forEach((item) => {
+        const isBottleneck = isBottleneckItem(item.name);
+        const prepTime = getItemPrepTime(item.type, isBottleneck);
+        totalPrepTime += prepTime * item.quantity;
+      });
+    }
+
+    return totalPrepTime;
+  }, []);
+
+  // Check if order has any bottleneck items
+  const hasBottleneckItems = useCallback((order: Order): boolean => {
+    if (order.combos) {
+      for (const combo of order.combos) {
+        for (const item of combo.items) {
+          if (isBottleneckItem(item.name)) return true;
+        }
+      }
+    }
+
+    if (order.items) {
+      for (const item of order.items) {
+        if (isBottleneckItem(item.name)) return true;
+      }
+    }
+
+    return false;
+  }, []);
+
+  // Calculate priority score for an order
+  const calculatePriority = useCallback((order: Order): number => {
+    const ageMinutes = getOrderAge(order.order_timestamp);
+
+    // Factor 1: Age (higher score for older orders)
+    const ageScore = ageMinutes * priorityWeights.ageWeight;
+
+    // Factor 2: Order type urgency (dine-in customers are waiting at table)
+    const urgencyScore = order.order_type === 1 ? priorityWeights.dineInBonus : 0;
+
+    // Factor 3: Bottleneck items (need to start sooner due to longer prep)
+    const bottleneckScore = hasBottleneckItems(order) ? priorityWeights.bottleneckBonus : 0;
+
+    // Factor 4: Total prep time estimate (longer prep = higher priority)
+    const totalPrepTime = estimateOrderPrepTime(order);
+    const prepScore = totalPrepTime * priorityWeights.prepTimeMultiplier;
+
+    return ageScore + urgencyScore + bottleneckScore + prepScore;
+  }, [priorityWeights, hasBottleneckItems, estimateOrderPrepTime]);
+
+  // Sort orders by priority (highest first)
+  const sortedOrders = useMemo(() => {
+    return [...orders].sort((a, b) => calculatePriority(b) - calculatePriority(a));
+  }, [orders, calculatePriority, currentTime]);
+
+  // Handle new orders detection and audio notification
+  const handleOrdersUpdate = useCallback((newOrders: Order[]) => {
+    const currentIds = new Set(newOrders.map((o) => o.id));
+
+    // Check for new orders (not in previous set)
+    if (!isInitialLoadRef.current && prevOrderIdsRef.current.size > 0) {
+      const newOrderIds = newOrders.filter((o) => !prevOrderIdsRef.current.has(o.id));
+      if (newOrderIds.length > 0 && audioEnabledRef.current) {
+        console.log("[Kitchen] New order detected, playing sound");
+        playNewOrderSound();
+      }
+    }
+
+    prevOrderIdsRef.current = currentIds;
+    isInitialLoadRef.current = false;
+    setOrders(newOrders);
+  }, []); // No dependencies - uses refs for mutable values
+
   useEffect(() => {
     async function fetchOrders() {
       try {
         setError(null);
         setLoading(true);
-        const orderQueue = await fetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
+        const orderQueue = await authFetch(API_ENDPOINTS.ORDER.UNFINISHED, { credentials: "include" });
 
         if (!orderQueue.ok) {
           let body: any;
@@ -65,7 +233,7 @@ export default function KitchenDisplay(): JSX.Element {
         console.log("Orders:", data);
 
         if (Array.isArray(data)) {
-          setOrders(data as Order[]);
+          handleOrdersUpdate(data as Order[]);
         } else {
           setOrders([]);
           setError("Server returned unexpected data for orders");
@@ -110,7 +278,7 @@ export default function KitchenDisplay(): JSX.Element {
         try {
           const msg = JSON.parse(ev.data);
           if (msg?.type === "orders" && Array.isArray(msg.data)) {
-            setOrders(msg.data as Order[]);
+            handleOrdersUpdate(msg.data as Order[]);
             setLoading(false);
             setError(null); // Clear any errors on successful message
           }
@@ -141,15 +309,15 @@ export default function KitchenDisplay(): JSX.Element {
         if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
       } catch (e) {}
     };
-  }, []);
+  }, [handleOrdersUpdate]);
 
   async function markAsCompleted(id: number) {
     try {
-      const res = await fetch(API_ENDPOINTS.ORDER.STATUS(id), {
+      const res = await authFetch(API_ENDPOINTS.ORDER.STATUS(id), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ status: "completed" })
+        body: JSON.stringify({ status: "Completed" })
       });
 
       if (!res.ok) {
@@ -158,11 +326,60 @@ export default function KitchenDisplay(): JSX.Element {
         throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
       }
 
+      // Play completion sound
+      if (audioEnabled) {
+        playCompletedSound();
+      }
+
       setOrders(prev => prev.filter(order => order.id !== id));
     } catch (err) {
       console.error("Failed to update order status:", err);
       setError((err as Error)?.message ?? "Failed to update order status");
     }
+  }
+
+  async function undoOrder() {
+    try{
+
+      const lastOrder = await authFetch(API_ENDPOINTS.ORDER.LASTCOMPLETED, {
+        method: "GET",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      })
+
+      if(!lastOrder.ok){
+        let body: any;
+        try { body = await lastOrder.json(); } catch { body = await lastOrder.text(); }
+        throw new Error(`Status update failed: ${lastOrder.status} ${lastOrder.statusText} - ${JSON.stringify(body)}`);
+      }
+
+
+      const lastOrder_data = await lastOrder.json();
+        console.log("Last Completed:", lastOrder_data);
+
+      let orderId = lastOrder_data.id;
+
+
+      const res = await authFetch(API_ENDPOINTS.ORDER.STATUS(orderId), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "In Progress" })
+      })
+
+      if (!res.ok) {
+        let body: any;
+        try { body = await res.json(); } catch { body = await res.text(); }
+        throw new Error(`Status update failed: ${res.status} ${res.statusText} - ${JSON.stringify(body)}`);
+      }
+
+      console.log("Order Undo:", orderId);
+
+    } catch(err){
+      console.error("Failed to undo order completion:", err);
+      setError((err as Error)?.message ?? "Failed to undo order completion");
+    }
+
   }
 
   return (
@@ -173,7 +390,18 @@ export default function KitchenDisplay(): JSX.Element {
             <img src={pandaLogo} alt="Panda Express" className="h-12 w-auto" />
             <h1 className="text-xl font-semibold">Kitchen Display System</h1>
           </div>
+
           <div className="flex items-center gap-2">
+
+            {/* Button at top-right */}
+              <Button
+                onClick={() => undoOrder()}
+                className="hover:opacity-90"
+                style={{ backgroundColor: '#c72208ff', color: 'white' }}
+              >
+                Undo
+              </Button>
+
             <span className="text-sm text-muted-foreground">
               {orders.length} {orders.length === 1 ? 'order' : 'orders'} in queue
             </span>
@@ -203,24 +431,37 @@ export default function KitchenDisplay(): JSX.Element {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {orders.map((order) => {
+              {sortedOrders.map((order) => {
                 const ageMinutes = getOrderAge(order.order_timestamp);
+                const orderTypeLabel = order.order_type === 1 ? "Dine In" : "To Go";
+                const orderTypeBadgeClass = order.order_type === 1
+                  ? "bg-blue-100 text-blue-800"
+                  : "bg-orange-100 text-orange-800";
+                const hasBottleneck = hasBottleneckItems(order);
                 return (
                 <Card key={order.id} className={`hover:shadow-lg transition-shadow flex flex-col ${getAgeIndicatorClass(ageMinutes)}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-lg">Order #{order.id}</CardTitle>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
-                          {ageMinutes}m
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(order.order_timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className={`text-xs font-semibold px-2 py-1 rounded-full ${orderTypeBadgeClass}`}>
+                        {orderTypeLabel}
+                      </span>
+                      {hasBottleneck && (
+                        <span className="text-xs font-semibold px-2 py-1 rounded-full bg-purple-100 text-purple-800">
+                          WOK
                         </span>
-                        <span className="text-sm text-muted-foreground">
-                          {new Date(order.order_timestamp).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </span>
-                      </div>
+                      )}
+                      <span className={`text-xs font-semibold px-2 py-1 rounded-full ${getAgeBadgeClass(ageMinutes)}`}>
+                        {ageMinutes}m
+                      </span>
                     </div>
                     <div className="text-sm text-muted-foreground mt-1 min-h-5">
                       {order.customer_name && order.customer_name !== "Customer One"

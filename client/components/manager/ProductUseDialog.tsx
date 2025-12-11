@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Product usage report dialog component.
+ * Displays ingredient consumption data for inventory management.
+ * @module components/manager/ProductUseDialog
+ */
+
 import { RefreshCw } from "lucide-react";
 import { Button } from "../ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -5,15 +11,32 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Badge } from "../ui/badge";
 import { ProductUse } from "../../types";
 
+/**
+ * Props for the ProductUseDialog component.
+ * @interface ProductUseDialogProps
+ */
 interface ProductUseDialogProps {
+  /** Whether the report is currently displayed. */
   isActive: boolean;
+  /** Product usage data to display. */
   productUseData: ProductUse[];
+  /** Start date of the report period. */
   dateFrom: string;
+  /** End date of the report period. */
   dateTo: string;
+  /** Whether data is being loaded. */
   isLoading: boolean;
+  /** Handler to close the report. */
   onClose: () => void;
 }
 
+/**
+ * Product usage report showing ingredient consumption.
+ * Displays quantity used, remaining, and restock needs.
+ *
+ * @param {ProductUseDialogProps} props - Component props.
+ * @returns {JSX.Element|null} The product usage report or null if inactive.
+ */
 export function ProductUseDialog({
   isActive,
   productUseData,
