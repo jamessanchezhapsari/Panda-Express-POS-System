@@ -38,6 +38,33 @@ router.get("/", async (req, res) => {
 });
 
 /**
+ * GET /api/inventory/restock-history/:limit
+ * Retrieves the most recent restock history entries.
+ *
+ * @route GET /restock-history/:limit
+ * @param {string} req.params.limit - Maximum number of entries to return.
+ * @returns {Array} 200 - Array of restock history entries.
+ * @returns {Object} 500 - Failed to fetch history.
+ */
+router.get("/restock-history/:limit", async (req, res) => {
+  try {
+    const limit = parseInt(req.params.limit);
+
+    const result = await pool.query<InventoryRestock>(
+      `SELECT * FROM inventory_restock
+         ORDER BY restock_timestamp DESC
+         LIMIT $1`,
+      [limit]
+    );
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Error fetching restock history", error);
+    res.status(500).json({ error: "Failed to fetch restock history" });
+  }
+});
+
+/**
  * GET /api/inventory/:id
  * Retrieves a single inventory item by ID.
  *
@@ -333,33 +360,6 @@ router.delete("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   } catch (err) {
     console.error("Error deleting inventory item:", err);
     res.status(500).json({ error: "Failed to delete inventory item" });
-  }
-});
-
-/**
- * GET /api/inventory/restock-history/:limit
- * Retrieves the most recent restock history entries.
- *
- * @route GET /restock-history/:limit
- * @param {string} req.params.limit - Maximum number of entries to return.
- * @returns {Array} 200 - Array of restock history entries.
- * @returns {Object} 500 - Failed to fetch history.
- */
-router.get("/restock-history/:limit", async (req, res) => {
-  try {
-    const limit = parseInt(req.params.limit);
-
-    const result = await pool.query<InventoryRestock>(
-      `SELECT * FROM inventory_restock
-         ORDER BY restock_timestamp DESC
-         LIMIT $1`,
-      [limit]
-    );
-
-    res.json(result.rows);
-  } catch (error) {
-    console.error("Error fetching restock history", error);
-    res.status(500).json({ error: "Failed to fetch restock history" });
   }
 });
 

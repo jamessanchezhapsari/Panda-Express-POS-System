@@ -322,7 +322,8 @@ export function ManagerDashboard({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await authFetch(API_ENDPOINTS.INVENTORY.RESTOCK_HISTORY(100), {
+      // Use manager endpoint so we get item names and units joined from inventory
+      const response = await authFetch(API_ENDPOINTS.MANAGER.RESTOCK_HISTORY, {
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch restock history');

@@ -32,11 +32,6 @@ interface ItemCardProps {
   onClick: () => void;
 }
 
-export function ItemCard({ name, displayName, image, calories, premium, premium_charge, selected, price, is_seasonal, onClick }: ItemCardProps) {
-  /** Click handler. */
-  onClick: () => void;
-}
-
 /**
  * Item card for displaying a selectable menu item.
  * Shows image, name, price, and premium indicator.
@@ -44,7 +39,18 @@ export function ItemCard({ name, displayName, image, calories, premium, premium_
  * @param {ItemCardProps} props - Component props.
  * @returns {JSX.Element} The item card.
  */
-export function ItemCard({ name, displayName, image, calories, premium, premium_charge, selected, price, onClick }: ItemCardProps) {
+export function ItemCard({
+  name,
+  displayName,
+  image,
+  calories,
+  premium,
+  premium_charge,
+  selected,
+  price,
+  is_seasonal,
+  onClick
+}: ItemCardProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
