@@ -5,7 +5,6 @@
  */
 
 import { useRef, useState } from "react";
-import { useState } from "react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import pandaLogo from "../assets/panda-logo.svg";
@@ -41,7 +40,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   const handlePinChange = (value: string) => {
-    const digitsOnly = value.replace(/\D/g, "").slice(0, 4);
+    const digitsOnly = value.replace(/\D/g, "").slice(0, 6);
     setPin(digitsOnly);
   };
 
@@ -50,8 +49,8 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
     setError("");
 
     const normalizedPin = pin.trim();
-    if (!/^\d{4}$/.test(normalizedPin)) {
-      setError("Please enter your 4-digit PIN.");
+    if (!/^\d{6}$/.test(normalizedPin)) {
+      setError("Please enter your 6-digit PIN.");
       return;
     }
 
@@ -78,7 +77,7 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-white p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-sm">
         <CardHeader className="space-y-4 text-center">
           <div className="flex justify-center">
             <img src={pandaLogo} alt="Panda Express" className="h-20 w-auto" />
@@ -88,10 +87,10 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
         <CardContent>
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2 text-center">
-              <p className="text-sm text-muted-foreground">Enter your 4-digit PIN</p>
+              <p className="text-sm text-muted-foreground">Enter your 6-digit PIN</p>
               <div className="flex justify-center">
                 <InputOTP
-                  maxLength={4}
+                  maxLength={6}
                   value={pin}
                   onChange={handlePinChange}
                   onComplete={() => formRef.current?.requestSubmit()}
@@ -103,20 +102,20 @@ export function CashierLogin({ onLogin }: CashierLoginProps) {
                     <InputOTPSlot index={1} />
                     <InputOTPSlot index={2} />
                     <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
                   </InputOTPGroup>
                 </InputOTP>
               </div>
             </div>
             {error && <div className="text-red-600 text-center p-3 bg-red-50 rounded-md">{error}</div>}
-            <Button disabled={loading} type="submit" className="w-full h-14 text-lg">
-              {loading ? "Verifying..." : "Login"}
-            </Button>
+            <div className="flex justify-center">
+              <Button disabled={loading} type="submit" className="w-60 h-12 text-base">
+                {loading ? "Verifying..." : "Login"}
+              </Button>
+            </div>
           </form>
 
-          {/* PIN Info */}
-          <div className="mt-6 pt-6 border-t text-center text-sm text-muted-foreground">
-            Use your assigned 4-digit employee PIN to log in.
-          </div>
         </CardContent>
       </Card>
     </div>

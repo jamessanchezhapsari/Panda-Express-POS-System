@@ -42,7 +42,7 @@ r.post("/login", async (req, res) => {
     }
 
     const pinStr = String(pin).trim();
-    const pinIsValid = /^\d{4}$/.test(pinStr);
+    const pinIsValid = /^\d{6}$/.test(pinStr);
     if (!pinIsValid) {
       console.log(`  [FAIL] Invalid PIN format: ${pin}`);
       return res.status(401).json({ error: "Invalid credentials" });

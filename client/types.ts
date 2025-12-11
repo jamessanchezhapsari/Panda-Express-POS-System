@@ -136,7 +136,8 @@ export interface Employee {
   name: string;
   /** Job title or role. */
   role: string;
-  password: string;
+  /** 6-digit numeric PIN for login. */
+  pin: string;
 }
 
 /**
