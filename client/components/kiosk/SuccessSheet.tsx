@@ -10,7 +10,7 @@ import { Card } from "../ui/card";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ScrollArea } from "../ui/scroll-area";
-import { Check, Clock, Mail, Lock, Loader2 } from "lucide-react";
+import { Check, Clock, Mail, Lock, Loader2, QrCode } from "lucide-react";
 import pandaLogo from "../../assets/panda-logo.svg";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAccessibility } from "../../contexts/AccessibilityContext";
@@ -18,6 +18,7 @@ import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { API_BASE_URL } from "../../config";
 import { CustomerRegistrationDialog } from "../CustomerRegistrationDialog";
+import { QRLoginDialog } from "./QRLoginDialog";
 
 /** Google Client ID from build environment. */
 const BUILD_TIME_GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? null;
@@ -112,6 +113,7 @@ export function SuccessSheet({
   const [claimedPoints, setClaimedPoints] = useState(0);
   const [showRegisterDialog, setShowRegisterDialog] = useState(false);
   const [googleClientId, setGoogleClientId] = useState<string | null>(BUILD_TIME_GOOGLE_CLIENT_ID);
+  const [showQRLogin, setShowQRLogin] = useState(false);
 
   const clickCountRef = useRef<Record<string, number>>({});
   const clickTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
@@ -472,6 +474,19 @@ export function SuccessSheet({
                       {translateDynamicString("Sign in to claim your points!", currentLang).replace("points", `${pointsEarned} ${translateDynamicString("points", currentLang)}`)}
                     </h3>
 
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full mb-4 h-12 text-base border-2 border-[#C8102E] text-[#C8102E] hover:bg-[#C8102E] hover:text-white"
+                      onClick={() => {
+                        notifyLoginActivity();
+                        setShowQRLogin(true);
+                      }}
+                    >
+                      <QrCode className="w-5 h-5 mr-2" />
+                      Scan with mobile to sign in
+                    </Button>
+
                     <form onSubmit={handleLogin} className="space-y-3">
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -610,6 +625,11 @@ export function SuccessSheet({
           haveAccountText: translateDynamicString("Already have an account?", currentLang),
           signInLink: translateDynamicString("Sign In", currentLang),
         }}
+      />
+
+      <QRLoginDialog
+        open={showQRLogin}
+        onClose={() => setShowQRLogin(false)}
       />
     </Sheet>
   );

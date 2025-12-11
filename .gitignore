@@ -18,6 +18,7 @@ server/.env
 
 
 # Editor directories and files
+.cursor/
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -73,3 +74,6 @@ docs/
 # Keep published documentation served at /docs
 !client/public/docs/
 !client/public/docs/**
+
+# Mobile app
+panda-rewards-mobile/

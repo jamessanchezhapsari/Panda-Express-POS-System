@@ -5,7 +5,7 @@
  */
 
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
-import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog } from "lucide-react";
+import { Globe, Accessibility, Gift, ChevronRight, Award, Clock, Sun, Cloud, CloudRain, Snowflake, CloudSun, CloudFog, ShieldCheck } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import pandaLogo from "../../../../assets/panda-logo.svg";
@@ -19,6 +19,7 @@ import { authFetch } from "../../../../utils/authFetch";
 import { translatePage, getTranslatedText as translateText } from "../../../../utils/translate";
 import { getMenuItemImage } from "../../../../utils/menuImages";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
+import { QRLoginDialog } from "@/components/kiosk/QRLoginDialog";
 import { CustomerRegistrationDialog } from "@/components/CustomerRegistrationDialog";
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -79,6 +80,7 @@ export function KioskIdleScreen() {
   const [pwd, setPwd] = useState("");
   const [errMsg, setErrMsg] = useState("");
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [showQRLogin, setShowQRLogin] = useState(false);
   const [limitedTimeItems, setLimitedTimeItems] = useState<Array<{ id: number; name: string; category: string; price: number; is_seasonal: boolean }>>([]);
   const [currentLimitedTimeIndex, setCurrentLimitedTimeIndex] = useState(0);
   const [googleClientId, setGoogleClientId] = useState<string | null>(
@@ -837,8 +839,10 @@ export function KioskIdleScreen() {
 
       {openSignIn && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100]">
-          <div className="bg-white w-[380px] rounded-2xl p-6">
-            <div className="text-2xl font-bold mb-4" data-i18n>Sign in</div>
+          <div className="bg-white w-[420px] rounded-2xl p-6">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="text-2xl font-bold" data-i18n>Sign in</div>
+            </div>
             <input
               className="w-full border rounded-lg p-3 mb-3"
               placeholder={getTranslatedText("Email")}
@@ -855,12 +859,42 @@ export function KioskIdleScreen() {
               autoComplete="new-password"
             />
 
-            <div className="mb-6">
-              <div
-                ref={googleBtnRef}
-                className="w-full focus-within:ring-2 focus-within:ring-[#C8102E]"
-                aria-label="Sign in with Google"
-              ></div>
+            <div className="mb-6 grid grid-cols-2 gap-3">
+              <button
+                className="inline-flex items-center justify-center gap-2 h-11 px-3 rounded-lg border border-[#C8102E]/30 text-[#C8102E] text-sm font-semibold hover:bg-[#C8102E]/8 transition"
+                onClick={() => setShowQRLogin(true)}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span data-i18n>Sign in with QR</span>
+              </button>
+              <div className="relative h-11">
+                {/* Hidden actual Google render target */}
+                <div
+                  ref={googleBtnRef}
+                  className="absolute inset-0 opacity-0"
+                  aria-label="Sign in with Google"
+                ></div>
+                {/* Custom styled trigger that clicks the rendered Google button */}
+                <button
+                  type="button"
+                  className="w-full h-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#C8102E]/30 text-[#C8102E] bg-white text-sm font-semibold hover:bg-[#C8102E]/8 transition"
+                  onClick={() => {
+                    const target = googleBtnRef.current?.querySelector('button, div[role="button"]') as HTMLElement | null;
+                    if (target) {
+                      target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+                    } else {
+                      googleBtnRef.current?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+                    }
+                  }}
+                >
+                  <img
+                    src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                    alt="Google"
+                    className="w-5 h-5"
+                  />
+                  <span data-i18n>Sign in with Google</span>
+                </button>
+              </div>
             </div>
 
             {errMsg && <div className="text-red-600 mb-2">{errMsg}</div>}
@@ -942,6 +976,12 @@ export function KioskIdleScreen() {
           haveAccountText: getTranslatedText("Already have an account?"),
           signInLink: getTranslatedText("Sign In"),
         }}
+      />
+
+      <QRLoginDialog
+        open={showQRLogin}
+        onClose={() => setShowQRLogin(false)}
+        kioskId={kioskId ?? null}
       />
 
       {/* Seasonal Item Modal - "Would you like to try X?" */}
