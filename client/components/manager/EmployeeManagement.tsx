@@ -210,11 +210,20 @@ export function EmployeeManagement({
             />
 
             <Label>Role</Label>
-            <Input
-              placeholder="e.g., manager, cashier"
+            <Select
               value={newEmployee.role}
-              onChange={(e) => setNewEmployee({ ...newEmployee, role: e.target.value })}
-            />
+              onValueChange={(value) => setNewEmployee({ ...newEmployee, role: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="manager">Manager</SelectItem>
+                <SelectItem value="cashier">Cashier</SelectItem>
+                <SelectItem value="cook">Cook</SelectItem>
+              </SelectContent>
+            </Select>
 
             <Label>PIN (6 digits)</Label>
             <Input
