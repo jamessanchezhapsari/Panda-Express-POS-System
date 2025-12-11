@@ -26,14 +26,13 @@ import {
 import { LogOut, FileText, UtensilsCrossed, Package, Users, RefreshCw, Monitor, Eye, Edit } from "lucide-react";
 import { Product } from "./ProductCard";
 import pandaLogo from "../assets/panda-logo.svg";
-import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, TopItems, CashTotals } from "../types";
+import { User, XReport, Inventory, RestockHistory, Employee, SalesByDay, SalesByItem, InventoryItem, Ingredient, ProductUse, CashTotals } from "../types";
 import { API_ENDPOINTS } from "../config";
 import { InventoryManagement, InventoryManagementHandle } from "./InventoryManagement";
 import { Plus } from "lucide-react";
 import { Order } from "./manager/types";
 import { ZReportDialog } from "./manager/ZReportDialog";
 import { ProductUseDialog } from "./manager/ProductUseDialog";
-import { TopItemsDialog } from "./manager/TopItemsDialog";
 import { EmployeeManagement as EmployeeManagementComponent } from "./manager/EmployeeManagement";
 import { OrdersTab } from "./manager/OrdersTab";
 import { MenuInventoryTab } from "./manager/MenuInventoryTab";
@@ -84,7 +83,7 @@ export function ManagerDashboard({
   const [dateTo, setDateTo] = useState(formatDate(today));
   const [showZReport, setShowZReport] = useState(false);
   const [showZConfirm, setShowZConfirm] = useState(false);
-  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'cash' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'topitems' | 'restockreport' | 'restockhistory'>('orders');
+  const [activeReport, setActiveReport] = useState<'orders' | 'xreport' | 'zreport' | 'cash' | 'salesbyday' | 'salesbyitem' | 'productuse' | 'restockreport' | 'restockhistory'>('orders');
   const [showRestockHistoryInInventory, setShowRestockHistoryInInventory] = useState(false);
   const [showRestockReportInInventory, setShowRestockReportInInventory] = useState(false);
 
@@ -95,7 +94,6 @@ export function ManagerDashboard({
   const [xReportData, setXReportData] = useState<XReport[]>([]);
   const [zReportData, setZReportData] = useState<XReport[]>([]);
   const [productUseData, setProductUseData] = useState<ProductUse[]>([]);
-  const [topItemsData, setTopItemsData] = useState<TopItems[]>([]);
   const [cashTotalsData, setCashTotalsData] = useState<CashTotals[]>([]);
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [restockHistory, setRestockHistory] = useState<RestockHistory[]>([]);
@@ -433,31 +431,6 @@ export function ManagerDashboard({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch product usage');
       console.error('[ManagerDashboard] Error fetching product usage:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  /**
-   * Fetches top-selling items for the selected date range.
-   * Populates the Top Items report and switches the active report view.
-   */
-  const fetchTopItems = async () => {
-    console.log('[ManagerDashboard] Fetching top items...');
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await authFetch(API_ENDPOINTS.MANAGER.TOP_ITEMS(dateFrom, dateTo), {
-        credentials: 'include',
-      });
-      if (!response.ok) throw new Error('Failed to fetch top items');
-      const data = await response.json();
-      console.log('[ManagerDashboard] Top items data:', data.length, 'items');
-      setTopItemsData(data);
-      setActiveReport('topitems');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch top items');
-      console.error('[ManagerDashboard] Error fetching top items:', err);
     } finally {
       setIsLoading(false);
     }
@@ -963,14 +936,6 @@ export function ManagerDashboard({
                 <Button
                   variant="outline"
                   className="h-9 px-3 text-sm"
-                  onClick={fetchTopItems}
-                  disabled={isLoading}
-                >
-                  Top Items
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-9 px-3 text-sm"
                   onClick={handleXReportOpen}
                   disabled={isLoading}
                 >
@@ -1350,15 +1315,6 @@ export function ManagerDashboard({
                 <ProductUseDialog
                   isActive={activeReport === 'productuse'}
                   productUseData={productUseData}
-                  dateFrom={dateFrom}
-                  dateTo={dateTo}
-                  isLoading={isLoading}
-                  onClose={() => setActiveReport('orders')}
-                />
-
-                <TopItemsDialog
-                  isActive={activeReport === 'topitems'}
-                  topItemsData={topItemsData}
                   dateFrom={dateFrom}
                   dateTo={dateTo}
                   isLoading={isLoading}
