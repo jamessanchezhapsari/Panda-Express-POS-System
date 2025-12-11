@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { KioskMenuPage } from "./KioskMenuPage";
 import { BuildItemSheet, ComboSelection } from "@/components/kiosk/BuildItemSheet";
 import { ComboSelection as CashierComboSelection } from "@/components/ComboBuilder";
@@ -139,6 +140,15 @@ function translateDynamicString(text: string, lang: string): string {
   return toastTranslations[text]?.[lang] || text;
 }
 
+// Navigation state from KioskIdleScreen for seasonal item selection
+interface SeasonalNavigationState {
+  seasonalItem?: { id: number; name: string; category: string; price: number; is_seasonal: boolean };
+  openSheet?: "combo" | "quickadd";
+  comboType?: "bowl" | "plate" | "bigger-plate" | "family-meal";
+  prePopulateEntree?: boolean;
+  quickAddCategory?: QuickAddCategory;
+}
+
 /**
  * Kiosk flow manager component handling the complete ordering experience.
  * Manages state for combo building, cart, checkout, and order submission.
@@ -148,11 +158,15 @@ function translateDynamicString(text: string, lang: string): string {
  * @returns {JSX.Element} The kiosk ordering flow interface.
  */
 export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
+  const location = useLocation();
   const [cart, setCart] = useState<CartItem[]>([]);
   const { customer, updatePoints, logout } = useCustomer();
   const { currentLang, setLanguage } = useLanguage();
   const { highContrast, colorBlindMode, textSize, resetToDefaults } = useAccessibility();
   const { textToSpeechEnabled, resetToDefaults: resetTTSToDefaults } = useTextToSpeech();
+
+  const processedNavigationState = useRef(false);
+  const [preSelectedSeasonalItem, setPreSelectedSeasonalItem] = useState<Product | null>(null);
 
   const customerRef = useRef(customer);
   useEffect(() => {
@@ -233,6 +247,57 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     }),
     [sideItems, entreeItems, appetizerItems, drinkItems],
   );
+
+  // Process navigation state from KioskIdleScreen (seasonal item selection)
+  useEffect(() => {
+    // Only process once and only when menu items are loaded
+    if (processedNavigationState.current || menuItemsLoading) return;
+
+    const navState = location.state as SeasonalNavigationState | null;
+    if (!navState?.seasonalItem) return;
+
+    processedNavigationState.current = true;
+
+    const { seasonalItem, openSheet, comboType, prePopulateEntree, quickAddCategory: navQuickAddCategory } = navState;
+
+    // Convert seasonal item to Product format
+    const seasonalProduct: Product = {
+      id: String(seasonalItem.id),
+      name: seasonalItem.name,
+      description: `Limited time ${seasonalItem.category}`,
+      price: seasonalItem.price,
+      category: seasonalItem.category,
+      image: "", // Will use fallback image
+    };
+
+    console.log("[KioskFlowManager] Processing navigation state:", navState);
+
+    // Set the pre-selected seasonal item
+    setPreSelectedSeasonalItem(seasonalProduct);
+
+    // Handle different sheet types
+    if (openSheet === "combo" && comboType) {
+      // Open combo builder with seasonal entree pre-selected
+      setCurrentComboType(comboType);
+      if (prePopulateEntree) {
+        setPrePopulateData({ sides: [], entrees: [seasonalProduct] });
+      }
+      // Small delay to ensure state is set before opening
+      setTimeout(() => {
+        setBuildItemOpen(true);
+      }, 100);
+    } else if (openSheet === "quickadd" && navQuickAddCategory) {
+      // Open quick add sheet with the seasonal item pre-selected
+      setQuickAddCategory(navQuickAddCategory);
+      // Small delay to ensure state is set before opening
+      setTimeout(() => {
+        setQuickAddOpen(true);
+      }, 100);
+    }
+
+    // Clear the navigation state to prevent re-processing on re-renders
+    window.history.replaceState({}, document.title);
+  }, [location.state, menuItemsLoading]);
 
   // Sheet states
   const [buildItemOpen, setBuildItemOpen] = useState(false);
@@ -683,6 +748,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
     toast.success(translateDynamicString("Added to cart!", currentLang));
     setBuildItemOpen(false);
     setPrePopulateData(null); // Clear pre-population data after adding to cart
+    setPreSelectedSeasonalItem(null); // Clear seasonal item preselection after adding
   };
 
   const handleQuickAddProduct = (product: Product, quantity: number) => {
@@ -981,12 +1047,19 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
       {quickAddCategory && (
         <QuickAddSheet
           open={quickAddOpen}
-          onClose={handleQuickAddClose}
+          onClose={() => {
+            handleQuickAddClose();
+            setPreSelectedSeasonalItem(null); // Clear preselection when closing
+          }}
           title={quickAddDescriptions[quickAddCategory].title}
           subtitle={quickAddDescriptions[quickAddCategory].subtitle}
           products={quickAddProducts[quickAddCategory]}
           loading={menuItemsLoading}
-          onSelectProduct={handleQuickAddProduct}
+          onSelectProduct={(product, quantity) => {
+            handleQuickAddProduct(product, quantity);
+            setPreSelectedSeasonalItem(null); // Clear preselection after adding
+          }}
+          preSelectedProduct={preSelectedSeasonalItem}
         />
       )}
 

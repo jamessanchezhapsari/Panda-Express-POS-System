@@ -224,7 +224,7 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
   });
 
   try {
-    // Check if item exists
+    // Check if item exists and get current quantity
     const existing = await pool.query(`SELECT * FROM inventory WHERE id = $1`, [
       id,
     ]);
@@ -232,6 +232,8 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
     if (existing.rowCount === 0) {
       return res.status(404).json({ error: "Inventory item not found" });
     }
+
+    const oldQty = Number(existing.rows[0].quantity);
 
     // Build dynamic update query based on provided fields
     const updates: string[] = [];
@@ -275,6 +277,20 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
       )} WHERE id = $${paramIndex} RETURNING *`,
       values
     );
+
+    // If quantity increased, log to restock history
+    if (quantity !== undefined) {
+      const newQty = Number(quantity);
+      const diff = newQty - oldQty;
+      if (diff > 0) {
+        console.log(`  Logging restock: +${diff} units`);
+        await pool.query(
+          `INSERT INTO inventory_restock (inventory_id, quantity, restock_timestamp)
+           VALUES ($1, $2, CURRENT_TIMESTAMP(0))`,
+          [id, diff]
+        );
+      }
+    }
 
     // Broadcast inventory update to all connected clients
     broadcastInventoryUpdate();

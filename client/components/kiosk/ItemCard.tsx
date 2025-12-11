@@ -28,6 +28,11 @@ interface ItemCardProps {
   selected?: boolean;
   /** Item price if shown. */
   price?: number;
+  is_seasonal?: boolean;
+  onClick: () => void;
+}
+
+export function ItemCard({ name, displayName, image, calories, premium, premium_charge, selected, price, is_seasonal, onClick }: ItemCardProps) {
   /** Click handler. */
   onClick: () => void;
 }
@@ -61,7 +66,7 @@ export function ItemCard({ name, displayName, image, calories, premium, premium_
       tabIndex={0}
       role="button"
       aria-pressed={selected}
-      aria-label={`${displayName || name}${premium ? `, premium item, ${premiumLabel}` : ''}${price ? `, $${price.toFixed(2)}` : ''}${calories ? `, ${calories} calories` : ''}${selected ? ', selected' : ''}`}
+      aria-label={`${displayName || name}${is_seasonal ? ', seasonal item' : ''}${premium ? `, premium item, ${premiumLabel}` : ''}${price ? `, $${price.toFixed(2)}` : ''}${calories ? `, ${calories} calories` : ''}${selected ? ', selected' : ''}`}
     >
       {/* small top-right selected indicator like cashier layout */}
       {selected && (
@@ -72,9 +77,25 @@ export function ItemCard({ name, displayName, image, calories, premium, premium_
         </div>
       )}
 
-      {premium && (
+      {is_seasonal && (
+        <div className="absolute left-1/2 -top-2 -translate-x-1/2 z-20 pointer-events-none">
+          <div className="px-2 py-0.5 text-xs font-semibold text-white bg-[#C8102E] rounded-full shadow" data-i18n>
+            Seasonal
+          </div>
+        </div>
+      )}
+
+      {premium && !is_seasonal && (
         <div className="absolute left-1/2 -top-2 -translate-x-1/2 z-20 pointer-events-none">
           <div className="px-3 py-0.5 text-xs font-semibold text-white bg-gray-900 rounded-full shadow">
+            {premiumLabel}
+          </div>
+        </div>
+      )}
+
+      {premium && is_seasonal && (
+        <div className="absolute right-1 -top-2 z-20 pointer-events-none">
+          <div className="px-2 py-0.5 text-xs font-semibold text-white bg-gray-900 rounded-full shadow">
             {premiumLabel}
           </div>
         </div>
