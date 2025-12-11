@@ -40,8 +40,7 @@ type ModalState = "initial" | "help-coming" | "credentials";
  */
 export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalProps) {
   const [state, setState] = useState<ModalState>("initial");
-  const [employeeId, setEmployeeId] = useState("");
-  const [password, setPassword] = useState("");
+  const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -110,8 +109,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
 
   const handleClose = useCallback(() => {
     setState("initial");
-    setEmployeeId("");
-    setPassword("");
+    setPin("");
     setError("");
     if (speechIntervalRef.current) {
       clearInterval(speechIntervalRef.current);
@@ -127,8 +125,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
 
   const handleTimeoutReset = useCallback(() => {
     setState("initial");
-    setEmployeeId("");
-    setPassword("");
+    setPin("");
     setError("");
     if (speechIntervalRef.current) {
       clearInterval(speechIntervalRef.current);
@@ -197,6 +194,12 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    const normalizedPin = pin.trim();
+    if (!/^\d{6}$/.test(normalizedPin)) {
+      setError("Please enter your 6-digit PIN.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -204,17 +207,17 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ employee_id: employeeId.trim(), password }),
+        body: JSON.stringify({ pin: normalizedPin }),
       });
 
       const body = await res.json().catch(() => ({}));
 
       if (res.status === 401) {
-        setError("Invalid employee ID or password.");
+        setError("Invalid PIN.");
         return;
       }
       if (res.status === 400) {
-        setError("Please enter both fields.");
+        setError(body.error || "Please enter your PIN.");
         return;
       }
       if (!res.ok) {
@@ -230,7 +233,7 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
       setError("Network error. Try again.");
     } finally {
       setLoading(false);
-      setPassword("");
+      setPin("");
     }
   };
 
@@ -338,35 +341,24 @@ export function GetHelpModal({ isOpen, onClose, onResetToIdle }: GetHelpModalPro
                 Employee Authentication
               </h2>
               <p className="text-gray-600 mt-2">
-                Enter your credentials to dismiss the help request.
+                Enter your 6-digit PIN to dismiss the help request.
               </p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="help-employeeId">Employee ID</Label>
+                <Label htmlFor="help-pin">Employee PIN (6 digits)</Label>
                 <Input
-                  id="help-employeeId"
-                  type="text"
+                  id="help-pin"
+                  type="password"
                   inputMode="numeric"
-                  value={employeeId}
-                  onChange={(e) => setEmployeeId(e.target.value.replace(/\D/g, ""))}
-                  placeholder="Enter your employee ID"
+                  maxLength={6}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="Enter your PIN"
                   className="h-14 text-lg"
                   required
                   autoFocus
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="help-password">Password</Label>
-                <Input
-                  id="help-password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="h-14 text-lg"
-                  required
                 />
               </div>
 
