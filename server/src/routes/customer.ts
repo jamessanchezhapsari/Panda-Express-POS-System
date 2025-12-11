@@ -289,6 +289,18 @@ r.post("/login", async (req, res) => {
     points: u.points,
   });
   console.log(`  [SUCCESS] Login successful`);
+  const token = jwt.sign(
+    {
+      id: u.user_id,
+      role: "customer",
+      email: u.email,
+      full_name: u.full_name,
+      points: u.points,
+    },
+    AUTH_SECRET,
+    { expiresIn: "30d" }
+  );
+
   res.json({
     customer: {
       id: u.user_id,
@@ -296,6 +308,7 @@ r.post("/login", async (req, res) => {
       full_name: u.full_name,
       points: u.points,
     },
+    token,
   });
 });
 
@@ -380,6 +393,18 @@ r.post("/login/google", async (req, res) => {
     points: user.points,
   });
 
+  const token = jwt.sign(
+    {
+      id: user.user_id,
+      role: "customer",
+      email,
+      full_name: user.full_name,
+      points: user.points,
+    },
+    AUTH_SECRET,
+    { expiresIn: "30d" }
+  );
+
   res.json({
     customer: {
       id: user.user_id,
@@ -387,6 +412,7 @@ r.post("/login/google", async (req, res) => {
       full_name: user.full_name,
       points: user.points,
     },
+    token,
   });
 });
 

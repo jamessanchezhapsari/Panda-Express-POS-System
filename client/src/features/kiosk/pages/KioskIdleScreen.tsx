@@ -743,25 +743,6 @@ export function KioskIdleScreen() {
               </div>
             </button>
 
-            <button
-              onClick={() => setShowQRLogin(true)}
-              className="group relative w-full h-28 bg-white border-4 border-[#C8102E]/20 rounded-3xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.1)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.15)] transition-all duration-300 hover:scale-[1.02]"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-[#C8102E]/5 via-white to-[#C8102E]/5 opacity-70" />
-              <div className="relative h-full flex items-center justify-between px-8">
-                <div className="flex items-center gap-4">
-                  <div className="bg-[#C8102E] text-white rounded-full p-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
-                    <ShieldCheck className="w-8 h-8" />
-                  </div>
-                  <div className="text-left">
-                    <div className="text-2xl font-semibold text-neutral-900" data-i18n>Sign in with Mobile</div>
-                    <div className="text-sm text-neutral-600" data-i18n>Scan to link rewards to this kiosk</div>
-                  </div>
-                </div>
-                <ChevronRight className="w-12 h-12 text-[#C8102E] group-hover:translate-x-2 transition-all duration-300" />
-              </div>
-            </button>
-
             <div className="grid grid-cols-2 gap-4">
               <button
                 onClick={() => setShowLanguageMenu(!showLanguageMenu)}
@@ -858,8 +839,10 @@ export function KioskIdleScreen() {
 
       {openSignIn && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100]">
-          <div className="bg-white w-[380px] rounded-2xl p-6">
-            <div className="text-2xl font-bold mb-4" data-i18n>Sign in</div>
+          <div className="bg-white w-[420px] rounded-2xl p-6">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="text-2xl font-bold" data-i18n>Sign in</div>
+            </div>
             <input
               className="w-full border rounded-lg p-3 mb-3"
               placeholder={getTranslatedText("Email")}
@@ -876,12 +859,42 @@ export function KioskIdleScreen() {
               autoComplete="new-password"
             />
 
-            <div className="mb-6">
-              <div
-                ref={googleBtnRef}
-                className="w-full focus-within:ring-2 focus-within:ring-[#C8102E]"
-                aria-label="Sign in with Google"
-              ></div>
+            <div className="mb-6 grid grid-cols-2 gap-3">
+              <button
+                className="inline-flex items-center justify-center gap-2 h-11 px-3 rounded-lg border border-[#C8102E]/30 text-[#C8102E] text-sm font-semibold hover:bg-[#C8102E]/8 transition"
+                onClick={() => setShowQRLogin(true)}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span data-i18n>Sign in with QR</span>
+              </button>
+              <div className="relative h-11">
+                {/* Hidden actual Google render target */}
+                <div
+                  ref={googleBtnRef}
+                  className="absolute inset-0 opacity-0"
+                  aria-label="Sign in with Google"
+                ></div>
+                {/* Custom styled trigger that clicks the rendered Google button */}
+                <button
+                  type="button"
+                  className="w-full h-full inline-flex items-center justify-center gap-2 rounded-lg border border-[#C8102E]/30 text-[#C8102E] bg-white text-sm font-semibold hover:bg-[#C8102E]/8 transition"
+                  onClick={() => {
+                    const target = googleBtnRef.current?.querySelector('button, div[role="button"]') as HTMLElement | null;
+                    if (target) {
+                      target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+                    } else {
+                      googleBtnRef.current?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+                    }
+                  }}
+                >
+                  <img
+                    src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                    alt="Google"
+                    className="w-5 h-5"
+                  />
+                  <span data-i18n>Sign in with Google</span>
+                </button>
+              </div>
             </div>
 
             {errMsg && <div className="text-red-600 mb-2">{errMsg}</div>}

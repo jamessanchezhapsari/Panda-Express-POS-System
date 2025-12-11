@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { useAuthRequest, makeRedirectUri, ResponseType } from 'expo-auth-session';
 import { getAuthToken, saveAuthToken, deleteAuthToken } from '@/services/auth';
 import { api, setApiAuthToken } from '@/services/api';
 import type { Customer } from '@/types/user';
@@ -21,6 +23,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const bootstrapRan = useRef(false);
+
+  // Google OAuth (expo-auth-session) configuration for Expo Go
+  const redirectUri = makeRedirectUri({ useProxy: true });
+  const [request, response, promptAsync] = useAuthRequest(
+    {
+      responseType: ResponseType.IdToken,
+      scopes: ['openid', 'email', 'profile'],
+      clientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '',
+      redirectUri,
+      usePKCE: false, // avoid code_challenge_method issues
+    },
+    {
+      authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+    }
+  );
 
   const hydrateProfile = useCallback(
     async (incomingToken?: string | null) => {
@@ -96,28 +113,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persistSession]);
 
   const loginWithGoogle = useCallback(async () => {
+    if (!request) {
+      console.warn('[Auth] Google auth request not ready');
+      throw new Error('google_auth_not_ready');
+    }
     setIsLoading(true);
     try {
-      const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
-
-      // Fetch client ID from backend to avoid hardcoding in the app
-      const clientIdRes = await api.get('/api/customer/google-client-id');
-      const webClientId: string | undefined = clientIdRes.data?.clientId;
-
-      if (!webClientId) {
-        throw new Error('Google Client ID is not configured on the server');
+      WebBrowser.maybeCompleteAuthSession();
+      const result = await promptAsync({ useProxy: true });
+      if (result.type !== 'success' || !result.params?.id_token) {
+        throw new Error('google_auth_failed');
       }
 
-      GoogleSignin.configure({
-        webClientId,
-        offlineAccess: false,
-      });
-
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
-
       const res = await api.post('/api/customer/login/google', {
-        credential: userInfo.data.idToken,
+        credential: result.params.id_token,
       });
 
       const incomingToken: string | undefined = res.data?.token;
@@ -132,7 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [persistSession]);
+  }, [persistSession, promptAsync, request]);
 
   const debugLogin = useCallback(async () => {
     const demoToken = `debug-${Date.now()}`;

@@ -53,7 +53,9 @@ export default function LoginScreen() {
       router.replace('/(tabs)');
     } catch (err: unknown) {
       const message =
-        err instanceof Error
+        err instanceof Error && err.message === 'google_auth_failed'
+          ? 'Google Sign-In was cancelled or failed. Please try again.'
+          : err instanceof Error
           ? err.message
           : 'Google Sign-In failed. Please try again.';
       setGoogleError(message);
@@ -242,20 +244,26 @@ const styles = StyleSheet.create({
   googleButton: {
     backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: '#D0D5DD',
+    borderColor: '#E3E6EB',
     borderRadius: 999,
     paddingVertical: 14,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   googleIcon: {
-    marginRight: 8,
+    marginRight: 10,
   },
   googleButtonText: {
-    color: '#1F1F1F',
-    fontWeight: '600',
+    color: '#202124',
+    fontWeight: '700',
     fontSize: 16,
   },
 });
