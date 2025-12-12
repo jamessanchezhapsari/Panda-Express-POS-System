@@ -38,9 +38,9 @@ const qrSessions = new Map<string, QRSession>();
 function cleanupExpiredQrSessions() {
   const now = Date.now();
   for (const [code, session] of qrSessions.entries()) {
-    if (session.status === "claimed") continue;
-    if (session.expiresAt <= now) {
-      qrSessions.set(code, { ...session, status: "expired" });
+    // Drop any sessions past their lifetime (including ones we already marked expired).
+    if (session.expiresAt <= now || session.status === "expired") {
+      qrSessions.delete(code);
     }
   }
 }
@@ -495,6 +495,7 @@ r.get("/qr-login/session/:code/status", (req, res) => {
       full_name: session.customer.full_name,
       points: session.customer.points,
     });
+    qrSessions.delete(rawCode);
     return res.json({
       status: "claimed",
       customer: session.customer,

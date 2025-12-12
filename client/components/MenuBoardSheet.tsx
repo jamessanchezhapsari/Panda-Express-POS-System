@@ -91,6 +91,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                 image: item.image_url || getMenuItemImage(item.name, item.category),
                 is_premium: item.is_premium,
                 premium_charge: item.premium_charge,
+                is_seasonal: item.is_seasonal,
               }));
             setMenuItems(transformed);
           } else {
