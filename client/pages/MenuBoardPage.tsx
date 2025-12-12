@@ -131,7 +131,6 @@ export function MenuBoardPage() {
     { id: 0, name: "Grilled Teriyaki Chicken", category: "entree", price: 9.20, availability: true },
     { id: 0, name: "Mushroom Chicken", category: "entree", price: 9.20, availability: true },
     { id: 0, name: "Honey Walnut Shrimp", category: "entree", price: 10.70, availability: true },
-    { id: 0, name: "String Bean Chicken", category: "entree", price: 9.20, availability: true },
   ];
 
   const displaySides = sides.length > 0 ? sides : [

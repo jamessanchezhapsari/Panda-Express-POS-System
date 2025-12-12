@@ -12,7 +12,6 @@ export const BOTTLENECK_ITEMS = [
   "Black Pepper Angus Steak",
   "Mushroom Chicken",
   "SweetFire Chicken Breast",
-  "String Bean Chicken Breast",
   "Broccoli Beef",
   "Black Pepper Chicken",
   "Honey Sesame Chicken Breast",
