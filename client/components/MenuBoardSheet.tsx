@@ -44,6 +44,12 @@ interface MenuItem {
   image: string;
   /** Optional description. */
   description?: string;
+  /** Premium flag. */
+  is_premium?: boolean;
+  /** Additional charge for premium items. */
+  premium_charge?: number;
+  /** Seasonal item flag. */
+  is_seasonal?: boolean;
 }
 
 /** Image URLs for combo types. */
@@ -55,71 +61,9 @@ const comboImageMap: Record<string, string> = {
   "family-meal": "https://olo-images-live.imgix.net/9e/9edbbda5f34b4658a72a72e47cbc5137.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=716&h=474&fit=crop&fm=png32&s=39bd15bddc7d4d03087e50b409c042ce",
 };
 
-// Fallback combo data
-const FALLBACK_COMBOS: MenuItem[] = [
-  {
-    id: "combo-1",
-    name: "Bowl",
-    price: 8.50,
-    category: "combo",
-    image: comboImageMap["bowl"],
-    description: "1 Side & 1 Entree",
-  },
-  {
-    id: "combo-2",
-    name: "Plate",
-    price: 10.10,
-    category: "combo",
-    image: comboImageMap["plate"],
-    description: "1 Side & 2 Entrees",
-  },
-  {
-    id: "combo-3",
-    name: "Bigger Plate",
-    price: 11.70,
-    category: "combo",
-    image: comboImageMap["bigger-plate"],
-    description: "1 Side & 3 Entrees",
-  },
-];
-
-// Fallback menu items data
-const FALLBACK_ENTREES: MenuItem[] = [
-  { id: "1", name: "Orange Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_OrangeChicken.png", description: "Our signature sweet and spicy chicken" },
-  { id: "2", name: "Beijing Beef", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BeijingBeef.png", description: "Crispy beef with bell peppers and onions" },
-  { id: "3", name: "Kung Pao Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_KungPaoChicken.png", description: "Spicy chicken with peanuts and vegetables" },
-  { id: "4", name: "Broccoli Beef", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Beef_BroccoliBeef.png", description: "Tender beef and fresh broccoli in ginger soy sauce" },
-  { id: "5", name: "Honey Walnut Shrimp", price: 11.00, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Seafood_HoneyWalnutShrimp.png", description: "Tempura shrimp in honey sauce with candied walnuts" },
-  { id: "6", name: "Grilled Teriyaki Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_GrilledTeriyakiChicken.png", description: "Grilled chicken thigh with teriyaki sauce" },
-  { id: "7", name: "Mushroom Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_MushroomChicken.png", description: "Light and savory with zucchini and mushrooms" },
-  { id: "13", name: "Black Pepper Chicken", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Chicken_BlackPepperChicken.png", description: "Marinated chicken with celery and onions in black pepper sauce" },
-  { id: "14", name: "String Bean Chicken Breast", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/ChickenBreast_StringBeanChickenBreast.png", description: "Chicken breast with string beans in mild ginger soy sauce" },
-  { id: "15", name: "Honey Sesame Chicken Breast", price: 9.20, category: "entree", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/ChickenBreast_HoneySesameChickenBreast.png", description: "Crispy chicken breast with a sweet honey glaze" },
-];
-
-const FALLBACK_SIDES: MenuItem[] = [
-  { id: "8", name: "Fried Rice", price: 4.40, category: "side", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_FriedRice.png", description: "Steamed rice wok-tossed with eggs, peas, carrots and green onions" },
-  { id: "9", name: "Chow Mein", price: 4.40, category: "side", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_ChowMein.png", description: "Stir-fried wheat noodles with onions, celery and cabbage" },
-  { id: "10", name: "Super Greens", price: 4.40, category: "side", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Vegetables_SuperGreens.png", description: "Broccoli, kale and cabbage tossed with garlic broth" },
-  { id: "11", name: "White Steamed Rice", price: 4.40, category: "side", image: "https://nomnom-files.pandaexpress.com/global/assets/modifiers/Sides_WhiteSteamedRice.png", description: "Steamed white rice, light and fluffy" },
-];
-
-const FALLBACK_APPETIZERS: MenuItem[] = [
-  { id: "app-1", name: "Chicken Egg Roll", price: 2.00, category: "appetizer", image: "https://olo-images-live.imgix.net/52/524bbb9023e2409b8d3fceae944a808f.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=4f4cc30df356786bbe3968181f8c5160", description: "Crispy roll filled with chicken and veggies" },
-  { id: "app-2", name: "Veggie Spring Roll", price: 2.00, category: "appetizer", image: "https://olo-images-live.imgix.net/18/183834b8a35a4737a73a28421f68b4f0.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=0d4be7c417ec1998251da41d5bfe13fb", description: "Savory cabbage, carrots and mushrooms in a crispy wrap" },
-  { id: "app-3", name: "Cream Cheese Rangoon", price: 2.00, category: "appetizer", image: "https://olo-images-live.imgix.net/fe/fef7db209d7d41e6ae065af16afa1577.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=f14d518edf4e7ee0fd22b4d3cddc59b8", description: "Crispy rangoons filled with cream cheese" },
-];
-
-const FALLBACK_DRINKS: MenuItem[] = [
-  { id: "drink-1", name: "Fountain Drink (Sm)", price: 2.50, category: "drink", image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172", description: "Small Coca-Cola Freestyle beverage" },
-  { id: "drink-2", name: "Fountain Drink (Med)", price: 2.90, category: "drink", image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172", description: "Medium Coca-Cola Freestyle beverage" },
-  { id: "drink-3", name: "Fountain Drink (Lg)", price: 3.30, category: "drink", image: "https://olo-images-live.imgix.net/30/30391bd46a144cedb219c0471be498fe.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=e821e1c6b612c6a431714fef0d0bb172", description: "Large Coca-Cola Freestyle beverage" },
-  { id: "drink-4", name: "Bottled Water", price: 2.20, category: "drink", image: "https://olo-images-live.imgix.net/02/02c37c0783f44e95bb99e3df9d8a33dc.png?auto=format%2Ccompress&q=60&cs=tinysrgb&w=810&h=540&fit=crop&fm=png32&s=b45bf71487256a41c2b36b012a33cd4a", description: "Purified 16.9oz bottled water" },
-];
-
 export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [combos, setCombos] = useState<MenuItem[]>(FALLBACK_COMBOS);
+  const [combos, setCombos] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -150,12 +94,10 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
               }));
             setMenuItems(transformed);
           } else {
-            // Use fallback if API returns empty
-            setMenuItems([...FALLBACK_ENTREES, ...FALLBACK_SIDES, ...FALLBACK_APPETIZERS, ...FALLBACK_DRINKS]);
+            setMenuItems([]);
           }
         } else {
-          // Use fallback if API fails
-          setMenuItems([...FALLBACK_ENTREES, ...FALLBACK_SIDES, ...FALLBACK_APPETIZERS, ...FALLBACK_DRINKS]);
+          setMenuItems([]);
         }
 
         // Process combo types
@@ -175,14 +117,17 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                   description: `${ct.num_sides || 0} Side & ${ct.num_entrees || 0} Entree${ct.num_entrees > 1 ? "s" : ""}`,
                 };
               });
-            setCombos(comboItems.length > 0 ? comboItems : FALLBACK_COMBOS);
+            setCombos(comboItems.length > 0 ? comboItems : []);
+          } else {
+            setCombos([]);
           }
+        } else {
+          setCombos([]);
         }
       } catch (error) {
         console.error("Failed to fetch menu data:", error);
-        // Use fallback data
-        setMenuItems([...FALLBACK_ENTREES, ...FALLBACK_SIDES, ...FALLBACK_APPETIZERS, ...FALLBACK_DRINKS]);
-        setCombos(FALLBACK_COMBOS);
+        setMenuItems([]);
+        setCombos([]);
       } finally {
         setLoading(false);
       }
@@ -195,16 +140,12 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
   const sides = menuItems.filter((item) => item.category === "side");
   const appetizers = menuItems.filter((item) => item.category === "appetizer");
   const drinks = menuItems.filter((item) => item.category === "drink");
-  const seasonalItems = menuItems.filter((item: any) => item.is_seasonal);
+  const seasonalItems = menuItems.filter((item) => item.is_seasonal);
 
-  // Use fallbacks if categories are empty
-  const displayEntrees = entrees.length > 0 ? entrees : FALLBACK_ENTREES;
-  const displaySides = sides.length > 0 ? sides : FALLBACK_SIDES;
-  const displayAppetizers = appetizers.length > 0 ? appetizers : FALLBACK_APPETIZERS;
-  const displayDrinks = drinks.length > 0 ? drinks : FALLBACK_DRINKS;
-
-  // Get featured combo for promotion panel
-  const featuredCombo = combos.find(c => c.name.toLowerCase().includes("plate") && !c.name.toLowerCase().includes("bigger")) || combos[1] || combos[0];
+  const displayEntrees = entrees;
+  const displaySides = sides;
+  const displayAppetizers = appetizers;
+  const displayDrinks = drinks;
 
   // Meal types (non-family combos)
   const mealTypes = combos.filter(c => !c.name.toLowerCase().includes("family"));
