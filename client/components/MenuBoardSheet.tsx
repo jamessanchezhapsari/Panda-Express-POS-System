@@ -115,7 +115,7 @@ export function MenuBoardSheet({ open, onClose }: MenuBoardSheetProps) {
                   price: Number(ct.base_price),
                   category: "combo",
                   image: comboImageMap[key] || comboImageMap[ct.name?.toLowerCase()] || comboImageMap["bowl"],
-                  description: `${ct.num_sides || 0} Side & ${ct.num_entrees || 0} Entree${ct.num_entrees > 1 ? "s" : ""}`,
+                  description: `${ct.num_sides || 0} Side${ct.num_sides > 1 ? "s" : ""} & ${ct.num_entrees || 0} Entree${ct.num_entrees > 1 ? "s" : ""}`,
                 };
               });
             setCombos(comboItems.length > 0 ? comboItems : []);
