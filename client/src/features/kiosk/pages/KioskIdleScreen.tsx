@@ -15,7 +15,7 @@ import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../../../contexts/TextToSpeechContext";
 import { useTTSButton } from "../../../../hooks/useTTSButton";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
-import { authFetch } from "../../../../utils/authFetch";
+import { authFetch, setAuthToken } from "../../../../utils/authFetch";
 import { translatePage, getTranslatedText as translateText } from "../../../../utils/translate";
 import { getMenuItemImage } from "../../../../utils/menuImages";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
@@ -913,6 +913,9 @@ export function KioskIdleScreen() {
                     });
                     if (!r.ok) throw new Error();
                     const data = await r.json();
+                    if (data.token) {
+                      setAuthToken(data.token);
+                    }
                     setCustomer(data.customer);
                     setOpenSignIn(false);
                     setEmail("");

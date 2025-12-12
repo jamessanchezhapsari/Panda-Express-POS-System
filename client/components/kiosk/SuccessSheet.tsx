@@ -17,6 +17,7 @@ import { useAccessibility } from "../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../contexts/TextToSpeechContext";
 import { useCustomer } from "../../contexts/CustomerContext";
 import { API_BASE_URL } from "../../config";
+import { setAuthToken } from "../../utils/authFetch";
 import { CustomerRegistrationDialog } from "../CustomerRegistrationDialog";
 import { QRLoginDialog } from "./QRLoginDialog";
 
@@ -202,6 +203,10 @@ export function SuccessSheet({
         throw new Error(data.error || "Login failed");
       }
 
+      if (data.token) {
+        setAuthToken(data.token);
+      }
+
       // Update customer context
       setCustomer(data.customer);
       setIsNewAccount(false);
@@ -244,6 +249,9 @@ export function SuccessSheet({
       }
 
       const data = await r.json();
+      if (data.token) {
+        setAuthToken(data.token);
+      }
       setCustomer(data.customer);
       setIsNewAccount(false);
 
