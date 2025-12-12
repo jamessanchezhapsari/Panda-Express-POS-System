@@ -1101,12 +1101,13 @@ export function ManagerDashboard({
                               <TableHead>Item Name</TableHead>
                               <TableHead>Category</TableHead>
                               <TableHead className="text-right">Quantity Sold</TableHead>
+                              <TableHead className="text-right">Revenue</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {salesByItem.length === 0 ? (
                               <TableRow>
-                                <TableCell colSpan={4} className="text-center text-muted-foreground">
+                                <TableCell colSpan={5} className="text-center text-muted-foreground">
                                   No sales data for this period
                                 </TableCell>
                               </TableRow>
@@ -1118,12 +1119,16 @@ export function ManagerDashboard({
                                     <TableCell>{item.item_name}</TableCell>
                                     <TableCell className="capitalize">{item.category}</TableCell>
                                     <TableCell className="text-right">{item.qty_sold}</TableCell>
+                                    <TableCell className="text-right">${Number(item.revenue).toFixed(2)}</TableCell>
                                   </TableRow>
                                 ))}
                                 <TableRow className="border-t-2 font-semibold">
-                                  <TableCell colSpan={3}>Total Items Sold</TableCell>
+                                  <TableCell colSpan={3}>Totals</TableCell>
                                   <TableCell className="text-right">
                                     {salesByItem.reduce((sum, item) => sum + Number(item.qty_sold), 0)}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    ${salesByItem.reduce((sum, item) => sum + Number(item.revenue), 0).toFixed(2)}
                                   </TableCell>
                                 </TableRow>
                               </>

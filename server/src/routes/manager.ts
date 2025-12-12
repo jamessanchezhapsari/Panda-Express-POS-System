@@ -596,7 +596,8 @@ router.get("/sales/item/:startTime/:endTime/", async (req, res) => {
                 mi.id        AS item_id,
                 mi.name      AS item_name,
                 mi.category  AS category,
-                COUNT(*)     AS qty_sold
+                COUNT(*)     AS qty_sold,
+                SUM(mi.price)::float AS revenue
                 FROM payment       p
                 JOIN order_combo   oc  ON oc.order_id  = p.order_id
                 JOIN combo_item    ci  ON ci.combo_id  = oc.id
