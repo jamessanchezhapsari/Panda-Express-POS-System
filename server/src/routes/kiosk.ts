@@ -159,6 +159,11 @@ r.post("/orders", async (req, res) => {
       return res.status(400).json({ error: "reward_requires_login" });
     }
 
+    if (payment_method === "cash") {
+      console.log(`  [FAIL] Cash is not accepted on kiosk`);
+      return res.status(400).json({ error: "payment_not_supported", message: "Cash payments are only available at the cashier terminal." });
+    }
+
     await client.query("begin");
     console.log(`  Transaction started`);
 

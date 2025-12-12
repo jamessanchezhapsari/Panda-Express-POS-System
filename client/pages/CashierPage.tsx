@@ -638,13 +638,14 @@ export function CashierPage({ user, onLogout, onOpenManager, onOrderComplete }: 
         };
       });
 
+      const paymentMethod = orderDetails.paymentMethod || "card";
       const payload = {
         employee_id: user.user_id,
         order_type: orderDetails.orderType === "dine-in" ? 1 : 2,
         order: {
           items: orderItems,
           payment: {
-            method: orderDetails.deliveryMethod === "dine-in" ? "cash" : "card"
+            method: paymentMethod
           }
         }
       };

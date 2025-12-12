@@ -1032,6 +1032,11 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
         console.log(`[KioskFlowManager] Checkout - Will email receipt to ${email}`);
       }
 
+      const payment = paymentMethod === "cash" ? "card" : paymentMethod;
+      if (paymentMethod === "cash") {
+        console.warn("[KioskFlowManager] Cash payments are not allowed on kiosk; falling back to card.");
+      }
+
       const res = await fetch(`${BASE}/api/kiosk/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1044,7 +1049,7 @@ export function KioskFlowManager({ onBackToGateway }: KioskFlowManagerProps) {
           tip_amount: tip,
           subtotal_for_points: subtotal,
           receipt_email: email,
-          payment_method: paymentMethod,
+          payment_method: payment,
           reward_redeemed: rewardClaimed,
           reward_spent: rewardPointsSpent,
         })
