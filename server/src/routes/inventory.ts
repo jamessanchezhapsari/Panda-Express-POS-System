@@ -124,6 +124,17 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
   }
 
   try {
+    // Enforce unique name (case-insensitive)
+    const dupCheck = await pool.query(
+      `SELECT 1 FROM inventory WHERE LOWER(name) = LOWER($1) LIMIT 1`,
+      [name]
+    );
+    if (dupCheck.rowCount) {
+      return res
+        .status(409)
+        .json({ error: "An inventory item with this name already exists" });
+    }
+
     const result = await pool.query(
       `INSERT INTO inventory (name, quantity, category, unit, reorder_threshold, availability)
              VALUES ($1, $2, $3, $4, $5, $6)
@@ -136,6 +147,12 @@ router.post("/", requireAuth(["manager", "admin"]), async (req, res) => {
 
     res.status(201).json(result.rows[0] as InventoryItem);
   } catch (err) {
+    const pgErr = err as { code?: string };
+    if (pgErr.code === "23505") {
+      return res
+        .status(409)
+        .json({ error: "An inventory item with this name already exists" });
+    }
     console.error("Error inserting inventory:", err);
     res.status(500).json({ error: "Failed to add inventory item" });
   }
@@ -268,6 +285,17 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
     let paramIndex = 1;
 
     if (name !== undefined) {
+      // Enforce unique name (case-insensitive) excluding this id
+      const dupCheck = await pool.query(
+        `SELECT 1 FROM inventory WHERE LOWER(name) = LOWER($1) AND id <> $2 LIMIT 1`,
+        [name, id]
+      );
+      if (dupCheck.rowCount) {
+        return res
+          .status(409)
+          .json({ error: "An inventory item with this name already exists" });
+      }
+
       updates.push(`name = $${paramIndex++}`);
       values.push(name);
     }
@@ -325,6 +353,12 @@ router.put("/:id", requireAuth(["manager", "admin"]), async (req, res) => {
     console.log(`  [OK] Inventory item updated successfully`);
     res.json(result.rows[0] as InventoryItem);
   } catch (err) {
+    const pgErr = err as { code?: string };
+    if (pgErr.code === "23505") {
+      return res
+        .status(409)
+        .json({ error: "An inventory item with this name already exists" });
+    }
     console.error(`  [ERROR] Error updating inventory item:`, err);
     res.status(500).json({ error: "Failed to update inventory item" });
   }
