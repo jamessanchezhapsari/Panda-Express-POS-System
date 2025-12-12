@@ -143,7 +143,9 @@ function CashierRoute() {
   const { user, logout } = useAuth();
   const { addOrder } = useOrders();
   const navigate = useNavigate();
-  if (!user) {
+  // Only cashiers/managers/admins can access the cashier view
+  const allowedRoles = ["cashier", "manager", "admin"];
+  if (!user || !allowedRoles.includes(user.role)) {
     return <Navigate to="/login" replace />;
   }
   return (

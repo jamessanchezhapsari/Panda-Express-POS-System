@@ -12,6 +12,7 @@ import { ENV } from "../env.js";
 const r = Router();
 
 const ENV_COOKIE_NAME = ENV.COOKIE_NAME;
+const EMPLOYEE_ROLES = ["cashier", "manager", "admin", "cook"];
 
 /**
  * POST /api/auth/login
@@ -182,6 +183,12 @@ r.get("/me", (req, res) => {
     console.log(`  Email: ${p.email}`);
     console.log(`  Name: ${p.name}`);
     console.log(`  Role: ${p.role}`);
+
+    // Ensure the token represents an employee, not a customer
+    if (!EMPLOYEE_ROLES.includes(p.role)) {
+      console.log(`  [FAIL] Role ${p.role} is not permitted for employee auth`);
+      return res.status(401).json({ error: "Unauthenticated" });
+    }
 
     res.json({
       user: {

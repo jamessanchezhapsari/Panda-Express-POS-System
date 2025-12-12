@@ -15,7 +15,7 @@ import { useAccessibility } from "../../../../contexts/AccessibilityContext";
 import { useTextToSpeech } from "../../../../contexts/TextToSpeechContext";
 import { useTTSButton } from "../../../../hooks/useTTSButton";
 import { API_ENDPOINTS, API_BASE_URL } from "../../../../config";
-import { authFetch, setAuthToken } from "../../../../utils/authFetch";
+import { authFetch } from "../../../../utils/authFetch";
 import { translatePage, getTranslatedText as translateText } from "../../../../utils/translate";
 import { getMenuItemImage } from "../../../../utils/menuImages";
 import AccessibilityDialog from "@/components/kiosk/AccessibilityDialog";
